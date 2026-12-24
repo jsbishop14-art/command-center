@@ -16,7 +16,7 @@
 | 10 | CC10 | cc10-phone-lookup | docs/specs/CC10-BUILD-SPEC.md | 8 | Landed |
 | 11 | CC11 | cc11-mac-fixes-google | docs/specs/CC11-BUILD-SPEC.md | 2, 2.1, 2.2, 4.4, 7.2, 7.3, 7.4, 1.1 | Landed |
 | 12 | CC12 | cc12-updater-sessions | docs/specs/CC12-BUILD-SPEC.md | 7.4, 7.5, 1.1 | Landed |
-| 13 | CC13 | cc13-assistant-foundation | docs/specs/CC13-BUILD-SPEC.md | Assistant 0-4, 6 | Building |
+| 13 | CC13 | cc13-assistant-foundation | docs/specs/CC13-BUILD-SPEC.md | Assistant 0-4, 6 | Landed |
 | 14 | CC14 | cc14-texts | docs/specs/CC14-BUILD-SPEC.md | Assistant 2, 3, 5 | Queued |
 | 15 | CC15 | cc15-sweep | docs/specs/CC15-BUILD-SPEC.md | Assistant 2-5 | Queued |
 | 16 | CC16 | cc16-receipts-audit | docs/specs/CC16-BUILD-SPEC.md | Assistant 6 | Queued |
@@ -196,6 +196,12 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## Landings
 
+- CC13, 2026-12-24. Merge "[Merge] CC13 (Assistant foundation)" into main. Landed on the local checks, no Actions run:
+  `sh scripts/check-all.sh` on 5740532, exit 0 twice: lint, types, generated types, build, unit 337/337 at each of three
+  clocks (today, 2027-01-01, 2027-03-15), browser 92/92. The branch was 0 behind main (b8f5b78). Only docs/ changed after
+  the tested commit. Spec checks 1 to 9 passed; evidence in docs/sessions/CC13-status.md. Migration 0011_assistant lands
+  with the code: needs_you, idx_needs_you_open_source, idx_needs_you_board, assistant_problems, assistant_runs,
+  claude_calls, idx_claude_calls_at, claude_plan_usage. Every Assistant switch is off. Waits on Josh are listed above.
 - CC12, 2026-11-19. Merge "[Merge] CC12 (updater fixes, daily updates, stay signed in)" into main.
   CI green: run 44633419418, both jobs (Lint/types/build/unit: success; Browser tests: success).
   Spec §4 checks 1-8 all pass (evidence in docs/sessions/CC12-status.md): (1) the installer records

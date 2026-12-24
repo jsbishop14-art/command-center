@@ -113,11 +113,27 @@ None.
 - Step 2 (0130e38): check-all.sh, date tests. check-all passed: unit 257/257 at each clock, browser 79/79.
 - Step 3: database, Claude module, Sync, EZ Binder client.
 - Step 4: screens, timer, section 3a, installer, tests.
-- Step 5: guide, docs, landing checks.
+- Step 5: guide, docs. The first full check found that two Syncs started in the same second got the same run id. That
+  fault was there before this build. Fixed, with a test.
+- Landed 2026-12-24.
 
 ## Checks (spec section 5)
 
-CHECKS_TABLE
+All on commit 5740532, with `sh scripts/check-all.sh` run twice, exit 0 both times: unit 337/337 at each clock, browser 92/92.
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | check-all.sh passes, and fails when any step fails | Passed. 10/10 in check-all.test.ts, plus the two full runs |
+| 2 | Unit suite at the three clocks | Passed. 337/337 today, 337/337 at 2027-01-01, 337/337 at 2027-03-15 |
+| 3 | Needs you and settings from the menu, as Josh and as Christine | Passed. Browser 13/13 (cc13-assistant), unit 7/7 |
+| 4 | Sweep times without a restart, a missed time runs once | Passed. 8/8, and seen on a running app |
+| 5 | Meters to the token, "not read", cap, two numbers apart | Passed. 5/5 meters, 3/3 cap |
+| 6 | EZ Binder stub cases | Passed. 18/18 |
+| 7 | One module starts Claude | Passed. 3/3, with a control that must fail; how it is started 8/8 |
+| 8 | Installer dry run | Passed. 3/3 |
+| 9 | Side by side with a stand-in program | Passed. Port 2/2, lock 3/3, updater and lock 6/6, static test 2/2 with a control |
+
+The 24-hour test with the real other build (spec 3a) is Josh's to run after the installer.
 
 Also seen running, on port 3195 with a temporary database: the app listened on 127.0.0.1 only; a sweep time set one
 minute ahead ran by itself 15 seconds into that minute; the smoke check passed, also when started 4 seconds before the
@@ -131,4 +147,5 @@ app.
 
 ## PICK UP HERE
 
-LANDING_NOTE
+Nothing left to build. CC13 landed on main 2026-12-24 with the merge commit "[Merge] CC13 (". Tested commit 5740532; only
+docs/ changed after it. Next in the chain is CC14, in its own session.
