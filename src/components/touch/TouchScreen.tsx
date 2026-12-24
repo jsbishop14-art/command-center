@@ -35,6 +35,7 @@ export default function TouchScreen({
 
   // Alert keys we have already reacted to; a key not in here is a *new* alert and jumps to screen 2.
   const seen = useRef<Set<string>>(new Set(initialView.alertKeys));
+  const seenUrgent = useRef<Set<string>>(new Set(initialView.urgent?.keys ?? []));
   const SCREENS = 2; // Today, Builds (the swipe generalises to any count — spec §2)
 
   // ——— live clock ———
@@ -69,6 +70,10 @@ export default function TouchScreen({
         setView(next);
         const fresh = next.alertKeys.filter((k) => !seen.current.has(k));
         if (fresh.length > 0) setScreen(1); // index 1 = screen 2
+        // A client who has just become urgent brings up screen 1, where the strip is.
+        const urgent = next.urgent?.keys ?? [];
+        if (urgent.some((k) => !seenUrgent.current.has(k))) setScreen(0);
+        seenUrgent.current = new Set(urgent);
         // React to every current key; keys that cleared drop out so they can re-trigger later.
         seen.current = new Set(next.alertKeys);
       } catch {
@@ -139,6 +144,7 @@ export default function TouchScreen({
               mounted={mounted}
               weatherWho={s1.who}
               data={s1}
+              urgent={view.urgent?.text ?? null}
               who={who}
               onChoose={chooseBoard}
               refreshedAgo={view.lastRefreshedAgo}
@@ -202,6 +208,7 @@ function Screen1({
   clock,
   mounted,
   data,
+  urgent,
   who,
   onChoose,
   refreshedAgo,
@@ -211,13 +218,14 @@ function Screen1({
   mounted: boolean;
   weatherWho: string;
   data: TouchScreen1;
+  urgent: string | null;
   who: Board;
   onChoose: (b: Board) => void;
   refreshedAgo: string;
   syncedAgo: string;
 }) {
   return (
-    <div className="touch-grid">
+    <div className={urgent ? "touch-grid builds" : "touch-grid"}>
       <header className="touch-head">
         <Clock clock={clock} mounted={mounted} big />
         <div className="touch-head-right">
@@ -234,6 +242,8 @@ function Screen1({
           </div>
         </div>
       </header>
+
+      {urgent ? <div className="touch-urgent" role="alert" data-testid="touch-urgent">{urgent}</div> : null}
 
       <section className="touch-card">
         <h2>Today · {data.who}</h2>

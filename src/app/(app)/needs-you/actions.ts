@@ -5,7 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { SettingError } from "@/lib/assistant/settings";
 import { easternWallToDate } from "@/lib/kanban/time";
 import { runNeedsAction } from "@/lib/needs/actions";
-import { finishNeedsYou, skipNeedsYou, snoozeNeedsYou } from "@/lib/needs/store";
+import { getNeedsItem, maySee, finishNeedsYou, skipNeedsYou, snoozeNeedsYou } from "@/lib/needs/store";
 
 // The buttons on a Needs you item. Both logins use the list (CLAUDE section 7). `do` is finish, skip,
 // snooze (with `until`, an Eastern date and time) or run:<name> for the item's own button.
@@ -17,7 +17,8 @@ export async function needsYouAction(_prev: NeedsState, form: FormData): Promise
   if (!user) return { error: "Sign in first." };
   const id = Number(form.get("id"));
   const what = String(form.get("do") ?? "");
-  if (!Number.isInteger(id)) return { error: "That item was not found." };
+  const item = Number.isInteger(id) ? getNeedsItem(id) : null;
+  if (!item || !maySee(item, user.role)) return { error: "That item was not found." };
   try {
     let ok = "";
     if (what === "finish" || what === "skip") {
@@ -26,7 +27,7 @@ export async function needsYouAction(_prev: NeedsState, form: FormData): Promise
     } else if (what === "snooze") {
       snoozeNeedsYou(id, easternWallToDate(String(form.get("until") ?? "").slice(0, 16)));
     } else if (what.startsWith("run:")) {
-      ok = runNeedsAction(id, what.slice(4), user.username);
+      ok = runNeedsAction(id, what.slice(4), user.role);
     } else {
       return { error: "That button is not known." };
     }

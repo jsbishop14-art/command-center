@@ -136,7 +136,7 @@ export default function HomePage() {
   const tiles = moneyTiles();
   const grid = scheduleGrid({ today: date });
 
-  const needs = featureOn("needs_you") ? listNeedsYou(board) : null;
+  const needs = featureOn("needs_you") ? listNeedsYou(board, new Date(), user.role) : null;
   const until = snoozeDefault();
 
   const panels: PanelSpec[] = [

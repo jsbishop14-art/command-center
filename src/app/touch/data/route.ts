@@ -9,9 +9,10 @@ export const dynamic = "force-dynamic";
 // appears (handoff §6; spec §4 check 2). Same local reads as the page — no outside call, no AI.
 // Signed-in only, like the page itself.
 export async function GET() {
-  if (!currentUser()) {
+  const user = currentUser();
+  if (!user) {
     return NextResponse.json({ error: "not signed in" }, { status: 401 });
   }
-  const view = touchView(new Date(), getTouchIdleMinutes());
+  const view = touchView(new Date(), getTouchIdleMinutes(), user.role);
   return NextResponse.json(view, { headers: { "cache-control": "no-store" } });
 }

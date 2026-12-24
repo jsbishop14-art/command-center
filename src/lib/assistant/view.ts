@@ -5,6 +5,9 @@ import { connectorStatus, toolCheck } from "@/lib/ezconnector/state";
 import { listFeatures } from "./features";
 import { getHeartbeatAddress, getHeartbeatLast } from "./heartbeat-settings";
 import { getAlertHours, getPeople, getSweepSchedule } from "./settings";
+import { showKey } from "@/lib/texts/keys";
+import { Directory } from "@/lib/texts/people";
+import { lastCheck, myKey, urgentHours } from "@/lib/texts/settings";
 import { lastSweep, nextSlot } from "./sweep";
 
 // Everything the Assistant section of Settings shows.
@@ -21,6 +24,7 @@ export function assistantView(now: Date = new Date()) {
     people: getPeople(),
     heartbeat: { address: getHeartbeatAddress(), last: getHeartbeatLast() },
     connector: { ...connectorStatus(), on: on("ez_connector"), tools: toolCheck() },
+    texts: { number: myKey() ? showKey(myKey()!) : "", hours: urgentHours(), check: lastCheck(), unmatched: new Directory().unmatched() },
     installed: isInstalled(),
   };
 }

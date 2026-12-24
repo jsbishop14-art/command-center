@@ -3,6 +3,7 @@ import { markSweepSince, SettingError } from "./settings";
 import { getHeartbeatAddress } from "./heartbeat-settings";
 import { connectorStatus, blockedTools } from "@/lib/ezconnector/state";
 import { liveAI } from "@/lib/sync/mode";
+import { lastCheck, myKey } from "@/lib/texts/settings";
 import type { ToolName } from "@/lib/ezconnector/tools";
 
 // Every Assistant feature has a switch, off when it lands (ASSISTANT-HANDOFF sections 3 and 6). With
@@ -23,6 +24,9 @@ export type FeatureDef = {
 };
 
 const needsList = () => (switchOn("needs_you") ? [] : ["Turn on the Needs you list"]);
+const needsTexts = () => (switchOn("texts") ? [] : ["Turn on the Texts screen"]);
+// macOS's own permissions, as of the last Check under Texts and calls.
+const allowed = (key: string) => (lastCheck()?.list.find((p) => p.key === key)?.ready ? [] : ["Press Check under Texts and calls below"]);
 const needsEzb = () => (connectorStatus().state === "connected" ? [] : ["Connect EZ Binder below"]);
 
 export const FEATURES: FeatureDef[] = [
@@ -32,10 +36,10 @@ export const FEATURES: FeatureDef[] = [
   { key: "ez_connector", build: "CC13", built: true, label: "EZ Binder connection", detail: "Reads EZ Binder through its own connector, and checks once a day that nothing there changed", setup: () => [...needsEzb(), ...needsList()], tools: ["list_projects"] },
   { key: "sweep_schedule", build: "CC13", built: true, label: "Scheduled sweep", detail: "Runs the sweep at the days and times below. It has nothing to read until the texts and email features are on" },
 
-  { key: "texts", build: "CC14", built: false, label: "Texts screen", detail: "Work texts, who is waiting on you and who you are waiting on" },
-  { key: "urgent_texts", build: "CC14", built: false, label: "Urgent text alert", detail: "A client with an active job has waited 2 hours" },
-  { key: "missed_calls", build: "CC14", built: false, label: "Missed calls", detail: "A call-back list from this Mac's call history" },
-  { key: "send_replies", build: "CC14", built: false, label: "Send approved replies", detail: "Sends a text reply you approved from your own number" },
+  { key: "texts", build: "CC14", built: true, label: "Texts screen", detail: "Work texts, who is waiting on you and who you are waiting on. Only Josh sees it", setup: () => [...allowed("disk"), ...needsEzb()] },
+  { key: "urgent_texts", build: "CC14", built: true, label: "Urgent text alert", detail: "A client with an active job has waited 2 hours", setup: () => [...needsTexts(), ...(myKey() ? [] : ["Enter Josh's mobile number below"]), ...allowed("automation"), ...needsList()] },
+  { key: "missed_calls", build: "CC14", built: true, label: "Missed calls", detail: "A call-back list from this Mac's call history. Only Josh sees it", setup: () => [...allowed("calls"), ...(switchOn("texts") ? [] : ["Turn on the Texts screen, so texting back clears a call"])] },
+  { key: "send_replies", build: "CC14", built: true, label: "Send approved replies", detail: "Sends a text reply you approved from your own number", setup: () => [...needsTexts(), ...allowed("automation")] },
 
   { key: "text_email_sweep", build: "CC15", built: false, label: "Text and email sweep", detail: "Finds what needs you in new work texts and email" },
   { key: "promises", build: "CC15", built: false, label: "Promises", detail: "Reminds you of what you said you would do" },

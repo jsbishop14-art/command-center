@@ -8,6 +8,8 @@ import { isInstalled } from "@/lib/installed";
 import { setSwitch } from "@/lib/assistant/features";
 import { setHeartbeatAddress } from "@/lib/assistant/heartbeat-settings";
 import { PEOPLE_LISTS, setAlertHours, setPeople, setSweepSchedule, SettingError, type PeopleSettings } from "@/lib/assistant/settings";
+import { runCheck } from "@/lib/texts/check";
+import { setMyNumber, setUrgentHours } from "@/lib/texts/settings";
 import { sweepNow } from "@/lib/assistant/sweep";
 import { setModel } from "@/lib/claude/models";
 import { overrideCap, setWeeklyCap } from "@/lib/claude/usage";
@@ -49,6 +51,11 @@ const DO: Record<string, (f: FormData, by: string) => string | Promise<string>> 
     return "Saved";
   },
   heartbeat: (f) => (setHeartbeatAddress(text(f, "address")) ? "Saved" : "Saved. The outage alert is off."),
+  texts: (f) => {
+    setUrgentHours(text(f, "hours"));
+    return setMyNumber(text(f, "number")) ? "Saved" : "Saved. With no number, the urgent alert sends no text.";
+  },
+  "texts-check": () => runCheck(),
   "ez-test": async () => {
     const said = await testConnection();
     await checkTools();
