@@ -66,7 +66,7 @@ choice).
 2. Application type: **Web application**. Name: `Command Center`.
 3. **Authorised redirect URIs** → Add URI. Enter the redirect URI exactly as Command Center shows
    it in **Settings → Home feeds** (the line that reads
-   `http://localhost:3000/api/auth/google/callback`). If you also reach the app through the tunnel
+   `http://localhost:3100/api/auth/google/callback`). If you also reach the app through the tunnel
    hostname, add that one too, e.g.
    `https://command.yourhome.example/api/auth/google/callback`. Set `CC_PUBLIC_URL` (or the
    `public_base_url` app setting) to the tunnel address so the URI Command Center shows matches what

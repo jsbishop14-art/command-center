@@ -24,7 +24,7 @@ It will:
 - install what the app needs and build it,
 - the first time only, ask you to set a password for Josh and a password for Christine (type them;
   they are not shown), then seed the database,
-- start the app so it runs at `http://localhost:3000` on the Mac mini and comes back on its own
+- start the app so it runs at `http://localhost:3100` on the Mac mini and comes back on its own
   after a restart,
 - start the updater, which once a day (3:00 AM) quietly puts the latest build live,
 - if a Cloudflare tunnel is already configured (see Step 2), start the tunnel too.
@@ -70,7 +70,7 @@ which is free. Do these once on the Mac mini:
    credentials-file: /Users/<you>/.cloudflared/<tunnel-id>.json
    ingress:
      - hostname: command.yourhome.example
-       service: http://localhost:3000
+       service: http://localhost:3100
      - service: http_status:404
    ```
 

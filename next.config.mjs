@@ -8,6 +8,8 @@ const nextConfig = {
   // better-sqlite3 is a native module; keep it external to the server bundle.
   experimental: {
     serverComponentsExternalPackages: ["better-sqlite3"],
+    // Runs src/instrumentation.ts when the server starts (the Assistant's timer, CC13).
+    instrumentationHook: true,
   },
 };
 

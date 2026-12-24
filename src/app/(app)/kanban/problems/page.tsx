@@ -5,6 +5,8 @@ import { startReconciler } from "@/lib/kanban/reconciler";
 import { listProblems } from "@/lib/kanban/state";
 import { listFeedProblems } from "@/lib/feeds/google";
 import { googleConnectHref } from "@/lib/feeds/connect-url";
+import { listAssistantProblems } from "@/lib/assistant/problems";
+import { whenLabel } from "@/lib/when";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +19,7 @@ export default function ProblemsPage() {
   startReconciler();
   const problems = listProblems();
   const feedProblems = listFeedProblems();
+  const assistantProblems = listAssistantProblems();
 
   return (
     <>
@@ -41,6 +44,25 @@ export default function ProblemsPage() {
                 <a className="btn ghost" href={googleConnectHref(p.target)} data-testid={`reconnect-${p.target}`}>
                   Reconnect
                 </a>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {assistantProblems.length > 0 ? (
+        <div className="card">
+          <h2>Assistant</h2>
+          <div className="problems-list" data-testid="assistant-problems">
+            {assistantProblems.map((p) => (
+              <div key={p.key} className="row" data-testid={`assistant-problem-${p.key}`}>
+                <div className="file">{p.label}</div>
+                <div className="subtle">{p.reason}</div>
+                <div className="when mono subtle">{whenLabel(p.at)}</div>
+                {p.linkHref ? (
+                  <a className="btn ghost" href={p.linkHref}>
+                    {p.linkLabel}
+                  </a>
+                ) : null}
               </div>
             ))}
           </div>

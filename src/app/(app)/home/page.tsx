@@ -17,6 +17,11 @@ import MoneyTiles from "@/components/ezbinder/MoneyTiles";
 import ScheduleGridView from "@/components/ezbinder/ScheduleGrid";
 import { moneyTiles, scheduleGrid } from "@/lib/ezbinder/view";
 
+import NeedsItemRow from "@/components/assistant/NeedsItemRow";
+import { featureOn } from "@/lib/assistant/features";
+import { listNeedsYou } from "@/lib/needs/store";
+import { snoozeDefault } from "@/lib/needs/view";
+
 export const dynamic = "force-dynamic";
 
 // Time of day from an ISO string, shown as-is (the stub stores Eastern-offset times).
@@ -110,6 +115,9 @@ function KanbanPanel({ cards }: { cards: Card[] }) {
   );
 }
 
+// The rest are one press away, so a long list never pushes the day off the screen.
+const HOME_NEEDS = 8;
+
 export default function HomePage() {
   const user = currentUser();
   if (!user) redirect("/signin");
@@ -127,6 +135,9 @@ export default function HomePage() {
   const projects = buildProjects(board);
   const tiles = moneyTiles();
   const grid = scheduleGrid({ today: date });
+
+  const needs = featureOn("needs_you") ? listNeedsYou(board) : null;
+  const until = snoozeDefault();
 
   const panels: PanelSpec[] = [
     { key: "today", title: "Today", body: <TodayPanel events={events} due={due} anyConnected={anyConnected} /> },
@@ -155,6 +166,22 @@ export default function HomePage() {
   return (
     <>
       <h1 className="sr-only">Home</h1>
+
+      {needs ? (
+        <section className="card" data-testid="home-needs">
+          <div className="gc-head">
+            <h2>Needs you{needs.length ? ` · ${needs.length}` : ""}</h2>
+            <Link href="/needs-you" className="subtle" data-testid="home-needs-open">
+              Open
+            </Link>
+          </div>
+          {needs.length === 0 ? <p className="subtle">Nothing needs you on this board.</p> : null}
+          {needs.slice(0, HOME_NEEDS).map((i) => (
+            <NeedsItemRow key={i.id} item={i} snoozeDefault={until} />
+          ))}
+          {needs.length > HOME_NEEDS ? <Link href="/needs-you">{needs.length - HOME_NEEDS} more</Link> : null}
+        </section>
+      ) : null}
 
       <MoneyTiles tiles={tiles} />
 

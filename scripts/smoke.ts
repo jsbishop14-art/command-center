@@ -14,7 +14,7 @@ import { getUserByUsername } from "../src/lib/users";
 import { mintSmokeSession, deleteSession } from "../src/lib/sessions";
 import { SESSION_COOKIE } from "../src/lib/auth-cookie";
 
-const BASE = process.env.CC_SMOKE_URL || `http://127.0.0.1:${process.env.CC_SMOKE_PORT || 3000}`;
+const BASE = process.env.CC_SMOKE_URL || `http://127.0.0.1:${process.env.CC_SMOKE_PORT || 3100}`;
 
 type Check = { name: string; ok: boolean; detail: string };
 

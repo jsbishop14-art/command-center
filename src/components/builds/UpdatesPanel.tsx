@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useFormState, useFormStatus } from "react-dom";
 import {
   checkForUpdatesAction,
@@ -35,6 +37,15 @@ function CheckButton() {
 // a button that runs one update pass on command. Updates otherwise run once a day at 3 AM Eastern.
 export default function UpdatesPanel({ status }: { status: UpdatesStatus }) {
   const [state, action] = useFormState(checkForUpdatesAction, initial);
+  const router = useRouter();
+  // A pass started on the Mac mini is finished once a result newer than the press is recorded.
+  const running = !!state.started && !!state.at && (status.lastCheck?.at ?? "") < state.at;
+  const follow = running || !!status.waitingFor;
+  useEffect(() => {
+    if (!follow) return;
+    const t = setInterval(() => router.refresh(), 10_000);
+    return () => clearInterval(t);
+  }, [follow, router]);
   // After a check, prefer the just-returned result; otherwise show the stored last check.
   const lastAt = state.ok ? state.at : status.lastCheck?.at;
   const lastDetail = state.ok ? state.detail : status.lastCheck?.detail;
@@ -54,6 +65,15 @@ export default function UpdatesPanel({ status }: { status: UpdatesStatus }) {
       </div>
       <form action={action} className="secret-row">
         <CheckButton />
+        {status.waitingFor ? (
+          <span className="status" role="status" data-testid="updates-waiting">
+            Waiting for the other build ({status.waitingFor}). It looks again every 5 minutes for up to 2 hours.
+          </span>
+        ) : running ? (
+          <span className="status" role="status" data-testid="updates-running">
+            Checking. The result shows here when it ends. An update takes several minutes.
+          </span>
+        ) : null}
         {state.ok ? (
           <span className="badge-set" role="status" data-testid="updates-result">
             Checked

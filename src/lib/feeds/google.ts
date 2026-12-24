@@ -121,7 +121,7 @@ function publicBaseUrl(): string {
   return (
     getSetting("public_base_url") ||
     process.env.CC_PUBLIC_URL ||
-    `http://localhost:${process.env.PORT || "3000"}`
+    `http://localhost:${process.env.PORT || "3100"}`
   );
 }
 
