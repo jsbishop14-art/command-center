@@ -1,27 +1,39 @@
-import { execFileSync } from "node:child_process";
 import { liveAI } from "./mode";
+import { askClaude } from "@/lib/claude/run";
+import { modelFor } from "@/lib/claude/models";
+import type { JsonSchema } from "@/lib/claude/schema";
 import type { Board } from "@/lib/kanban/types";
 
-// The Claude client: the single place in the app that "runs Claude" (handoff §5, §8: nothing calls
-// Claude except the Sync button). Each item's decision is made here. The default everywhere is the
-// stub, which stands in for Claude with deterministic output and a reported token count, so CI and
-// build sessions make no Claude call (spec §6; CLAUDE §3). The live path runs only on the Mac mini
-// (liveAI) through the Claude Code command line; it is never exercised by tests.
+// What Sync asks Claude. Each item's question, reply shape and check are here; the one module that
+// starts Claude is src/lib/claude/run.ts (CC13 spec section 3). The default everywhere is the stub,
+// which stands in for Claude with deterministic output and a made-up token count, so tests and build
+// sessions make no Claude call. Made-up counts never reach the token meters: those read real runs.
 //
 // The engine gathers the inputs and decides whether there is anything new BEFORE calling here, so an
 // item with nothing new is skipped without a Claude call (handoff §5.1). This module makes no
 // database or file changes; the engine applies the decisions through the action layer.
 
-export type SyncModel = "claude-haiku-4-5" | "claude-sonnet-5";
+// tokens is null when a real run did not report them: shown as "not read", never zero.
+export type Usage = { tokens: number | null; model: string };
 
-export type Usage = { tokens: number; model: SyncModel };
+const BOARD_LIST: JsonSchema = { type: "array", items: { type: "string", enum: ["josh", "christine", "bishops"] }, maxItems: 3 };
+const DATE: JsonSchema = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" };
 
-// Model per item — the smallest that does the job well (handoff §5.6).
-export const ITEM_MODEL: Record<"inbox" | "kanban" | "schedule", SyncModel> = {
-  inbox: "claude-haiku-4-5",
-  kanban: "claude-sonnet-5",
-  schedule: "claude-haiku-4-5",
-};
+// Every reply is an object holding one list, because the reply shape must be an object.
+function listOf(item: JsonSchema, max: number): JsonSchema {
+  return {
+    type: "object",
+    properties: { decisions: { type: "array", items: item, maxItems: max } },
+    required: ["decisions"],
+    additionalProperties: false,
+  };
+}
+
+// Each id must be one we sent, and none may come back twice.
+function idsOk(got: string[], sent: string[]): string | null {
+  if (new Set(got).size !== got.length) return "the same item came back twice";
+  return got.every((id) => sent.includes(id)) ? null : "an item that was not sent came back";
+}
 
 // ---- Sort Inbox notes (handoff §5.1 item 1) ----------------------------------------------------
 // Suggest a project and boards for each pending note that has no suggestion, from board.yaml, deals,
@@ -35,11 +47,34 @@ export async function sortInbox(
   notes: InboxNote[],
   ctx: InboxContext,
 ): Promise<{ decisions: InboxDecision[]; usage: Usage }> {
-  const model = ITEM_MODEL.inbox;
   if (liveAI()) {
-    const out = runClaude<InboxDecision[]>(model, "sort-inbox", { notes, ctx });
-    return { decisions: out, usage: { tokens: 0, model } };
+    const a = await askClaude<{ decisions: InboxDecision[] }>({
+      feature: "sync_inbox",
+      startedBy: "sync",
+      job: "sorting",
+      instructions:
+        "For each note, suggest which project it belongs to and whose boards it should be on. Return one decision per " +
+        "note. project must be copied exactly from the projects list, or null when none fits. boards: josh for work and " +
+        "his own things; add christine for household, family or anything about the people in christineHints; bishops is " +
+        "the shared family board.",
+      input: { notes, projects: ctx.projects, christineHints: ctx.christineHints },
+      schema: listOf(
+        {
+          type: "object",
+          properties: { noteId: { type: "string" }, project: { type: ["string", "null"] }, boards: BOARD_LIST },
+          required: ["noteId", "project", "boards"],
+          additionalProperties: false,
+        },
+        notes.length,
+      ),
+      check: ({ decisions }) =>
+        idsOk(decisions.map((d) => d.noteId), notes.map((n) => n.id)) ??
+        (decisions.some((d) => d.project !== null && !ctx.projects.includes(d.project)) ? "a project that is not on the list" : null) ??
+        (decisions.some((d) => d.boards.length === 0) ? "a note with no board" : null),
+    });
+    return { decisions: a.value.decisions, usage: { tokens: a.tokens, model: a.model } };
   }
+  const model = modelFor("sorting");
   const decisions = notes.map((n) => stubInboxDecision(n, ctx));
   return { decisions, usage: { tokens: 1200 + 350 * notes.length, model } };
 }
@@ -90,11 +125,41 @@ export type KanbanDecision = {
 export async function kanbanUpdates(
   candidates: KanbanCandidate[],
 ): Promise<{ decisions: KanbanDecision[]; usage: Usage }> {
-  const model = ITEM_MODEL.kanban;
   if (liveAI()) {
-    const out = runClaude<KanbanDecision[]>(model, "kanban-updates", { candidates });
-    return { decisions: out, usage: { tokens: 0, model } };
+    type Reply = { decisions: { sourceRef: string; title: string; stage: string; notes: string }[] };
+    const a = await askClaude<Reply>({
+      feature: "sync_kanban",
+      startedBy: "sync",
+      job: "drafting",
+      instructions:
+        "Each candidate is a construction job with no card on the kanban board yet. For each one worth a card, return a " +
+        "short clear title, the stage it belongs in, and notes of one to three sentences using only the facts given. " +
+        "Copy sourceRef exactly.",
+      input: { candidates },
+      schema: listOf(
+        {
+          type: "object",
+          properties: {
+            sourceRef: { type: "string" },
+            title: { type: "string", maxLength: 200, pattern: "\\S" },
+            stage: { type: "string", enum: ["inbox", "next", "in_progress", "waiting_on"] }, // §4.7 rule 8: never done or discarded
+            notes: { type: "string", maxLength: 2000 },
+          },
+          required: ["sourceRef", "title", "stage", "notes"],
+          additionalProperties: false,
+        },
+        candidates.length,
+      ),
+      check: ({ decisions }) => idsOk(decisions.map((d) => d.sourceRef), candidates.map((c) => c.sourceRef)),
+    });
+    // Boards, project and source stay as code found them; Claude cannot change them.
+    const decisions = a.value.decisions.map((d): KanbanDecision => {
+      const c = candidates.find((x) => x.sourceRef === d.sourceRef)!;
+      return { op: "add", title: d.title, stage: d.stage, boards: c.boards, project: c.project, source: c.source, sourceRef: c.sourceRef, notes: d.notes };
+    });
+    return { decisions, usage: { tokens: a.tokens, model: a.model } };
   }
+  const model = modelFor("drafting");
   const decisions: KanbanDecision[] = candidates.map((c) => ({
     op: "add",
     title: c.title,
@@ -130,15 +195,47 @@ export type ScheduleDecision = {
   note: string;
 };
 
+// 2026-02-31 has the right form but is not a day.
+function realDate(d: string): boolean {
+  const t = new Date(`${d}T12:00:00Z`);
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+}
+
 export async function scheduleProposals(
   candidates: ScheduleCandidate[],
   shift: (date: string, days: number) => string,
 ): Promise<{ decisions: ScheduleDecision[]; usage: Usage }> {
-  const model = ITEM_MODEL.schedule;
   if (liveAI()) {
-    const out = runClaude<ScheduleDecision[]>(model, "schedule-proposals", { candidates });
-    return { decisions: out, usage: { tokens: 0, model } };
+    type Reply = { decisions: { taskId: string; toStart: string; toEnd: string; note: string }[] };
+    const a = await askClaude<Reply>({
+      feature: "sync_schedule",
+      startedBy: "sync",
+      job: "sorting",
+      instructions:
+        "Each candidate is the next task on a construction job. Return a decision only for a task whose dates should " +
+        "move, with the new first and last day and one sentence saying why. Keep the task the same length unless the " +
+        "facts say otherwise. Return an empty list when nothing should move.",
+      input: { candidates },
+      schema: listOf(
+        {
+          type: "object",
+          properties: { taskId: { type: "string" }, toStart: DATE, toEnd: DATE, note: { type: "string", maxLength: 500 } },
+          required: ["taskId", "toStart", "toEnd", "note"],
+          additionalProperties: false,
+        },
+        candidates.length,
+      ),
+      check: ({ decisions }) =>
+        idsOk(decisions.map((d) => d.taskId), candidates.map((c) => c.taskId)) ??
+        (decisions.some((d) => !realDate(d.toStart) || !realDate(d.toEnd) || d.toEnd < d.toStart) ? "dates that do not work" : null),
+    });
+    const decisions = a.value.decisions.map((d): ScheduleDecision => {
+      const c = candidates.find((x) => x.taskId === d.taskId)!;
+      return { jobId: c.jobId, taskId: c.taskId, fromStart: c.startsOn, fromEnd: c.endsOn, toStart: d.toStart, toEnd: d.toEnd, note: d.note };
+    });
+    return { decisions, usage: { tokens: a.tokens, model: a.model } };
   }
+  const model = modelFor("sorting");
   const days = 2;
   const decisions: ScheduleDecision[] = candidates.map((c) => ({
     jobId: c.jobId,
@@ -150,17 +247,4 @@ export async function scheduleProposals(
     note: `Re-sequence "${c.taskName}" on ${c.jobName} by ${days} day(s) to open the crew's week.`,
   }));
   return { decisions, usage: { tokens: 900 + 400 * candidates.length, model } };
-}
-
-// ---- The live Claude Code call (Mac mini only; never run in tests) -----------------------------
-// Runs Claude headless through the Claude Code command line, signed in to Josh's plan with no API
-// key (spec §2, §5.6). The prompt asks for strict JSON of the decision shape. Usage would be parsed
-// from Claude's output; because the live path is gated to the Mac mini and never exercised here, it
-// is intentionally minimal. The engine always records a usage figure for the item regardless.
-function runClaude<T>(model: SyncModel, task: string, input: unknown): T {
-  const prompt =
-    `You are the Command Center Sync task "${task}". Decide the changes from this JSON input and ` +
-    `reply with ONLY a JSON array of the decision objects, no prose.\n\n${JSON.stringify(input)}`;
-  const out = execFileSync("claude", ["--model", model, "--print", prompt], { encoding: "utf8" });
-  return JSON.parse(out) as T;
 }

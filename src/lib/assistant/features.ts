@@ -1,0 +1,129 @@
+import { getSetting, setSetting } from "@/lib/kanban/state";
+import { markSweepSince, SettingError } from "./settings";
+import { getHeartbeatAddress } from "./heartbeat-settings";
+import { connectorStatus, blockedTools } from "@/lib/ezconnector/state";
+import { liveAI } from "@/lib/sync/mode";
+import type { ToolName } from "@/lib/ezconnector/tools";
+
+// Every Assistant feature has a switch, off when it lands (ASSISTANT-HANDOFF sections 3 and 6). With
+// every switch off the app behaves as it did before the Assistant. A feature a later build adds is
+// listed here now with the build that brings it, and its switch cannot be turned on before then, so
+// it is still off when it lands.
+
+export type FeatureDef = {
+  key: string;
+  label: string;
+  detail: string;
+  build: "CC13" | "CC14" | "CC15" | "CC16" | "CC17" | "CC18";
+  built: boolean;
+  // What still has to be set up, in plain words. Empty = ready.
+  setup?: () => string[];
+  // EZ Binder tools it uses. A changed tool holds off only the features that use it.
+  tools?: ToolName[];
+};
+
+const needsList = () => (switchOn("needs_you") ? [] : ["Turn on the Needs you list"]);
+const needsEzb = () => (connectorStatus().state === "connected" ? [] : ["Connect EZ Binder below"]);
+
+export const FEATURES: FeatureDef[] = [
+  { key: "needs_you", build: "CC13", built: true, label: "Needs you list", detail: "One list of everything waiting on you, on Home, in the menu and as a count on the touch screen" },
+  { key: "token_meters", build: "CC13", built: true, label: "Token meters", detail: "Command Center's own Claude use and your whole plan's use, on the Sync popup and touch screen 2", setup: () => (liveAI() ? [] : ["Turn on live Claude (CC_LIVE_AI=1, see the go-live guide)"]) },
+  { key: "outage_alert", build: "CC13", built: true, label: "Outage alert", detail: "Calls your outside monitor every 5 minutes, so it can tell you when this Mac stops answering", setup: () => (getHeartbeatAddress() ? [] : ["Enter the monitor's address below"]) },
+  { key: "ez_connector", build: "CC13", built: true, label: "EZ Binder connection", detail: "Reads EZ Binder through its own connector, and checks once a day that nothing there changed", setup: () => [...needsEzb(), ...needsList()], tools: ["list_projects"] },
+  { key: "sweep_schedule", build: "CC13", built: true, label: "Scheduled sweep", detail: "Runs the sweep at the days and times below. It has nothing to read until the texts and email features are on" },
+
+  { key: "texts", build: "CC14", built: false, label: "Texts screen", detail: "Work texts, who is waiting on you and who you are waiting on" },
+  { key: "urgent_texts", build: "CC14", built: false, label: "Urgent text alert", detail: "A client with an active job has waited 2 hours" },
+  { key: "missed_calls", build: "CC14", built: false, label: "Missed calls", detail: "A call-back list from this Mac's call history" },
+  { key: "send_replies", build: "CC14", built: false, label: "Send approved replies", detail: "Sends a text reply you approved from your own number" },
+
+  { key: "text_email_sweep", build: "CC15", built: false, label: "Text and email sweep", detail: "Finds what needs you in new work texts and email" },
+  { key: "promises", build: "CC15", built: false, label: "Promises", detail: "Reminds you of what you said you would do" },
+  { key: "leads", build: "CC15", built: false, label: "Leads", detail: "A card, a first reply and three open times for a visit" },
+  { key: "appointments", build: "CC15", built: false, label: "Appointments and deliveries", detail: "Puts agreed times on your calendar", tools: ["create_appointment"] },
+  { key: "text_approvals", build: "CC15", built: false, label: "Summary and approvals by text", detail: "A numbered summary after each sweep that you can answer" },
+  { key: "reply_learning", build: "CC15", built: false, label: "Reply learning", detail: "Drafts learn from the replies you keep and edit" },
+  { key: "spam", build: "CC15", built: false, label: "Spam by confirmation", detail: "Hides likely spam and reports it once you confirm" },
+  { key: "prepare_it", build: "CC15", built: false, label: "Change orders and bids", detail: "Flags extra work and bids, with a Prepare it button" },
+
+  { key: "receipts", build: "CC16", built: false, label: "Receipts", detail: "Job receipts to EZ Binder with the line item you confirm", tools: ["get_project", "create_expense", "list_expenses"] },
+  { key: "statement_audit", build: "CC16", built: false, label: "Statement audit", detail: "A monthly check of bank and card statements", tools: ["list_expenses"] },
+  { key: "payments", build: "CC16", built: false, label: "Payments", detail: "Prepares a client payment for you to approve", tools: ["prepare_payment", "approve_prepared_payment", "discard_prepared_payment"] },
+  { key: "overdue_invoices", build: "CC16", built: false, label: "Overdue invoices", detail: "Lists what is past due", tools: ["list_open_receivables"] },
+  { key: "estimate_followups", build: "CC16", built: false, label: "Estimate follow-ups", detail: "Sent estimates with no answer", tools: ["list_estimates"] },
+
+  { key: "crew_check", build: "CC17", built: false, label: "Crew schedule check", detail: "Who is on the schedule and who is missing", tools: ["get_schedule", "get_project_team"] },
+  { key: "missing_logs", build: "CC17", built: false, label: "Missing daily logs", detail: "Days with clocked time and no log", tools: ["find_missing_daily_logs"] },
+  { key: "punch_items", build: "CC17", built: false, label: "Punch items", detail: "Adds punch items you approve", tools: ["list_punch_items", "add_punch_item"] },
+  { key: "permits", build: "CC17", built: false, label: "Permits", detail: "Permit and inspection reminders" },
+  { key: "day_plan", build: "CC17", built: false, label: "Day plan with drive times", detail: "Your stops with drive time for the hour" },
+  { key: "prep_brief", build: "CC17", built: false, label: "Prep brief", detail: "What to know before each meeting", tools: ["get_project", "list_daily_logs"] },
+  { key: "morning_brief", build: "CC17", built: false, label: "Morning brief", detail: "The day ahead, each morning" },
+  { key: "daily_recap", build: "CC17", built: false, label: "Daily recap", detail: "What happened today" },
+  { key: "weekly_preview", build: "CC17", built: false, label: "Weekly preview", detail: "The week ahead" },
+  { key: "build_status", build: "CC17", built: false, label: "Build status", detail: "Software builds in the briefs" },
+
+  { key: "reminders", build: "CC18", built: false, label: "Repeating reminders", detail: "Reminders that come back on a schedule" },
+  { key: "shared_lists", build: "CC18", built: false, label: "Shared lists", detail: "Lists you and Christine both use" },
+  { key: "packages", build: "CC18", built: false, label: "Packages", detail: "What is arriving and when" },
+  { key: "trips", build: "CC18", built: false, label: "Trips", detail: "Flights, stays and times in one place" },
+];
+
+const BY_KEY = new Map(FEATURES.map((f) => [f.key, f] as const));
+
+function def(key: string): FeatureDef {
+  const f = BY_KEY.get(key);
+  if (!f) throw new Error(`Unknown feature: ${key}`);
+  return f;
+}
+
+// Josh's own choice for the switch, whatever else is going on.
+export function switchOn(key: string): boolean {
+  return def(key).built && getSetting(`assistant_on_${key}`) === "1";
+}
+
+// Tools this feature uses that EZ Binder has changed (EZ-BINDER-CONNECTOR.md, daily check).
+function changedTools(f: FeatureDef): string[] {
+  const blocked = blockedTools();
+  return (f.tools ?? []).filter((t) => blocked.includes(t));
+}
+
+// Whether the feature may act now: its switch is on and nothing it relies on has changed. The
+// switch itself is left alone, so it comes back by itself once EZ Binder matches again.
+export function featureOn(key: string): boolean {
+  return switchOn(key) && changedTools(def(key)).length === 0;
+}
+
+export function setSwitch(key: string, on: boolean, now: Date = new Date()): void {
+  const f = def(key);
+  if (on && !f.built) throw new SettingError(`${f.label} arrives in ${f.build}. It cannot be turned on yet.`);
+  if (on && key === "sweep_schedule" && !switchOn(key)) markSweepSince(now); // earlier times today are not "missed"
+  setSetting(`assistant_on_${key}`, on ? "1" : "0");
+}
+
+export type FeatureStatus = {
+  key: string;
+  label: string;
+  detail: string;
+  build: string;
+  built: boolean;
+  on: boolean;
+  setup: string[]; // what it still needs
+  held: string | null; // why it is not acting although its switch is on
+};
+
+export function listFeatures(): FeatureStatus[] {
+  return FEATURES.map((f) => {
+    const changed = changedTools(f);
+    return {
+      key: f.key,
+      label: f.label,
+      detail: f.detail,
+      build: f.build,
+      built: f.built,
+      on: switchOn(f.key),
+      setup: f.built ? (f.setup?.() ?? []) : [`Arrives in ${f.build}`],
+      held: changed.length ? `Off for now: EZ Binder changed ${changed.join(", ")}` : null,
+    };
+  });
+}

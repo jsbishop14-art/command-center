@@ -6,23 +6,24 @@ import { sourceRefExists } from "@/lib/kanban/reconciler";
 import { commitKanban, isKanbanRepo } from "@/lib/kanban/git";
 import { listJobs, listTasks } from "@/lib/ezbinder/store";
 import { listProposals, createProposal } from "@/lib/ezbinder/proposals";
-import { addDays } from "@/lib/ezbinder/dates";
+import { addDays, daysFrom } from "@/lib/ezbinder/dates";
 import { listDeals } from "@/lib/deals/actions";
 import { listContacts } from "@/lib/deals/store";
 import {
   sortInbox,
   kanbanUpdates,
   scheduleProposals,
-  ITEM_MODEL,
   type InboxNote,
   type InboxContext,
   type KanbanCandidate,
   type ScheduleCandidate,
 } from "./claude";
-import { createRun, addRunItem, addChange, finishRun, getRun, type SyncItemKey, type SyncRun } from "./store";
+import { createRun, addRunItem, addChange, finishRun, getRun, type SyncFailure, type SyncItemKey, type SyncRun } from "./store";
+import { ClaudeError } from "@/lib/claude/run";
+import { acquireSyncLock, isSyncInProgress, releaseSyncLock } from "@/lib/sync-lock";
 import type { Actor, Board } from "@/lib/kanban/types";
 
-// The Sync engine (handoff §5.1). Runs only when Josh presses Run sync (handoff §8: no timer). For
+// The Sync engine (handoff §5.1). Runs only when Josh presses Run sync (handoff §8: no timer here). For
 // each requested item it works out whether there is anything new in ordinary code; an item with
 // nothing new is skipped WITHOUT calling Claude (handoff §5.1). Otherwise it asks the Claude client
 // (the stub in CI/build/dev, spec §6) for the decisions, applies them through the action layer, and
@@ -113,7 +114,25 @@ export function previewCounts(): SyncPreview {
 
 export type RunSyncOptions = { items?: SyncItemKey[]; by: Actor; at?: string };
 
+export class SyncBusyError extends Error {}
+
+// One Sync at a time. The lock file also holds the updater off while Claude is working.
 export async function runSync(opts: RunSyncOptions): Promise<SyncRun> {
+  if (isSyncInProgress()) throw new SyncBusyError("A Sync is already running. Try again when it finishes.");
+  acquireSyncLock(runIdFor(opts.at ?? nowEastern()));
+  let run: SyncRun;
+  try {
+    run = await runItems(opts);
+  } finally {
+    releaseSyncLock();
+  }
+  // Git backup of the kanban folder after every Sync (handoff §4.10, spec §3). A no-op where the
+  // folder is not a git repo (CI, build sessions never touch the real folder, handoff §7.5).
+  if (isKanbanRepo()) commitKanban(`Sync ${run.id}`);
+  return run;
+}
+
+async function runItems(opts: RunSyncOptions): Promise<SyncRun> {
   const at = opts.at ?? nowEastern();
   const requested = (opts.items ?? ALL_ITEMS).filter((i) => ALL_ITEMS.includes(i));
   const runId = runIdFor(at);
@@ -136,13 +155,30 @@ export async function runSync(opts: RunSyncOptions): Promise<SyncRun> {
   createRun({ id: runId, by: opts.by, items: ran, skipped, startedAt: at });
 
   let seq = 0;
-  let totalTokens = 0;
+  let totalTokens: number | null = 0; // null once any item's tokens were not reported
+  const failed: SyncFailure[] = [];
+  const count1 = (tokens: number | null) => {
+    totalTokens = totalTokens === null || tokens === null ? null : totalTokens + tokens;
+  };
+  // Ask Claude about one item. When that fails (or the weekly cap is reached) the item is left
+  // exactly as it was, the reason goes on the results list, and the other items carry on.
+  const ask = async <T>(item: SyncItemKey, call: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await call();
+    } catch (e) {
+      if (!(e instanceof ClaudeError)) throw e;
+      failed.push({ item, reason: e.message });
+      return null;
+    }
+  };
 
   // 1. Sort Inbox notes — suggestions only; nothing files (handoff §5.1 item 1).
   if (ran.includes("inbox")) {
-    const { decisions, usage } = await sortInbox(notes, inboxContext());
+    const answer = await ask("inbox", () => sortInbox(notes, inboxContext()));
+    // Claude can take minutes. Anything handled in the meantime is left alone (same below).
+    const still = new Set(inboxNotes().map((n) => n.id));
     let count = 0;
-    for (const d of decisions) {
+    for (const d of (answer?.decisions ?? []).filter((x) => still.has(x.noteId))) {
       const before = listPending().find((n) => n.id === d.noteId);
       suggestNote(d.noteId, { project: d.project, boards: d.boards }, "claude", at, runId);
       addChange({
@@ -162,15 +198,17 @@ export async function runSync(opts: RunSyncOptions): Promise<SyncRun> {
       });
       count++;
     }
-    addRunItem(runId, "inbox", usage.model, usage.tokens, count, at);
-    totalTokens += usage.tokens;
+    if (answer) {
+      addRunItem(runId, "inbox", answer.usage.model, answer.usage.tokens, count, at);
+      count1(answer.usage.tokens);
+    }
   }
 
   // 2. Kanban updates — apply directly within §4.7 rule 8 (handoff §5.1 item 2).
   if (ran.includes("kanban")) {
-    const { decisions, usage } = await kanbanUpdates(kCands);
+    const answer = await ask("kanban", () => kanbanUpdates(kCands));
     let count = 0;
-    for (const d of decisions) {
+    for (const d of (answer?.decisions ?? []).filter((x) => !sourceRefExists(x.sourceRef))) {
       const card = addCard(
         "claude",
         {
@@ -198,16 +236,19 @@ export async function runSync(opts: RunSyncOptions): Promise<SyncRun> {
       });
       count++;
     }
-    addRunItem(runId, "kanban", usage.model, usage.tokens, count, at);
-    totalTokens += usage.tokens;
+    if (answer) {
+      addRunItem(runId, "kanban", answer.usage.model, answer.usage.tokens, count, at);
+      count1(answer.usage.tokens);
+    }
   }
 
   // 3. Schedule proposals — each a proposal, nothing changes in EZ Binder until Josh confirms
   // (handoff §2.2, §5.1 item 3).
   if (ran.includes("schedule")) {
-    const { decisions, usage } = await scheduleProposals(sCands, addDays);
+    const answer = await ask("schedule", () => scheduleProposals(sCands, addDays));
+    const still = new Set(scheduleCandidates().map((c) => c.taskId));
     let count = 0;
-    for (const d of decisions) {
+    for (const d of (answer?.decisions ?? []).filter((x) => still.has(x.taskId))) {
       const prop = await createProposal(
         {
           jobId: d.jobId,
@@ -227,22 +268,19 @@ export async function runSync(opts: RunSyncOptions): Promise<SyncRun> {
         seq: seq++,
         kind: "schedule",
         target: String(prop.id),
-        label: `Proposed ${cand?.taskName ?? d.taskId} +2 days`,
+        label: `Proposed ${cand?.taskName ?? d.taskId} ${shiftLabel(daysFrom(d.fromStart, d.toStart))}`,
         sub: "Pending in EZ Binder until you confirm there",
         action: "Withdraw",
       });
       count++;
     }
-    addRunItem(runId, "schedule", usage.model, usage.tokens, count, at);
-    totalTokens += usage.tokens;
+    if (answer) {
+      addRunItem(runId, "schedule", answer.usage.model, answer.usage.tokens, count, at);
+      count1(answer.usage.tokens);
+    }
   }
 
-  finishRun(runId, totalTokens, nowEastern());
-
-  // Git backup of the kanban folder after every Sync (handoff §4.10, spec §3). A no-op where the
-  // folder is not a git repo (CI, build sessions never touch the real folder, handoff §7.5).
-  if (isKanbanRepo()) commitKanban(`Sync ${runId}`);
-
+  finishRun(runId, totalTokens, nowEastern(), failed);
   return getRun(runId)!;
 }
 
@@ -253,6 +291,11 @@ function logIdForCard(cardId: string, runId: string): string {
     .filter((e) => e.run === runId)
     .slice(-1)[0];
   return entry ? entry.id : "";
+}
+
+function shiftLabel(days: number): string {
+  if (days === 0) return "(new length)";
+  return `${days > 0 ? "+" : "-"}${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"}`;
 }
 
 function boardNames(boards: Board[]): string {

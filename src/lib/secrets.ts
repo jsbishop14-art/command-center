@@ -34,6 +34,10 @@ function isGoogleTokenName(name: string): boolean {
   return name.startsWith("gcal_") || name === "gmail_oauth" || name === "gintake_oauth";
 }
 
+// EZ Binder's connector (CC13): the registered client, the sign-in in progress and the tokens. Set by
+// the connect flow, never typed in, so they are not in the Keys list either.
+const CONNECTOR_SECRETS = ["ezc_client", "ezc_pending", "ezc_tokens"];
+
 export type SecretStatus = { name: string; label: string; usedIn: string; isSet: boolean; hint: string };
 
 function mask(plaintext: string): string {
@@ -64,7 +68,7 @@ export function listSecretStatus(): SecretStatus[] {
 }
 
 export function setSecret(name: string, plaintext: string, updatedBy: string): void {
-  if (!DEF_BY_NAME.has(name) && !isGoogleTokenName(name)) {
+  if (!DEF_BY_NAME.has(name) && !isGoogleTokenName(name) && !CONNECTOR_SECRETS.includes(name)) {
     throw new Error(`Unknown secret: ${name}`);
   }
   if (plaintext.length === 0) {

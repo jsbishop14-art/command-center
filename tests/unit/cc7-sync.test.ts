@@ -107,7 +107,7 @@ describe("CC7 usage (handoff §5.5; spec check 2)", () => {
   it("a run's usage line equals the sum of its per-item usage (spec check 2)", async () => {
     createPendingNote({ via: "email", text: "Garcia pool deck permit update", at: AT });
     const run = await runSync({ items: ["inbox", "kanban", "schedule"], by: "josh", at: AT });
-    const sum = run.runItems.reduce((s, i) => s + i.tokens, 0);
+    const sum = run.runItems.reduce((s, i) => s + i.tokens!, 0);
     expect(sum).toBeGreaterThan(0);
     expect(run.totalTokens).toBe(sum);
     expect(getRun(run.id)!.totalTokens).toBe(sum);
@@ -118,7 +118,7 @@ describe("CC7 usage (handoff §5.5; spec check 2)", () => {
     const now = new Date("2026-11-19T12:00:00-05:00"); // two hours after the run at AT
     const u = usageSummary(now);
     expect(u.lastRunTokens).toBe(run.totalTokens);
-    expect(u.weekTokens).toBeGreaterThanOrEqual(run.totalTokens);
+    expect(u.weekTokens).toBeGreaterThanOrEqual(run.totalTokens!);
     expect(u.planPct).toBeNull(); // no weekly plan figure set
   });
 
