@@ -23,7 +23,8 @@ Read first: ASSISTANT-HANDOFF.md. Claude is used only for trips, inside the swee
 
 docs/guides/assistant_go_live.md, written for a contractor, one action per step, each with what he should see. In order:
 
-1. Install, port and tunnel. Fix the port conflict with the other build first.
+1. Move to port 3100, then the 24-hour side-by-side test in beside_another_build.md. Nothing else is turned on until it
+   passes.
 2. Heartbeat monitor.
 3. Reconnect Google (new permissions, and why each is needed).
 4. Connect EZ Binder and press Test.

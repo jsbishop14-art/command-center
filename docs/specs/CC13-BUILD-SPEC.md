@@ -36,8 +36,7 @@ in the status file and record its rulings and the pre-authorization in chain.md 
 - **EZ Binder connection** per EZ-BINDER-CONNECTOR.md, with Connect, Test and Disconnect in Settings.
 - **Outage alert.** Command Center calls a heartbeat address from Settings every 5 minutes. The address belongs to any
   free outside monitor, which alerts Josh when the calls stop. The call carries no data. Empty means off.
-- **Its own port.** New installs use 3100, and the installer checks the port is free first and names what holds it. An
-  existing install keeps its port until reinstalled. Update the tunnel, kiosk and install guides to match.
+- **Runs beside another build** on the same Mac, per section 3a.
 
 ## 3. How Claude is called
 
@@ -51,6 +50,36 @@ recorded figure is not real. Fix that.
   read", never zero or a guess.
 - Smallest model that does the job: the current Haiku for sorting, the current Sonnet for drafting. Models are settings.
 - Never put message text in logs.
+
+## 3a. Living beside another build on the same Mac
+
+Josh, 2026-12-24 08:13: "also need to plan how the mac can run the command center without conflicting with ez draft
+build. i briefly ran both in the current state and there was an issue. it was awhile ago so i dont remember what the
+issue was". Known faults at that time: the app used port 3000 on every network address with an always-restart service,
+and until CC12 the updater reinstalled and rebuilt the app every 5 minutes.
+
+- **Ports.** The installed app uses 3100. Its tests use 3190 to 3199. Never 3000. The app listens on 127.0.0.1 only; the
+  tunnel, kiosk and desktop window all run on this Mac. The installer checks the port is free and names what holds it.
+  Moving an existing install from 3000 to 3100 is one installer run: it also updates the updater's check address, the
+  tunnel's local address and the kiosk address, and prints what changed.
+- **Port taken:** the app says which program holds it, waits 60 seconds between tries, and never stops another program.
+- **One heavy job at a time.** A shared lock folder, /Users/Shared/heavy-work.lock, made by an atomic mkdir, holding the
+  owner's name, process id and start time. The updater takes it before installing or building, and removes it after. If it
+  is held, the updater checks every 5 minutes for up to 2 hours, then leaves it for the next night and says so in
+  Settings. Check for updates now shows "Waiting for the other build". A lock whose process is gone is cleared. Never
+  break a live lock.
+- **Low priority.** Update installs and builds run in the background class (taskpolicy -b) with nice, so the other build
+  is slowed as little as possible. The app itself runs at normal priority.
+- **Screen control** (CC15's spam button) also needs the lock, because it takes over the pointer and the front window.
+- **Stay out of the way.** Never stop, restart or signal a process this app did not start. Never match processes by name
+  or port to stop them. Nothing is installed or changed outside this app's folders: no global packages, Node version, Git
+  settings or shared browser downloads.
+- **Claude use** is shared with the other build. The sweep is short and runs twice a day; the meters and cap show it.
+- **Pause Command Center** in Settings, and a one-line Terminal command in the guide, stop and start its three services
+  without uninstalling.
+- docs/guides/beside_another_build.md: these rules in plain words, how to pause, and the 24-hour side-by-side test: both
+  running, with an update forced during the other build's test run. Pass means no failed or restarted job on either side,
+  no port message, the app answers within 2 seconds throughout, and the other build's test time grows by under 10%.
 
 ## 4. Must stay true
 
@@ -69,7 +98,9 @@ recorded figure is not real. Fix that.
    nothing else. The two numbers never mix.
 6. EZ Binder stub: connect, refresh, expired token, refused sign-in, a changed tool, and a tool outside the list refused.
 7. A static test proves only the one module starts Claude, and only from the sweep, Sync, or a button.
-8. Installer dry run: port 3100, busy port reported, existing install unchanged.
+8. Installer dry run: port 3100, busy port reported, a move from 3000 changes every address that used it.
+9. Side by side, with a stand-in program: port taken at start (message, 60-second waits, other program untouched), lock
+   held, released, stale, and held past 2 hours. A static test finds no command that stops processes by name or port.
 
 ## 6. Waits on Josh after landing
 
