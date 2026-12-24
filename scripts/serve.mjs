@@ -75,6 +75,9 @@ async function main() {
     process.exit(h ? 1 : 0);
   }
   const port = readPort(args);
+  // After a restart the old copy may need a moment to let go of the port. Give it 5 seconds before
+  // treating the port as taken.
+  for (let i = 0; i < 5 && (await portHolder(port)); i++) await new Promise((r) => setTimeout(r, 1000));
   await waitForPort(port);
   // The same `next start`, in this process, so the process launchd started is the one on the port.
   const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

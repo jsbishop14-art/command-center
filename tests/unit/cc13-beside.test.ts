@@ -66,13 +66,14 @@ describe("port taken at start (check 9)", () => {
     expect(await portHolder(3191)).toBeNull();
   });
 
-  it("the real start command waits instead of failing, and the other program is untouched", async () => {
+  it("the real start command waits instead of failing, and the other program is untouched", { timeout: 20_000 }, async () => {
     const other = await otherProgram(3192);
     const c = spawn(process.execPath, [path.join(REPO, "scripts/serve.mjs"), "-p", "3192"], { stdio: ["ignore", "ignore", "pipe"] });
     started.push(c);
     const msg = await new Promise<string>((r) => c.stderr!.once("data", (d) => r(String(d))));
     expect(msg).toContain("in use by node");
     expect(msg).toContain("60 seconds");
+    expect(fs.readFileSync(path.join(REPO, "scripts/serve.mjs"), "utf8")).toContain('"start", "-H", HOST, "-p"'); // 127.0.0.1 only
     await new Promise((r) => setTimeout(r, 300));
     expect(alive(c)).toBe(true);
     expect(alive(other)).toBe(true);

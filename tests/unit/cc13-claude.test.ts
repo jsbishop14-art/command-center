@@ -247,6 +247,12 @@ describe("how Claude is started (spec section 3)", () => {
     expect(modelFor("sorting")).toBe("haiku");
   });
 
+  it("two Syncs in the same second are two runs", async () => {
+    const at = "2026-11-19T10:00:00-05:00";
+    const ids = [(await runSync({ by: "josh", at })).id, (await runSync({ by: "christine", at })).id];
+    expect(ids).toEqual(["sync-20261119-100000", "sync-20261119-100000-2"]);
+  });
+
   it("one Sync at a time, and a lock left by a dead process does not block", async () => {
     acquireSyncLock("x");
     await expect(runSync({ by: "josh" })).rejects.toBeInstanceOf(SyncBusyError);

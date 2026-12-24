@@ -135,7 +135,10 @@ export async function runSync(opts: RunSyncOptions): Promise<SyncRun> {
 async function runItems(opts: RunSyncOptions): Promise<SyncRun> {
   const at = opts.at ?? nowEastern();
   const requested = (opts.items ?? ALL_ITEMS).filter((i) => ALL_ITEMS.includes(i));
-  const runId = runIdFor(at);
+  // Two Syncs can start within the same second (Josh's and Christine's); the second gets -2.
+  const base = runIdFor(at);
+  let runId = base;
+  for (let n = 2; getRun(runId); n++) runId = `${base}-${n}`;
 
   // Decide, in ordinary code, which requested items have anything new.
   const notes = requested.includes("inbox") ? inboxNotes() : [];

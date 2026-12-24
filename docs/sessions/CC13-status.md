@@ -64,7 +64,43 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 ## Decided without asking
 
-(none yet)
+- D-1. "With every switch off, the app behaves exactly as CC12" is taken literally. Needs you, the meters on the Sync popup
+  and touch screen 2, the outage alert, the EZ Binder connection and the sweep times each have a switch, off. Settings
+  always shows the Assistant section and its meters.
+- D-2. Features of CC14 to CC18 are listed now with the build that brings them. Their switches cannot be turned on until
+  that build, so each is still off when it lands.
+- D-3. The Scheduled sweep switch covers the timer and Run now. CC15's text and email sweep has its own switch. Until a
+  later build adds a step, a sweep says "Nothing to do".
+- D-4. Command Center's week and cap reset Monday at 2:00 AM Eastern, the same as the build budget.
+- D-5. "Weekly caps" is one cap for the whole app, in tokens, counting all four kinds a run reports.
+- D-6. If a run leaves out any of the four counts, its total is "not read", and the meter says how many runs were like that.
+- D-7. A tool EZ Binder changed holds its features off without changing Josh's switches. They come back when it matches.
+- D-8. The installer sets CC_INSTALLED=1. Only then can the app call EZ Binder or the outage monitor, pause itself or start
+  its updater. Every other copy uses stand-ins, and Settings says "Practice only" beside the EZ Binder connection.
+- D-9. check-all.sh does not take /Users/Shared/heavy-work.lock, because the run prompt limits a build to this clone and
+  temporary folders. The installed updater and the installer do take it.
+- D-10. Quiet days are days of the week, none by default.
+- D-11. Changing the sweep times, or turning the sweep on, does not count times already past that day as missed. Several
+  missed times run once. A time more than 7 days old is dropped.
+- D-12. Check for updates now starts the updater's own service instead of running inside the app, so it returns at once.
+- D-13. Pause lasts through a restart of the Mac, and is refused while an update is being installed.
+- D-14. A lock folder with no owner file is never cleared, because nobody can tell whether it is live.
+- D-15. While Needs you is on, the menu refreshes on every move and once a minute, so its count is current.
+
+Faults found and fixed on the way:
+
+- Sync never took the lock the updater looks for, so an update could start during a Sync. It does now, one Sync at a time.
+- Check for updates now never did a real check on the Mac mini, because the installer never set its live flag.
+- The background services could not find `claude`, and their path to Node could be a folder that is gone when the Terminal
+  window closes. The installer now writes the real folders.
+- The after-update check asked the app once, right after the restart. It now keeps asking for up to a minute.
+
+Not proven here, to check at go-live (no real Claude or EZ Binder call was made):
+
+- That a normal Claude run reports the plan's weekly percentage, and that it is a fraction from 0 to 1. If not, the meter
+  says "not read".
+- That the installed Claude version accepts every option in src/lib/claude/run.ts together.
+- That EZ Binder accepts a sign-in from Command Center.
 
 ## Questions
 
@@ -73,8 +109,26 @@ None.
 ## Progress
 
 - Start, 2026-12-24: on main b8f5b78 with today's clock, unit 244/247. The 3 failures are the date tests the spec names.
+- Step 1 (912aff4): rules, chain, ci.yml by hand only.
+- Step 2 (0130e38): check-all.sh, date tests. check-all passed: unit 257/257 at each clock, browser 79/79.
+- Step 3: database, Claude module, Sync, EZ Binder client.
+- Step 4: screens, timer, section 3a, installer, tests.
+- Step 5: guide, docs, landing checks.
+
+## Checks (spec section 5)
+
+CHECKS_TABLE
+
+Also seen running, on port 3195 with a temporary database: the app listened on 127.0.0.1 only; a sweep time set one
+minute ahead ran by itself 15 seconds into that minute; the smoke check passed, also when started 4 seconds before the
+app.
+
+## Waits on Josh
+
+- Run the installer once on the Mac mini (docs/guides/beside_another_build.md, "Moving from port 3000 to 3100").
+- Have the other build use the shared lock, then do the 24-hour test in the same guide.
+- Turn on nothing yet. The go-live guide comes in CC18.
 
 ## PICK UP HERE
 
-Build in this order: section 1 (rules, ci.yml, check-all, date tests), database and settings, Needs you, Claude module
-and meters, EZ Binder connector, scheduler and outage alert, section 3a, guide, checks, landing.
+LANDING_NOTE

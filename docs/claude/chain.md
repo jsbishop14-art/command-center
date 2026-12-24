@@ -148,6 +148,10 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 - Switching command-center and build-control to private when the build is complete.
 - Weekly build budget limit (tokens), after the first week of real usage. Until set, usage is recorded with no hold.
 - Tunnel account for remote access (CC1 guide says which and how).
+- After CC13 lands: run the installer once on the Mac mini. It moves the app from port 3000 to 3100 and turns on the
+  parts that work only in the installed copy (docs/guides/beside_another_build.md). Turn on no Assistant switch until the
+  go-live guide (CC18).
+- The other build on this Mac has to use the shared lock too, then the 24-hour side-by-side test (same guide).
 - Installing Command Center on the Mac mini once, after CC1 lands (one command from CC1's guide).
 - Connecting Google (calendars, Gmail) after CC3 and CC4 land. CC3 landed the calendar connect
   flow; CC4 landed Gmail: connect the three calendars and Gmail in Settings (Josh completes the

@@ -18,13 +18,27 @@ const BASE = process.env.CC_SMOKE_URL || `http://127.0.0.1:${process.env.CC_SMOK
 
 type Check = { name: string; ok: boolean; detail: string };
 
+// The app was restarted a moment ago, so keep asking for up to a minute before calling it down.
+async function firstAnswer(): Promise<Response> {
+  const until = Date.now() + 60_000;
+  for (;;) {
+    try {
+      const res = await fetch(`${BASE}/api/health`, { signal: AbortSignal.timeout(5000) });
+      if (res.ok || Date.now() > until) return res;
+    } catch (e) {
+      if (Date.now() > until) throw e;
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
 async function run(): Promise<Check[]> {
   const checks: Check[] = [];
 
   // The app answers, and tells us who the logins are (no secrets).
   let usernames: string[] = [];
   try {
-    const res = await fetch(`${BASE}/api/health`);
+    const res = await firstAnswer();
     const body = (await res.json().catch(() => ({}))) as { ok?: boolean; users?: string[] };
     usernames = body.users ?? [];
     checks.push({

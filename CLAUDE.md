@@ -16,8 +16,8 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
   (~/cc-build/command-center), never in the installed copy (~/command-center). CC1 to CC12 ran in GitHub Codespaces.
 - **Ports:** the installed app uses 3100 on 127.0.0.1 only. Builds and tests use 3190 to 3199. Never 3000: it belongs to
   the other build on this Mac (CC13 spec section 3a).
-- **Stack:** chosen in CC1. Next.js 14 (App Router) + React 18 + TypeScript, served locally by `next start` (process.md
-  measures speed with `next build && next start`). Local database is SQLite via better-sqlite3 (one file on the Mac
+- **Stack:** chosen in CC1. Next.js 14 (App Router) + React 18 + TypeScript, served locally by scripts/serve.mjs,
+  which checks the port and runs `next start` on 127.0.0.1 (process.md measures speed with `next build && next start`). Local database is SQLite via better-sqlite3 (one file on the Mac
   mini, no server process, backup = copy the file). Tests: Vitest (unit) and Playwright (browser). Crypto is Node's
   built-in `crypto` only (scrypt for passwords, AES-256-GCM for the secret store) — no third-party crypto. The desktop
   window is the browser in app mode (no Electron); the touch-screen kiosk (CC9) is Chromium kiosk. Remote access is a
