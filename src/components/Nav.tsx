@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import type { FeedStatusItem, FeedHealth } from "@/lib/feeds/status";
 
 // Left menu from the mockup (docs/mockup/Main.dc.html). Home, Kanban and Settings are built; the
@@ -37,13 +38,31 @@ export default function Nav({
   feeds,
   inboxCount,
   buildsBadge = 0,
+  needsYou = null,
 }: {
   feeds: FeedStatusItem[];
   inboxCount: number;
   buildsBadge?: number;
+  needsYou?: number | null;
 }) {
   const pathname = usePathname();
-  const items = ITEMS.map((it) =>
+  const router = useRouter();
+  // The menu is kept as you move between screens, so its count would go stale. While Needs you is on,
+  // refresh it on every move and once a minute: items can arrive with nobody pressing anything.
+  const live = needsYou !== null;
+  const shownFor = useRef(pathname);
+  useEffect(() => {
+    if (!live) return;
+    if (shownFor.current !== pathname) {
+      shownFor.current = pathname;
+      router.refresh();
+    }
+    const t = setInterval(() => router.refresh(), 60_000);
+    return () => clearInterval(t);
+  }, [live, pathname, router]);
+  const all: Item[] =
+    needsYou === null ? ITEMS : [ITEMS[0], { label: "Needs you", href: "/needs-you", count: needsYou }, ...ITEMS.slice(1)];
+  const items = all.map((it) =>
     it.label === "Inbox"
       ? { ...it, count: inboxCount }
       : it.label === "Builds"
@@ -63,7 +82,7 @@ export default function Nav({
             {it.count ? (
               <span
                 className={`nav-count${it.label === "Builds" ? " danger" : ""}`}
-                data-testid={`nav-count-${it.label.toLowerCase()}`}
+                data-testid={`nav-count-${it.label.toLowerCase().replace(" ", "-")}`}
               >
                 {it.count}
               </span>

@@ -24,7 +24,7 @@ It will:
 - install what the app needs and build it,
 - the first time only, ask you to set a password for Josh and a password for Christine (type them;
   they are not shown), then seed the database,
-- start the app so it runs at `http://localhost:3000` on the Mac mini and comes back on its own
+- start the app so it runs at `http://localhost:3100` on the Mac mini and comes back on its own
   after a restart,
 - start the updater, which once a day (3:00 AM) quietly puts the latest build live,
 - if a Cloudflare tunnel is already configured (see Step 2), start the tunnel too.
@@ -34,6 +34,10 @@ Your passwords and the app's secret key are saved on the Mac mini, outside the r
 
 The app and updater write logs there too — `app.log` and `updater.log` (and `tunnel.log` once the
 tunnel job is installed). Open those if something is not running.
+
+**Ports.** Command Center uses port 3100 and listens only on this Mac. Port 3000 belongs to the other build. If another
+program has port 3100, the installer names it and stops before changing anything. If your copy still uses 3000, running
+the installer once moves it, and prints every address it changed (docs/guides/beside_another_build.md).
 
 **Re-running is safe.** If you run the installer again (for example after moving the repo or to add
 the tunnel job), it keeps the existing database, secret key and passwords; it only applies any new
@@ -70,7 +74,7 @@ which is free. Do these once on the Mac mini:
    credentials-file: /Users/<you>/.cloudflared/<tunnel-id>.json
    ingress:
      - hostname: command.yourhome.example
-       service: http://localhost:3000
+       service: http://localhost:3100
      - service: http_status:404
    ```
 
@@ -122,7 +126,16 @@ shows its built-in sample data on an unconnected machine.
   (on the Builds screen and the touch screen); your data is left as it was.
 - **Check for updates now.** You don't have to wait for 3:00 AM. In **Settings → Updates** you can see
   which version is live and when the last update check ran, and press **Check for updates now** to run
-  one check right away.
+  one check right away. If another build is busy on this Mac, the update waits for it.
+
+## Pausing Command Center
+
+Settings, Assistant, **Pause Command Center** stops the app, the updater and the tunnel without uninstalling. In Terminal:
+
+```
+sh ~/command-center/scripts/service.sh pause
+sh ~/command-center/scripts/service.sh start
+```
 
 ## If you ever need to stop or start things by hand
 

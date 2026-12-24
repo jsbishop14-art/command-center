@@ -1,0 +1,32 @@
+import { askForCapIfDue } from "@/lib/claude/usage";
+import { dailyToolCheck } from "@/lib/ezconnector/client";
+import { switchOn } from "./features";
+import { heartbeatTick } from "./heartbeat";
+import { sweepTick } from "./sweep";
+
+// The app's own timer for the Assistant, started once when the server starts (src/instrumentation.ts).
+// Every part checks its own switch, so with every switch off a tick does nothing.
+
+export const TICK_MS = 30_000;
+
+export async function tick(now: Date = new Date()): Promise<void> {
+  const parts: (() => unknown)[] = [
+    () => heartbeatTick(now),
+    () => sweepTick(now),
+    () => dailyToolCheck(now),
+    () => (switchOn("needs_you") ? askForCapIfDue(now) : false),
+  ];
+  // Side by side, so a slow part (EZ Binder not answering) never delays the outage-alert call.
+  const done = await Promise.allSettled(parts.map(async (p) => p()));
+  for (const d of done) {
+    if (d.status === "rejected") console.error(`assistant timer: ${d.reason instanceof Error ? d.reason.name : "error"}`);
+  }
+}
+
+const g = globalThis as unknown as { __ccTicker?: ReturnType<typeof setInterval> };
+
+export function startTicker(): void {
+  if (g.__ccTicker) return;
+  g.__ccTicker = setInterval(() => void tick(), TICK_MS);
+  g.__ccTicker.unref();
+}

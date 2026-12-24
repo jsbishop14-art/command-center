@@ -12,6 +12,9 @@ import { STAGES } from "@/lib/builds/types";
 import type { ProjectCard, BuildsAlerts } from "@/lib/builds/types";
 import { BOARDS, type Board } from "@/lib/boards";
 import type { Card } from "@/lib/kanban/types";
+import { featureOn } from "@/lib/assistant/features";
+import { countNeedsYou } from "@/lib/needs/store";
+import { readMeters } from "@/lib/claude/usage";
 
 // The ambient touch screen read model (handoff §6, spec §1, mockups Ambient.dc.html /
 // AmbientBuilds.dc.html). It reads exactly the same local data the dashboard uses — no new outside
@@ -212,6 +215,11 @@ function statsFor(board: Board, now: Date, inboxCount: number, today: string): T
   ];
 }
 
+// How many Needs you items are waiting, while that switch is on (CC13).
+function needsStat(board: Board, now: Date): TouchStat[] {
+  return featureOn("needs_you") ? [{ label: "Needs you", value: String(countNeedsYou(board, now)), accent: true }] : [];
+}
+
 // Calendar events belong to a person (owner josh | christine). Josh's board shows his events,
 // Christine's shows hers, and Bishops (the shared household view) shows all of them.
 function eventsForBoard(board: Board, events: DayEvent[]): DayEvent[] {
@@ -256,24 +264,35 @@ function screen1(board: Board, now: Date, events: DayEvent[], inboxCount: number
       when: (c.due ?? "").slice(0, 10),
     })),
   ];
-  return { board, who: WHO[board], stats: statsFor(board, now, inboxCount, today), today: todayRows, doing, waiting };
+  return { board, who: WHO[board], stats: [...needsStat(board, now), ...statsFor(board, now, inboxCount, today)], today: todayRows, doing, waiting };
 }
 
 // ——— screen 2 (builds) ———
 
 function usageBars(now: Date, budgetPct: number | null, hold: boolean): TouchUsageBar[] {
+  const budget: TouchUsageBar = {
+    key: "budget",
+    label: "Build budget",
+    value: hold ? "HOLD" : budgetPct === null ? "—" : `${budgetPct}%`,
+    pct: budgetPct,
+    hold,
+  };
+  // The two token meters, never added together (CC13 spec section 2).
+  if (featureOn("token_meters")) {
+    const m = readMeters(now);
+    const capPct = m.cap.cap === null || m.own.tokens === null ? null : Math.round((m.own.tokens / m.cap.cap) * 100);
+    return [
+      { key: "own", label: "Command Center", value: m.own.tokens === null ? "not read" : `${fmtTokens(m.own.tokens)} tok`, pct: capPct, hold: m.cap.reached },
+      { key: "all", label: "All Claude use", value: m.plan.pct === null ? "not read" : `${m.plan.pct}%`, pct: m.plan.pct, hold: false },
+      budget,
+    ];
+  }
   const plan = usageSummary(now).planPct;
   const week = weekTokens(now);
   return [
     { key: "plan", label: "Weekly plan", value: plan === null ? "—" : `${plan}%`, pct: plan, hold: false },
     { key: "fable", label: "Fable weekly", value: "—", pct: null, hold: false },
-    {
-      key: "budget",
-      label: "Build budget",
-      value: hold ? "HOLD" : budgetPct === null ? "—" : `${budgetPct}%`,
-      pct: budgetPct,
-      hold,
-    },
+    budget,
     { key: "dashboard", label: "Dashboard", value: `${fmtTokens(week)} tok`, pct: null, hold: false },
   ];
 }

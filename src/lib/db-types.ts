@@ -13,6 +13,25 @@ export interface AppSettings {
   value: string;
 }
 
+export interface AssistantProblems {
+  key: string;
+  label: string;
+  reason: string;
+  link_href?: string | null;
+  link_label?: string | null;
+  at: string;
+}
+
+export interface AssistantRuns {
+  id: number;
+  slot?: string | null;
+  reason: string;
+  by?: string | null;
+  started_at: string;
+  finished_at?: string | null;
+  result: string;
+}
+
 export interface AwaitingDismissed {
   thread_id: string;
   at: string;
@@ -60,6 +79,28 @@ export interface CalendarFeeds {
 export interface CardSeq {
   id: number;
   last: number;
+}
+
+export interface ClaudeCalls {
+  id: number;
+  at: string;
+  feature: string;
+  started_by: string;
+  model: string;
+  outcome: string;
+  input_tokens?: number | null;
+  output_tokens?: number | null;
+  cache_creation_tokens?: number | null;
+  cache_read_tokens?: number | null;
+  total_tokens?: number | null;
+  duration_ms: number;
+}
+
+export interface ClaudePlanUsage {
+  id: number;
+  pct?: number | null;
+  resets_at?: string | null;
+  read_at: string;
 }
 
 export interface ContactDeals {
@@ -252,6 +293,24 @@ export interface KanbanSnapshots {
   seen_at: string;
 }
 
+export interface NeedsYou {
+  id: number;
+  source: string;
+  source_label: string;
+  source_ref: string;
+  title: string;
+  detail: string;
+  board: string;
+  job?: string | null;
+  actions: string;
+  pinned: number;
+  status: string;
+  arrived_at: string;
+  snoozed_until?: string | null;
+  closed_at?: string | null;
+  closed_by?: string | null;
+}
+
 export interface PhoneLookups {
   id: number;
   phone: string;
@@ -312,6 +371,7 @@ export interface SyncRunItems {
   tokens: number;
   count: number;
   at: string;
+  tokens_read: number;
 }
 
 export interface SyncRuns {
@@ -322,6 +382,8 @@ export interface SyncRuns {
   total_tokens: number;
   started_at: string;
   finished_at?: string | null;
+  failed: string;
+  tokens_read: number;
 }
 
 export interface TwilioCache {

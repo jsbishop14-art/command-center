@@ -20,17 +20,21 @@ export type SyncChangeRow = {
 export type SyncRunItemRow = {
   item: SyncItemKey;
   model: string;
-  tokens: number;
+  tokens: number | null; // null = the run did not report them ("not read")
   count: number;
   at: string;
 };
+
+// An item that had something new but could not run: Claude failed, or the weekly cap was reached.
+export type SyncFailure = { item: SyncItemKey; reason: string };
 
 export type SyncRun = {
   id: string;
   items: SyncItemKey[];
   skipped: SyncItemKey[];
+  failed: SyncFailure[];
   by: string;
-  totalTokens: number;
+  totalTokens: number | null;
   startedAt: string;
   finishedAt: string | null;
   runItems: SyncRunItemRow[];
@@ -62,16 +66,16 @@ export function addRunItem(
   runId: string,
   item: SyncItemKey,
   model: string,
-  tokens: number,
+  tokens: number | null,
   count: number,
   at: string,
 ): void {
   getDb()
     .prepare(
-      `INSERT INTO sync_run_items (run_id, item, model, tokens, count, at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO sync_run_items (run_id, item, model, tokens, count, at, tokens_read)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(runId, item, model, tokens, count, at);
+    .run(runId, item, model, tokens ?? 0, count, at, tokens === null ? 0 : 1);
 }
 
 export function addChange(args: {
@@ -101,10 +105,10 @@ export function addChange(args: {
     });
 }
 
-export function finishRun(runId: string, totalTokens: number, finishedAt: string): void {
+export function finishRun(runId: string, totalTokens: number | null, finishedAt: string, failed: SyncFailure[] = []): void {
   getDb()
-    .prepare("UPDATE sync_runs SET total_tokens = ?, finished_at = ? WHERE id = ?")
-    .run(totalTokens, finishedAt, runId);
+    .prepare("UPDATE sync_runs SET total_tokens = ?, tokens_read = ?, failed = ?, finished_at = ? WHERE id = ?")
+    .run(totalTokens ?? 0, totalTokens === null ? 0 : 1, JSON.stringify(failed), finishedAt, runId);
 }
 
 export function markReverted(runId: string, seq: number, at: string): void {
@@ -117,6 +121,8 @@ type RunRow = {
   id: string;
   items: string;
   skipped: string;
+  failed: string;
+  tokens_read: number;
   by: string;
   total_tokens: number;
   started_at: string;
@@ -161,12 +167,12 @@ function changesFor(runId: string): SyncChangeRow[] {
 
 function itemsFor(runId: string): SyncRunItemRow[] {
   const rows = getDb()
-    .prepare("SELECT item, model, tokens, count, at FROM sync_run_items WHERE run_id = ? ORDER BY item")
-    .all(runId) as { item: string; model: string; tokens: number; count: number; at: string }[];
+    .prepare("SELECT item, model, tokens, count, at, tokens_read FROM sync_run_items WHERE run_id = ? ORDER BY item")
+    .all(runId) as { item: string; model: string; tokens: number; count: number; at: string; tokens_read: number }[];
   return rows.map((r) => ({
     item: r.item as SyncItemKey,
     model: r.model,
-    tokens: r.tokens,
+    tokens: r.tokens_read ? r.tokens : null,
     count: r.count,
     at: r.at,
   }));
@@ -177,8 +183,9 @@ function toRun(r: RunRow): SyncRun {
     id: r.id,
     items: parseList(r.items),
     skipped: parseList(r.skipped),
+    failed: JSON.parse(r.failed) as SyncFailure[],
     by: r.by,
-    totalTokens: r.total_tokens,
+    totalTokens: r.tokens_read ? r.total_tokens : null,
     startedAt: r.started_at,
     finishedAt: r.finished_at,
     runItems: itemsFor(r.id),

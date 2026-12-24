@@ -1828,11 +1828,11 @@ select:focus {
 .builds-row .phase { font-family: var(--mono); font-size: 16px; color: #A9AEB8; }
 
 .usage-bars { display: flex; flex-direction: column; gap: 10px; }
-.usage-row { display: grid; grid-template-columns: 130px 1fr 84px; align-items: center; gap: 12px; }
+.usage-row { display: grid; grid-template-columns: 130px 1fr minmax(84px, auto); align-items: center; gap: 12px; }
 .usage-row .label { font-size: 15px; color: #A9AEB8; }
 .usage-row .track { height: 10px; border-radius: 5px; background: rgba(255,255,255,0.12); overflow: hidden; }
 .usage-row .fill { display: block; height: 10px; }
-.usage-row .value { text-align: right; font-family: var(--mono); font-size: clamp(16px, 1.5vw, 20px); }
+.usage-row .value { text-align: right; white-space: nowrap; font-family: var(--mono); font-size: clamp(16px, 1.5vw, 20px); }
 
 .activity-row { display: flex; gap: 14px; font-size: clamp(15px, 1.4vw, 17px); padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.12); }
 .activity-row .when { font-family: var(--mono); color: #8A8F99; width: 64px; flex: 0 0 auto; }
@@ -1895,3 +1895,23 @@ select:focus {
 .phone-scoring-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .phone-scoring-field input { width: 72px; height: 32px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); padding: 0 8px; color: #f4f4f1; text-align: right; }
 .phone-scoring-actions { display: flex; align-items: center; gap: 12px; }
+
+/* Assistant (CC13): Needs you, meters, Settings section */
+.needs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid rgba(22, 24, 29, 0.08); }
+.needs-main { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
+.needs-main .title { font-weight: 600; }
+.needs-pin { margin-left: 8px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.needs-actions, .needs-snooze { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.needs-snooze { flex-basis: 100%; }
+.needs-row a.btn, #assistant a.btn, .problems-list a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.meter-list { list-style: none; margin: 4px 0 0; padding: 0; font-size: 12px; }
+.meter-list li { display: flex; justify-content: space-between; gap: 8px; }
+.meter-list .mono { font-size: 12px; }
+#assistant h3 { margin: 24px 0 8px; }
+#assistant .secret-row .status { max-width: 260px; }
+.day-boxes { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.day-boxes legend { padding: 0; font-weight: 600; margin-bottom: 4px; }
+#heartbeat { flex: 1 1 260px; }
+.people-grid { flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.people-grid textarea { width: 100%; font: inherit; }

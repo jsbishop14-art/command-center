@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { easternStamp } from "@/lib/kanban/time";
 import { BUILD_CONTROL_REPO, CHAIN_BRANCH, CHAIN_PATH } from "./github";
+import { weekResetWall } from "./budget";
 
 // The stub GitHub state (handoff §7.5, spec §6). Six tracked projects plus build-control, seeded once
 // into builds_files / builds_commits so the Builds screen has realistic data to read without any real
@@ -179,13 +180,22 @@ function budgetJson(): string {
   return JSON.stringify({ weekly_limit_tokens: 40_000_000, warn_pct: 80, override_until: null }, null, 2);
 }
 
+// The same, kept inside this budget week. The week resets Monday 2:00 AM, so on a Monday "30 hours
+// ago" is last week; such an entry is stamped now instead. Without this the samples (and every test
+// that reads them) summed to less on Mondays (found by the 2027-03-15 clock run, CC13).
+function agoThisWeek(hours: number): string {
+  const now = new Date();
+  const at = ago(hours);
+  return at.slice(0, 19) >= weekResetWall(now) ? at : easternStamp(now);
+}
+
 // usage.jsonl: this week's build sessions, summing to just over the 40M limit (HOLD on).
 function usageJsonl(): string {
   const rows = [
-    { at: ago(30), repo: "ez-binder", build: "S156", tokens: 12_000_000, cache_read_tokens: 90_000_000, cost_usd_equiv: 410.0, minutes: 140 },
-    { at: ago(20), repo: "command-center", build: "CC7", tokens: 9_500_000, cache_read_tokens: 70_000_000, cost_usd_equiv: 320.0, minutes: 95 },
-    { at: ago(8), repo: "blueprint-creator", build: "BP2", tokens: 11_000_000, cache_read_tokens: 60_000_000, cost_usd_equiv: 360.0, minutes: 120 },
-    { at: ago(2), repo: "command-center", build: "CC8", tokens: 8_200_000, cache_read_tokens: 55_000_000, cost_usd_equiv: 270.0, minutes: 80 },
+    { at: agoThisWeek(30), repo: "ez-binder", build: "S156", tokens: 12_000_000, cache_read_tokens: 90_000_000, cost_usd_equiv: 410.0, minutes: 140 },
+    { at: agoThisWeek(20), repo: "command-center", build: "CC7", tokens: 9_500_000, cache_read_tokens: 70_000_000, cost_usd_equiv: 320.0, minutes: 95 },
+    { at: agoThisWeek(8), repo: "blueprint-creator", build: "BP2", tokens: 11_000_000, cache_read_tokens: 60_000_000, cost_usd_equiv: 360.0, minutes: 120 },
+    { at: agoThisWeek(2), repo: "command-center", build: "CC8", tokens: 8_200_000, cache_read_tokens: 55_000_000, cost_usd_equiv: 270.0, minutes: 80 },
   ];
   return rows.map((r) => JSON.stringify(r)).join("\n") + "\n";
 }

@@ -45,3 +45,17 @@ export function todayEastern(d: Date = new Date()): string {
 export function daysBetween(aIso: string, bIso: string): number {
   return (new Date(aIso).getTime() - new Date(bIso).getTime()) / (24 * 60 * 60 * 1000);
 }
+
+// The instant of an Eastern wall-clock time such as "2026-12-28T09:30" (what a date and time box in
+// the browser gives). Tries both Eastern offsets and keeps the one that reads back the same, so it is
+// right on either side of a clock change. Returns an invalid Date for text that is not a time.
+export function easternWallToDate(wall: string): Date {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(wall);
+  if (!m) return new Date(NaN);
+  for (const offset of ["-05:00", "-04:00"]) {
+    const d = new Date(`${wall}:00${offset}`);
+    if (!Number.isNaN(d.getTime()) && easternStamp(d).slice(0, 16) === wall) return d;
+  }
+  // The skipped hour in March (2:30 AM does not exist): use standard time, an hour later on the clock.
+  return new Date(`${wall}:00-05:00`);
+}

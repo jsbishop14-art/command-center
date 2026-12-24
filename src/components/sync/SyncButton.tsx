@@ -11,6 +11,7 @@ import {
 } from "@/app/(app)/sync/actions";
 import type { SyncRun, SyncItemKey } from "@/lib/sync/store";
 import UsageChart from "./UsageChart";
+import Meters from "@/components/assistant/Meters";
 
 // Sync with Claude (handoff §5.1). Opens a popup with the three items (all checked), the usage
 // tiles and the 30-day chart; after Run sync a results list shows every change with Revert
@@ -142,6 +143,7 @@ export default function SyncButton() {
           {info?.lastRunAt ? ` · last run ${info.lastRunAt.slice(0, 16).replace("T", " ")}` : ""}.
         </p>
 
+        {info?.meters ? <Meters meters={info.meters} /> : (
         <div className="sync-tiles">
           <div className="sync-tile">
             <span className="subtle">Last sync used</span>
@@ -156,6 +158,7 @@ export default function SyncButton() {
             <span className="mono" data-testid="sync-tile-plan">{info?.usage.planPct === null || info?.usage.planPct === undefined ? "—" : `${info.usage.planPct}%`}</span>
           </div>
         </div>
+        )}
 
         <UsageChart days={info?.usage30 ?? []} />
 
@@ -180,7 +183,7 @@ export default function SyncButton() {
           <h2>Sync finished</h2>
           <button className="btn ghost" type="button" aria-label="Close" onClick={close}>✕</button>
         </div>
-        <div className="mono subtle">{r.id} · {r.changes.length} changes · {tokens(r.totalTokens)} tokens</div>
+        <div className="mono subtle">{r.id} · {r.changes.length} changes · {r.totalTokens === null ? "tokens not read" : `${tokens(r.totalTokens)} tokens`}</div>
 
         <div className="sync-change-list">
           {r.changes.length === 0 ? <div className="subtle">No changes this run.</div> : null}
@@ -207,6 +210,12 @@ export default function SyncButton() {
             </div>
           ))}
         </div>
+
+        {r.failed.map((f) => (
+          <div key={f.item} className="error" role="alert" data-testid={`sync-failed-${f.item}`}>
+            {ITEMS.find((i) => i.key === f.item)?.name}: {f.reason}
+          </div>
+        ))}
 
         {skippedNames.length ? (
           <div className="subtle" data-testid="sync-skipped">Skipped, nothing new: {skippedNames.join(", ")}</div>

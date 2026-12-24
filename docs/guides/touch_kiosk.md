@@ -28,8 +28,8 @@ The touch screen uses the same login as the dashboard, so it needs to be signed 
 browser you will use for the kiosk.
 
 1. On the touch screen (or on the Mac mini, on that display), open **Chrome** (or Chromium).
-2. Go to `http://localhost:3000` and sign in as Josh. Leave this signed in — do not sign out.
-3. Go to `http://localhost:3000/touch`. You should see the Today screen. Try a swipe to Software
+2. Go to `http://localhost:3100` and sign in as Josh. Leave this signed in — do not sign out.
+3. Go to `http://localhost:3100/touch`. You should see the Today screen. Try a swipe to Software
    builds and back.
 
 ## Step 2 — Set the idle time (optional)
@@ -45,7 +45,7 @@ address in kiosk mode:
 
 ```
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-  --kiosk --app="http://localhost:3000/touch" \
+  --kiosk --app="http://localhost:3100/touch" \
   --user-data-dir="$HOME/.cc-kiosk"
 ```
 
@@ -68,7 +68,7 @@ So the touch screen comes up on its own after the Mac mini restarts:
    ```
    #!/bin/sh
    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-     --kiosk --app="http://localhost:3000/touch" \
+     --kiosk --app="http://localhost:3100/touch" \
      --user-data-dir="$HOME/.cc-kiosk"
    ```
 
@@ -82,7 +82,7 @@ covers that). After that, the touch screen will come up full screen on every res
 ## If something looks wrong
 
 - **Blank or sign-in page:** the kiosk window was signed out. Press Cmd-Q, open the window again,
-  sign in once at `http://localhost:3000`, then reopen the touch page.
+  sign in once at `http://localhost:3100`, then reopen the touch page.
 - **It never goes back to Today:** check the idle time in Settings → Touch screen.
 - **No build data on Software builds:** that comes from GitHub and is set up separately (Settings →
   Software builds, and the GitHub token). Until then the builds screen shows the stubbed sample.

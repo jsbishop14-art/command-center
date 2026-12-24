@@ -16,10 +16,25 @@
 | 10 | CC10 | cc10-phone-lookup | docs/specs/CC10-BUILD-SPEC.md | 8 | Landed |
 | 11 | CC11 | cc11-mac-fixes-google | docs/specs/CC11-BUILD-SPEC.md | 2, 2.1, 2.2, 4.4, 7.2, 7.3, 7.4, 1.1 | Landed |
 | 12 | CC12 | cc12-updater-sessions | docs/specs/CC12-BUILD-SPEC.md | 7.4, 7.5, 1.1 | Landed |
+| 13 | CC13 | cc13-assistant-foundation | docs/specs/CC13-BUILD-SPEC.md | Assistant 0-4, 6 | Landed |
+| 14 | CC14 | cc14-texts | docs/specs/CC14-BUILD-SPEC.md | Assistant 2, 3, 5 | Queued |
+| 15 | CC15 | cc15-sweep | docs/specs/CC15-BUILD-SPEC.md | Assistant 2-5 | Queued |
+| 16 | CC16 | cc16-receipts-audit | docs/specs/CC16-BUILD-SPEC.md | Assistant 6 | Queued |
+| 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Queued |
+| 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Queued |
+
+CC13 to CC18 follow docs/specs/ASSISTANT-HANDOFF.md, run on the Mac mini in their own clone, back to back, each
+depending on the one before it. Specs not on main yet are on origin/docs/next-builds.
 
 ## Grants
 
-None. Production is the Mac mini; build sessions never touch it (handoff 7.5). No real outside calls; no real email.
+Production: none. Production is the Mac mini; build sessions never touch it (handoff 7.5). No real outside calls; no real email.
+
+Merging CC13 to CC18, in this repo only, approved by Josh 2026-12-24 07:25 ("ues", meaning yes):
+
+> Josh pre-authorizes each Command Center build to merge to main without asking once every test passes on the Mac. The
+> updater may then install it after a backup, and must roll back if its check fails. Stop and ask before spending money,
+> sending a real text or email, deleting data, changing EZ Binder records, or granting new access.
 
 ## Sources
 
@@ -97,11 +112,46 @@ None. Production is the Mac mini; build sessions never touch it (handoff 7.5). N
   Window chosen = 365 days (CC12 status D1). Built in CC12.
 - 2026-11-19 17:35: "plan and fix now" (go-ahead to build CC12).
 
+Assistant plan, CC13 to CC18 (verbatim, Eastern time; what each one means is in docs/specs/ASSISTANT-HANDOFF.md):
+
+- 2026-12-24 06:41: "i want this to run for free besides the claude tokens and i want to minimize the token consumption
+  by making as much as possible run with algorithms."
+- 2026-12-24 06:59: "the plan is stop claude duet so the tasks in there will not be duplicates. also, this console will
+  be my main interface because countless tasks and schedules in the claude interface are missed"
+- 2026-12-24 06:59: "token meter should be a weekly cap and it should monitor the usage of the command center and the
+  overall usage, displaying them separate"
+- 2026-12-24 06:59, on the run times: "ok to cut for now. build an easy way to change this. maybe there is a settings
+  page that i can do so"
+- 2026-12-24 06:59, on texts: "can we build a custom python script or something that run locally? i prefer not giving
+  access to my personal info and texts to yet another system"
+- 2026-12-24 06:59: "only job specific receipts go to ez binder. if there is no PO listed, claude will have to ask me"
+- 2026-12-24 07:25: "even when there is a PO we need to be sure its billed to the correct line item. claude should
+  suggest the top 3 at first until things get more accurate over time. but even then i would like to confirm. i will
+  also add a monthly audit of bank/credit card statements to make sure all project expenses are included. this needs to
+  be flagged so it keeps a reminder that starts at the beginning of the month and doesn't clear until the accounts are
+  reconciled"
+- 2026-12-24 07:25: "drive time should factor traffic/time of day"
+- 2026-12-24 07:25, on the PO: "we try to use something that matches the job name or address"
+- 2026-12-24 07:25, on the weekly cap: "1 month with no cap"
+- 2026-12-24 07:25, approving the pre-authorization in section 1: "ues" (yes)
+- 2026-12-24 07:36: "small ez binder change so claude can set directly. i do not want this to change anything for how
+  crew enters expense." and "plan is final."
+- 2026-12-24 08:13: "also need to plan how the mac can run the command center without conflicting with ez draft build.
+  i briefly ran both in the current state and there was an issue. it was awhile ago so i dont remember what the issue
+  was". Meaning: CC13 spec section 3a (port 3100, shared lock, low priority, never stop another program).
+
+Older rules replaced by the Assistant handoff section 2: builds in Codespaces, landing on a GitHub Actions run, "nothing
+calls Claude except Sync", "the app never sends email", EZ Binder only through the S156 key, Duet writing to the kanban.
+
 ## What waits on Josh
 
 - Switching command-center and build-control to private when the build is complete.
 - Weekly build budget limit (tokens), after the first week of real usage. Until set, usage is recorded with no hold.
 - Tunnel account for remote access (CC1 guide says which and how).
+- After CC13 lands: run the installer once on the Mac mini. It moves the app from port 3000 to 3100 and turns on the
+  parts that work only in the installed copy (docs/guides/beside_another_build.md). Turn on no Assistant switch until the
+  go-live guide (CC18).
+- The other build on this Mac has to use the shared lock too, then the 24-hour side-by-side test (same guide).
 - Installing Command Center on the Mac mini once, after CC1 lands (one command from CC1's guide).
 - Connecting Google (calendars, Gmail) after CC3 and CC4 land. CC3 landed the calendar connect
   flow; CC4 landed Gmail: connect the three calendars and Gmail in Settings (Josh completes the
@@ -146,6 +196,12 @@ None. Production is the Mac mini; build sessions never touch it (handoff 7.5). N
 
 ## Landings
 
+- CC13, 2026-12-24. Merge "[Merge] CC13 (Assistant foundation)" into main. Landed on the local checks, no Actions run:
+  `sh scripts/check-all.sh` on 5740532, exit 0 twice: lint, types, generated types, build, unit 337/337 at each of three
+  clocks (today, 2027-01-01, 2027-03-15), browser 92/92. The branch was 0 behind main (b8f5b78). Only docs/ changed after
+  the tested commit. Spec checks 1 to 9 passed; evidence in docs/sessions/CC13-status.md. Migration 0011_assistant lands
+  with the code: needs_you, idx_needs_you_open_source, idx_needs_you_board, assistant_problems, assistant_runs,
+  claude_calls, idx_claude_calls_at, claude_plan_usage. Every Assistant switch is off. Waits on Josh are listed above.
 - CC12, 2026-11-19. Merge "[Merge] CC12 (updater fixes, daily updates, stay signed in)" into main.
   CI green: run 44633419418, both jobs (Lint/types/build/unit: success; Browser tests: success).
   Spec §4 checks 1-8 all pass (evidence in docs/sessions/CC12-status.md): (1) the installer records

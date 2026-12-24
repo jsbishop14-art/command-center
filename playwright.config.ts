@@ -2,7 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Browser tests (handoff 7.5: sign in as each login, reach every screen from the app's own menus).
 // A fresh seeded test database is created in globalSetup; the app is started with `next start`.
-const PORT = Number(process.env.CC_E2E_PORT || 3100);
+// Tests use 3190 to 3199. 3100 is the installed app and 3000 belongs to the other build on this Mac
+// (CC13 spec section 3a).
+const PORT = Number(process.env.CC_E2E_PORT || 3190);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
@@ -22,7 +24,7 @@ export default defineConfig({
   webServer: {
     command: `npm run start -- -p ${PORT}`,
     url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
     stdout: "pipe",
     stderr: "pipe",

@@ -20,6 +20,8 @@ import { disconnectGoogleAction } from "./feed-actions";
 import { googleConnectHref } from "@/lib/feeds/connect-url";
 import UpdatesPanel from "@/components/builds/UpdatesPanel";
 import { getUpdatesStatus } from "@/lib/builds/updates";
+import AssistantPanel from "@/components/assistant/AssistantPanel";
+import { assistantView } from "@/lib/assistant/view";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +47,11 @@ export default function SettingsPage() {
           The keys the app needs for its outside connections. Enter or replace a key here. A saved
           value is never shown back in full — only that it is set and its last four characters.
         </p>
+      </div>
+
+      <div className="card" id="assistant">
+        <h2>Assistant</h2>
+        <AssistantPanel view={assistantView()} />
       </div>
 
       <div className="card">

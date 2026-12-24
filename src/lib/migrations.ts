@@ -668,6 +668,105 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    id: "0011_assistant",
+    expects: [
+      { type: "table", name: "needs_you" },
+      { type: "index", name: "idx_needs_you_open_source" },
+      { type: "index", name: "idx_needs_you_board" },
+      { type: "table", name: "assistant_problems" },
+      { type: "table", name: "assistant_runs" },
+      { type: "table", name: "claude_calls" },
+      { type: "index", name: "idx_claude_calls_at" },
+      { type: "table", name: "claude_plan_usage" },
+    ],
+    up: (db) => {
+      db.exec(`
+        -- The Needs you list (ASSISTANT-HANDOFF section 3, CC13 spec section 2). One row per thing
+        -- that needs Josh or Christine. A row stays open until it is finished or skipped; a snoozed
+        -- row is still open, just hidden until snoozed_until. Closed rows are the history. source +
+        -- source_ref name where it came from: the partial unique index means the same source can
+        -- never have two open items. actions is a JSON list of the item's own buttons.
+        CREATE TABLE needs_you (
+          id             INTEGER PRIMARY KEY,
+          source         TEXT NOT NULL,        -- the feature that added it, e.g. claude-cap
+          source_label   TEXT NOT NULL,        -- what the screen shows, e.g. Claude use
+          source_ref     TEXT NOT NULL,        -- the one thing it is about
+          title          TEXT NOT NULL,
+          detail         TEXT NOT NULL DEFAULT '',
+          board          TEXT NOT NULL CHECK (board IN ('josh', 'christine', 'bishops')),
+          job            TEXT,
+          actions        TEXT NOT NULL DEFAULT '[]',
+          pinned         INTEGER NOT NULL DEFAULT 0,   -- 1 = cannot be snoozed
+          status         TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'finished', 'skipped')),
+          arrived_at     TEXT NOT NULL,
+          snoozed_until  TEXT,
+          closed_at      TEXT,
+          closed_by      TEXT
+        );
+        CREATE UNIQUE INDEX idx_needs_you_open_source ON needs_you(source, source_ref) WHERE status = 'open';
+        CREATE INDEX idx_needs_you_board ON needs_you(board, status);
+
+        -- Problems raised by the Assistant's code (a Claude reply that stayed invalid, an EZ Binder
+        -- connection that needs signing in again, a changed EZ Binder tool). Shown on the Problems
+        -- screen; removed when the cause clears. Never holds message text.
+        CREATE TABLE assistant_problems (
+          key         TEXT PRIMARY KEY,
+          label       TEXT NOT NULL,
+          reason      TEXT NOT NULL,
+          link_href   TEXT,
+          link_label  TEXT,
+          at          TEXT NOT NULL
+        );
+
+        -- Sweep runs. slot is the scheduled Eastern wall time the run answers for (YYYY-MM-DDTHH:MM);
+        -- unique, so one slot can never run twice. Run now has no slot.
+        CREATE TABLE assistant_runs (
+          id           INTEGER PRIMARY KEY,
+          slot         TEXT UNIQUE,
+          reason       TEXT NOT NULL CHECK (reason IN ('schedule', 'catch-up', 'button')),
+          by           TEXT,
+          started_at   TEXT NOT NULL,
+          finished_at  TEXT,
+          result       TEXT NOT NULL DEFAULT ''
+        );
+
+        -- One row per real run of the Claude command line, retries included, with the token counts
+        -- the run itself reported. A count the run did not report is NULL and shows as "not read".
+        -- Stubbed replies are never recorded here, so the meter holds real use only.
+        CREATE TABLE claude_calls (
+          id                     INTEGER PRIMARY KEY,
+          at                     TEXT NOT NULL,       -- Eastern timestamp
+          feature                TEXT NOT NULL,
+          started_by             TEXT NOT NULL CHECK (started_by IN ('sync', 'sweep', 'button')),
+          model                  TEXT NOT NULL,
+          outcome                TEXT NOT NULL CHECK (outcome IN ('ok', 'invalid', 'failed', 'timeout')),
+          input_tokens           INTEGER,
+          output_tokens          INTEGER,
+          cache_creation_tokens  INTEGER,
+          cache_read_tokens      INTEGER,
+          total_tokens           INTEGER,             -- NULL unless all four were read
+          duration_ms            INTEGER NOT NULL
+        );
+        CREATE INDEX idx_claude_calls_at ON claude_calls(at);
+
+        -- The whole plan's weekly use, as last reported by a run (a single row). Never mixed with
+        -- claude_calls: this is every use of Claude on the plan, as a percentage.
+        CREATE TABLE claude_plan_usage (
+          id         INTEGER PRIMARY KEY CHECK (id = 1),
+          pct        REAL,                            -- 0 to 100, NULL = not read
+          resets_at  TEXT,
+          read_at    TEXT NOT NULL
+        );
+
+        -- Sync runs: an item that could not run (Claude failed, or the weekly cap was reached), and
+        -- whether the token count was really read (0 = show "not read", never zero).
+        ALTER TABLE sync_runs ADD COLUMN failed TEXT NOT NULL DEFAULT '[]';
+        ALTER TABLE sync_runs ADD COLUMN tokens_read INTEGER NOT NULL DEFAULT 1;
+        ALTER TABLE sync_run_items ADD COLUMN tokens_read INTEGER NOT NULL DEFAULT 1;
+      `);
+    },
+  },
 ];
 
 // Other inbox/email settings (handoff §2, §2.1, §8.7) live in app_settings (migration 0002), a

@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { currentUser } from "@/lib/auth";
-import { runSync, previewCounts, ALL_ITEMS, type SyncPreview } from "@/lib/sync/engine";
+import { runSync, SyncBusyError, previewCounts, ALL_ITEMS, type SyncPreview } from "@/lib/sync/engine";
 import { revertSyncChange, revertAllFromRun, type RevertOutcome } from "@/lib/sync/revert";
 import { usageSummary, usage30Days, type UsageSummary } from "@/lib/sync/usage";
 import { lastRun, type SyncRun, type SyncItemKey } from "@/lib/sync/store";
+import { featureOn } from "@/lib/assistant/features";
+import { readMeters, type Meters } from "@/lib/claude/usage";
 import type { DailyUsage } from "@/lib/sync/store";
 import type { Actor } from "@/lib/kanban/types";
 
@@ -24,6 +26,7 @@ export type SyncInfo = {
   usage: UsageSummary;
   usage30: DailyUsage[];
   lastRunAt: string | null;
+  meters: Meters | null; // only while the Token meters switch is on
 };
 
 // What the dialog shows before a run: per-item "new" counts and the usage tiles + 30-day chart.
@@ -35,6 +38,7 @@ export async function syncInfoAction(): Promise<SyncInfo | { error: string }> {
     usage: usageSummary(),
     usage30: usage30Days(),
     lastRunAt: prev?.finishedAt ?? null,
+    meters: featureOn("token_meters") ? readMeters() : null,
   };
 }
 
@@ -43,7 +47,13 @@ export async function runSyncAction(items: SyncItemKey[]): Promise<{ run: SyncRu
   if (!by) return { error: "Sign in first." };
   const requested = (items ?? ALL_ITEMS).filter((i): i is SyncItemKey => ALL_ITEMS.includes(i));
   if (requested.length === 0) return { error: "Pick at least one item to run." };
-  const run = await runSync({ items: requested, by });
+  let run: SyncRun;
+  try {
+    run = await runSync({ items: requested, by });
+  } catch (e) {
+    if (e instanceof SyncBusyError) return { error: e.message };
+    throw e;
+  }
   // The Inbox count and card lists may have changed.
   revalidatePath("/", "layout");
   return { run };

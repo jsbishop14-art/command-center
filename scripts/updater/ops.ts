@@ -7,6 +7,8 @@ import path from "node:path";
 import { openDatabaseAt, dbPath } from "../../src/lib/db";
 import { verifyObjects } from "../../src/lib/schema-check";
 import { isSyncInProgress } from "../../src/lib/sync-lock";
+import { isRunning, release, tryAcquire } from "../heavy-lock.mjs";
+import { lowPriority, type PassDeps, type PassOutcome } from "./pass";
 import type {
   ApplyResult,
   BackupHandle,
@@ -14,7 +16,6 @@ import type {
   RestoreResult,
   SmokeResult,
   UpdaterOps,
-  UpdateOutcome,
 } from "./core";
 import { stageBuild, activateBuild, restoreBuild, recoverToMain, type BuildOps } from "./build";
 
@@ -30,7 +31,13 @@ function git(args: string[]): string {
 // Every `npm ci` keeps dev dependencies, so the tools the updater itself needs (tsx for migrate,
 // smoke and the updater) stay installed (CC12 spec §1 "Dev tools needed on the Mac stay installed").
 function npmCi(): void {
-  execFileSync("npm", ["ci", "--include=dev"], { cwd: REPO, stdio: "inherit" });
+  heavy("npm", ["ci", "--include=dev"]);
+}
+
+// Installs and builds, at low priority (pass.ts).
+function heavy(cmd: string, args: string[], env: NodeJS.ProcessEnv = process.env): void {
+  const [c, a] = lowPriority(cmd, args, fs.existsSync("/usr/sbin/taskpolicy"));
+  execFileSync(c, a, { cwd: REPO, stdio: "inherit", env });
 }
 
 function npm(args: string[]): void {
@@ -41,11 +48,7 @@ function npm(args: string[]): void {
 // CC_DIST_DIR set so next.config.mjs writes to the staging dir, never the served .next.
 const buildOps: BuildOps = {
   runBuild: (distDir) =>
-    execFileSync("npm", ["run", "build"], {
-      cwd: REPO,
-      stdio: "inherit",
-      env: { ...process.env, CC_DIST_DIR: distDir },
-    }),
+    heavy("npm", ["run", "build"], { ...process.env, CC_DIST_DIR: distDir }),
   exists: (p) => fs.existsSync(p),
   rm: (p) => fs.rmSync(p, { recursive: true, force: true }),
   rename: (from, to) => fs.renameSync(from, to),
@@ -57,7 +60,29 @@ export type UpdaterState = {
   liveAt?: string | null;
   prevSha?: string;
   lastCheck?: { at: string; outcome: string; detail: string };
+  waiting?: { holder: string; since: string; pid: number } | null; // for the heavy-work lock
 };
+
+export function realPassDeps(): PassDeps {
+  return {
+    tryLock: (name) => tryAcquire(name),
+    unlock: () => void release(),
+    setWaiting: (holder) => {
+      const s = readState();
+      if (!holder && !s.waiting) return;
+      const since = s.waiting?.pid === process.pid ? s.waiting.since : new Date().toISOString();
+      writeState({ ...s, waiting: holder ? { holder, since, pid: process.pid } : null });
+    },
+    now: () => Date.now(),
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+  };
+}
+
+// Who the updater is waiting for, if it is still running.
+export function updaterWaiting(): { holder: string; since: string } | null {
+  const w = readState().waiting;
+  return w && isRunning(w.pid) ? { holder: w.holder, since: w.since } : null;
+}
 
 function readState(): UpdaterState {
   try {
@@ -274,7 +299,7 @@ export function recordLiveFromHead(): string | null {
 
 // Record the result of a pass (the 3 AM run or the Check for updates now button) so Settings can
 // show when the last check ran and how it went (CC12 spec §1, check 2).
-export function recordCheck(outcome: UpdateOutcome): void {
+export function recordCheck(outcome: PassOutcome): void {
   let detail: string;
   switch (outcome.status) {
     case "up-to-date":
@@ -282,6 +307,9 @@ export function recordCheck(outcome: UpdateOutcome): void {
       break;
     case "deferred-sync":
       detail = "Deferred — a Sync was in progress.";
+      break;
+    case "deferred-heavy":
+      detail = `Not installed: ${outcome.holder} was using the Mac for over 2 hours. It is tried again at 3:00 AM.`;
       break;
     case "updated":
       detail = `Updated to ${outcome.merge.slice(0, 8)}.`;

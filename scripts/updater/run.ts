@@ -8,14 +8,21 @@
 // `--record-live` records the currently checked-out merge as the live version WITHOUT updating,
 // used by the installer so the first pass after install does nothing when the code is already
 // current (check 1). Ordinary code, no AI.
-import { runUpdate } from "./core";
-import { realOps, recordCheck, recordLiveFromHead } from "./ops";
+import { runPass } from "./pass";
+import { realOps, realPassDeps, recordCheck, recordLiveFromHead } from "./ops";
 
 if (process.argv.includes("--record-live")) {
   const sha = recordLiveFromHead();
   console.log(`updater: recorded live = ${sha ? sha.slice(0, 8) : "none (no [Merge] commit on HEAD)"}`);
 } else {
-  const outcome = runUpdate(realOps());
-  recordCheck(outcome);
-  console.log(`updater: ${JSON.stringify(outcome)}`);
+  runPass(realOps(), realPassDeps()).then(
+    (outcome) => {
+      recordCheck(outcome);
+      console.log(`updater: ${JSON.stringify(outcome)}`);
+    },
+    (e) => {
+      console.error(e);
+      process.exitCode = 1;
+    },
+  );
 }
