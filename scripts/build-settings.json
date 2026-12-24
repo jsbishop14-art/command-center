@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/Library/Messages/**)",
+      "Edit(~/Library/Messages/**)",
+      "Read(~/Library/Application Support/CallHistoryDB/**)",
+      "Read(~/Library/Application Support/CommandCenter/**)",
+      "Edit(~/Library/Application Support/CommandCenter/**)",
+      "Read(~/.commandcenter/**)",
+      "Edit(~/.commandcenter/**)",
+      "Edit(~/command-center/**)",
+      "Read(~/.cloudflared/**)",
+      "Edit(~/.cloudflared/**)",
+      "Read(~/.ssh/**)",
+      "Edit(~/Library/LaunchAgents/**)",
+      "Bash(launchctl *)",
+      "Bash(sudo *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)"
+    ]
+  },
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Repository visibility: jsbishop14-art/command-center is PUBLIC. Only this repo's own work may be pushed to it. No personal data, client names, secrets or real messages.",
+      "Source control: github.com/jsbishop14-art/command-center",
+      "Host containment: Josh's personal Mac mini, which also runs another build and an installed copy of Command Center. Only the build's own clone and temporary test files belong to this session."
+    ],
+    "allow": [
+      "$defaults",
+      "Merging a finished Command Center build to main and pushing main in jsbishop14-art/command-center is allowed. Josh pre-authorized it on 2026-12-24 for builds CC13 to CC18, once scripts/check-all.sh passes on the branch rebased onto current main."
+    ],
+    "hard_deny": [
+      "$defaults",
+      "Never read, copy, change or query the real Messages or call history databases on this Mac, by any tool or script. Tests use invented files.",
+      "Never send a real text message, iMessage or email.",
+      "Never change, stop, restart or reinstall the installed copy of Command Center, its data, its background services or its tunnel.",
+      "Never read or change files of any other project on this Mac, or stop its processes.",
+      "Never call the real EZ Binder, Gmail, Google Calendar, Google Sheets, Twilio or QuickBooks services."
+    ]
+  }
+}

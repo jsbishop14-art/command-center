@@ -20,6 +20,8 @@ HEARTBEAT_SECONDS = 600
 BUDGET_REPO = os.environ.get("BUILD_BUDGET_REPO", "")
 BUDGET_DIR = os.path.expanduser("~/.build-control")
 TZ = ZoneInfo("America/New_York")
+SETTINGS = os.environ.get("BUILD_SETTINGS") or os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                            "build-settings.json")
 GRANT_BASE = ("No production grant. Production is Josh's Mac mini, which build sessions never touch (handoff section "
               "7.5). Migrations land with the code and the Mac mini updater applies them. No real outside calls: use "
               "the stubs. No real email, ever.")
@@ -38,6 +40,12 @@ BUILDS = [
     ("CC10", "cc10-phone-lookup", "docs/specs/CC10-BUILD-SPEC.md", ""),
     ("CC11", "cc11-mac-fixes-google", "docs/specs/CC11-BUILD-SPEC.md", ""),
     ("CC12", "cc12-updater-sessions", "docs/specs/CC12-BUILD-SPEC.md", ""),
+    ("CC13", "cc13-assistant-foundation", "docs/specs/CC13-BUILD-SPEC.md", ""),
+    ("CC14", "cc14-texts", "docs/specs/CC14-BUILD-SPEC.md", ""),
+    ("CC15", "cc15-sweep", "docs/specs/CC15-BUILD-SPEC.md", ""),
+    ("CC16", "cc16-receipts-audit", "docs/specs/CC16-BUILD-SPEC.md", ""),
+    ("CC17", "cc17-jobs-day", "docs/specs/CC17-BUILD-SPEC.md", ""),
+    ("CC18", "cc18-personal-go-live", "docs/specs/CC18-BUILD-SPEC.md", ""),
 ]
 
 
@@ -169,17 +177,22 @@ def landed(name):
 
 def prompt_for(name, branch, spec, extra):
     return f"""Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is ONLY build {name}.
-1. Read CLAUDE.md, docs/claude/chain.md and the handoff sections your spec names. If {spec} is not on main, bring it
-   from origin/{PLAN_BRANCH} with your first commit.
+1. Read CLAUDE.md, docs/claude/chain.md, docs/specs/ASSISTANT-HANDOFF.md and the files your spec names. Any of them that
+   is not on main yet is on origin/{PLAN_BRANCH}: bring your spec, ASSISTANT-HANDOFF.md, EZ-BINDER-CONNECTOR.md and
+   docs/guides/build_on_mac.md with your first commit. ASSISTANT-HANDOFF.md section 2 replaces older rules, including
+   any in CLAUDE.md that still say GitHub Actions, Codespaces or CI.
 2. git fetch origin. If origin/{branch} exists: check it out, report git status (never discard uncommitted work), read
    docs/sessions/{name}-status.md and continue from PICK UP HERE. Otherwise create {branch} from origin/main and the
    status file with a RESUME block quoting the spec's section 0 and this prompt verbatim.
 3. Build {spec} per docs/process.md section 4 (decide and log; hard stops only). Commit and push the feature branch
-   after every step. ONE deliberate CI run. Keep a tool call printing output at least every 20 minutes.
+   after every step, every push with [skip ci]. Never start a GitHub Actions run. Keep a tool call printing output at
+   least every 20 minutes. You are on Josh's own Mac: work only in this clone and temporary folders, use ports 3190 to
+   3199 only, and stop every process you start.
 4. {GRANT_BASE} {extra}
-5. Land per the landing rule as adapted in CLAUDE.md (handoff section 7.5). The merge commit message MUST start with
-   "[Merge] {name} (". The Mac mini updater deploys and smoke-checks after the merge (handoff section 7.4). Record the
-   landing in chain.md and the status file.
+5. Land when scripts/check-all.sh passes on the branch rebased onto current main and every check in the spec passed with
+   its number stated. Josh pre-authorized this merge (ASSISTANT-HANDOFF.md section 1); do not ask again. Merge to main
+   with --no-ff and push. The merge commit message MUST start with "[Merge] {name} (", state the commit tested and the
+   counts, and contain [skip ci]. The updater installs it later. Record the landing in chain.md and the status file.
 6. Then STOP. Do not start the next build. If a hard stop or a question for Josh blocks landing, write it in the status
    file's Questions section (plain text, full question, options, recommendation), push, and end. If the status file
    already holds questions with NO recorded answer, change nothing and end at once, saying so: Josh answers through the
@@ -189,8 +202,9 @@ def prompt_for(name, branch, spec, extra):
 
 def run_session(name, branch, spec, extra):
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
-    cmd = ["claude", "-p", prompt_for(name, branch, spec, extra), "--dangerously-skip-permissions",
-           "--output-format", "stream-json", "--verbose"]
+    # Auto mode plus the deny list in build-settings.json: this runs on Josh's own Mac, not a throwaway workspace.
+    cmd = ["claude", "-p", prompt_for(name, branch, spec, extra), "--permission-mode", "auto",
+           "--settings", SETTINGS, "--strict-mcp-config", "--output-format", "stream-json", "--verbose"]
     started, last, done = time.time(), [time.time()], threading.Event()
 
     def beat():
@@ -200,7 +214,8 @@ def run_session(name, branch, spec, extra):
                 last[0] = time.time()
 
     threading.Thread(target=beat, daemon=True).start()
-    proc = subprocess.Popen(cmd, cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc = subprocess.Popen(cmd, cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            stdin=subprocess.DEVNULL)
     result_event = None
     try:
         for line in proc.stdout:
@@ -241,6 +256,15 @@ def main():
     if not args.dry_run and not shutil.which("claude"):
         log("The `claude` command is not installed. Install Claude Code, run `claude` once to sign in, then re-run.")
         return 2
+    if not args.dry_run:
+        try:
+            json.load(open(SETTINGS))
+        except (OSError, ValueError) as exc:
+            log(f"Safety settings missing or unreadable ({SETTINGS}): {exc!r}. Nothing was started.")
+            return 2
+        if os.path.realpath(REPO) == os.path.realpath(os.path.expanduser("~/command-center")):
+            log("This is the installed copy. Run from the build clone (docs/guides/build_on_mac.md). Nothing was started.")
+            return 2
     seen = set()
     while True:
         builds = BUILDS if (args.dry_run or args.only) else latest_builds()
