@@ -1,15 +1,10 @@
 name: CI
 
-# One deliberate CI run per build (CLAUDE §3, docs/process.md §7). Every other push carries
-# [skip ci], which GitHub Actions honours natively, so only the deliberate ALLOW_CI=1 push runs
-# this. No real outside calls: CC1 makes none; later builds stub EZ Binder, Gmail, Calendar,
-# weather, Twilio, FTC, FCC and GitHub (handoff 7.5). CC_SECRET_KEY here is a throwaway test key,
-# not a real secret.
+# Started by hand only (Josh's Assistant plan, 2026-12-24; ASSISTANT-HANDOFF.md section 2). Builds land on a green
+# local run of scripts/check-all.sh, so no push or pull request starts this. No real outside calls: every outside
+# service is stubbed. CC_SECRET_KEY here is a throwaway test key, not a real secret.
 on:
-  push:
-    branches: [cc1-foundation, cc2-kanban, cc3-home, cc4-inbox-email, cc5-deals-contacts, cc6-ez-binder, cc7-sync, cc8-builds, cc9-touch-screen, cc10-phone-lookup, cc11-mac-fixes-google, cc12-updater-sessions, main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 env:
   CC_SECRET_KEY: "00000000000000000000000000000000000000000000000000000000000000ff"
