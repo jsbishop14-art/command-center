@@ -17,7 +17,7 @@
 | 11 | CC11 | cc11-mac-fixes-google | docs/specs/CC11-BUILD-SPEC.md | 2, 2.1, 2.2, 4.4, 7.2, 7.3, 7.4, 1.1 | Landed |
 | 12 | CC12 | cc12-updater-sessions | docs/specs/CC12-BUILD-SPEC.md | 7.4, 7.5, 1.1 | Landed |
 | 13 | CC13 | cc13-assistant-foundation | docs/specs/CC13-BUILD-SPEC.md | Assistant 0-4, 6 | Landed |
-| 14 | CC14 | cc14-texts | docs/specs/CC14-BUILD-SPEC.md | Assistant 2, 3, 5 | Queued |
+| 14 | CC14 | cc14-texts | docs/specs/CC14-BUILD-SPEC.md | Assistant 2, 3, 5 | Building |
 | 15 | CC15 | cc15-sweep | docs/specs/CC15-BUILD-SPEC.md | Assistant 2-5 | Queued |
 | 16 | CC16 | cc16-receipts-audit | docs/specs/CC16-BUILD-SPEC.md | Assistant 6 | Queued |
 | 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Queued |
