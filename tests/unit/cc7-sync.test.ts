@@ -115,7 +115,7 @@ describe("CC7 usage (handoff §5.5; spec check 2)", () => {
 
   it("the dashboard-this-week and last-run tiles reflect the run", async () => {
     const run = await runSync({ items: ["kanban"], by: "josh", at: AT });
-    const now = new Date();
+    const now = new Date("2026-11-19T12:00:00-05:00"); // two hours after the run at AT
     const u = usageSummary(now);
     expect(u.lastRunTokens).toBe(run.totalTokens);
     expect(u.weekTokens).toBeGreaterThanOrEqual(run.totalTokens);

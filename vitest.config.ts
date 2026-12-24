@@ -13,6 +13,7 @@ export default defineConfig({
   },
   test: {
     include: ["tests/unit/**/*.test.ts"],
+    setupFiles: ["tests/unit/setup-clock.ts"],
     environment: "node",
     pool: "forks",
     globals: false,

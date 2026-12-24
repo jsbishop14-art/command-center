@@ -25,6 +25,12 @@ function fresh() {
   setSecret("ez_binder_webhook_secret", "whsec_test", "test");
 }
 
+// ezbSync() stamps the stub summary with the current instant, so a "newer" or "older" one is made
+// relative to now. Fixed November 2026 dates failed once the real date passed them (CC13).
+function daysFromNow(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString();
+}
+
 const EZB_DIR = path.resolve(__dirname, "../../src/lib/ezbinder");
 
 describe("CC6 money tiles (spec check: match GET /summary/ar to the cent)", () => {
@@ -164,7 +170,7 @@ describe("CC6 webhook idempotency and signature (spec checks 1 and 2)", () => {
 
   it("the same event delivered twice changes data once (spec check 2)", async () => {
     await ezbSync();
-    const summary = { ...stubArSummary("2026-11-20T10:00:00-05:00"), openArCents: 50_000_00 };
+    const summary = { ...stubArSummary(daysFromNow(1)), openArCents: 50_000_00 };
     const body = JSON.stringify({ id: "evt_dup", type: "ar.summary.updated", updated_at: summary.asOf, data: summary });
     const headers = { "x-ezb-signature": signBody(body) };
 
@@ -185,9 +191,9 @@ describe("CC6 newest updated_at wins and reaches Home (handoff §7.2, §2)", () 
 
   it("an older summary never overwrites a newer one", async () => {
     await ezbSync();
-    const newer = { ...stubArSummary("2026-11-25T00:00:00-05:00"), openArCents: 111 };
+    const newer = { ...stubArSummary(daysFromNow(6)), openArCents: 111 };
     expect(saveArSummary(newer, "t")).toBe("saved");
-    const older = { ...stubArSummary("2026-11-01T00:00:00-05:00"), openArCents: 222 };
+    const older = { ...stubArSummary(daysFromNow(-18)), openArCents: 222 };
     expect(saveArSummary(older, "t")).toBe("stale");
     expect(getArSummary()!.openArCents).toBe(111);
   });
