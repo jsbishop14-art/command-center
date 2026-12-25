@@ -95,7 +95,7 @@ My recommendation: B, because making it private hides the files and the history 
 | 3 | Packages and trips, changed and cancelled, Not mine never returns | Pass. 15/15 in cc18-packages.test.ts, 18/18 in cc18-trips.test.ts |
 | 4 | A fake day with every feature on | Pass. 40 of 40 features on, 5 AM to 10 PM. **2 Claude calls**, both sweeps, and 1 more when Prepare it was pressed. 0 real outside calls, 0 texts to clients, 0 EZ Binder money records. An invoice reminder costs no Claude call |
 | 5 | Every switch off | Pass. The same day: 0 outside calls, 0 Claude calls, 0 opens of Messages, calls or voicemail, 0 Google, 0 EZ Binder, 0 maps. Nothing written but the date of the daily clean-up that deletes old message words. The control with the switches on counts every one of them |
-| 6 | Search for personal data, keys and card numbers | **Not none.** 560 files, 52 saved versions since CC13, and the logs: 0 keys, 0 real card numbers, 0 phone numbers, 2 email addresses of Josh's. See Q1. The control finds a planted card, key, phone and email |
+| 6 | Search for personal data, keys and card numbers | **Not none.** Every tracked file, every saved version since CC13, and the logs: 0 keys, 0 real card numbers, 0 phone numbers, 2 email addresses of Josh's. See Q1. The control finds a planted card, key, phone and email |
 | 7 | check-all.sh | See Progress |
 
 The three card numbers the search shows are invented: two are the public test numbers for cards, and one is a date.
@@ -106,7 +106,11 @@ The three card numbers the search shows are invented: two are the public test nu
 - Built: migration 0017_personal, reminders, lists, handing over, packages, trips, the old checks list, the screens, the
   touch screen's Lists button, the go-live guide.
 - Found by looking at the screens and fixed: on a phone, a long list pushed the add box off the bottom.
-- Unit and browser counts of the full run: below.
+- Full run 1 on 8beb119, 23:53 to 00:03: unit 1102/1102 at each clock, browser 137 passed, 2 failed, 5 not run. Both failed
+  tests (cc17-jobs-day, cc3-today) look for something dated today, and the run crossed midnight. Both passed in run 2.
+- Full run 2 on 8beb119, from 00:03: unit 1102/1102 at each clock, browser 142 passed, 2 failed. Both are one CC13 test that
+  set a sweep for 12:01 AM and expected it next; it was 12:06 AM. It also failed at any hour before 5 PM. The test now sets
+  one late time only.
 
 ## PICK UP HERE
 
