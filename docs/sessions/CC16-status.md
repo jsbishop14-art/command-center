@@ -65,7 +65,7 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 Receipts
 
-- D-1. A dropped file is kept on this Mac beside the database, only until it is needed again. Receipts in Gmail are read
+- D-1. A dropped file is kept on this Mac beside the database. Receipts in Gmail are read
   again from Gmail. If a file shows a whole card or account number, a copy with only the last four digits takes its place.
 - D-2. The receipt goes to EZ Binder inside create_expense. Photos are shrunk, and a PDF too big for that becomes a text copy.
   start_file_upload is not used, because its shape is not in the contract.
@@ -121,7 +121,35 @@ None.
 - Step 3: payments in two steps, overdue invoices, estimates, menu, settings, touch screen.
 - Step 4: browser tests, guide, docs. Faults found and fixed: the app did not start on a database not yet updated; a full card
   number typed with spaces was accepted in the accounts list; taking away "No activity" left the account reconciled.
+- Full check on f89b90b passed the first time. The shared heavy-work lock was held for it. The shorter builds and test runs
+  before it in this session did not take the lock, which the rule asks for. Nobody else held it when looked at.
+- Landed 2026-12-24.
+
+## Checks (spec section 4)
+
+All on commit f89b90b with `sh scripts/check-all.sh`, exit 0: unit 764/764 at each of three clocks, browser 118/118. No real
+Claude, Google, EZ Binder or Messages call. Every receipt, statement, name and amount is invented.
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | At least 30 invented receipts, every kind in the spec | Passed. 38 receipts, 42/42 tests. When Claude is asked, 3/3 |
+| 2 | A job receipt makes one expense and no email, overhead one email and no expense, never both | Passed. 11/11 |
+| 3 | Line item set and read back, fallback without the field, wrong read-back flagged | Passed. 7/7 |
+| 4 | Suggestions improve on a replay of 24 choices; nothing entered without a confirm | Passed. 3/3 |
+| 5 | Audit item on the 1st, no snooze, survives a restart, stays through the next month | Passed. 5/5 |
+| 6 | Reconciling, every case in the spec | Passed. 16/16, and reading the files 5/5 |
+| 7 | Payments: a separate later approval, discard, no refund, award or send tool | Passed. 28/28 |
+| 8 | No number longer than four digits in storage, logs or on screen | Passed. 5/5 |
+| 9 | Josh does all of it from the menu; Christine sees it and cannot approve | Passed. Browser 9/9, each role and token 6/6 |
+
+Also: overdue invoices 7/7, estimates 2/2.
+
+## Waits on Josh
+
+- At go-live, not before: docs/guides/receipts_and_audit_setup.md. Card endings, the accounting address, the audit's
+  accounts, and the switches.
 
 ## PICK UP HERE
 
-Run `sh scripts/check-all.sh`, fill in the checks table, land.
+Nothing left to build. CC16 landed on main 2026-12-24 with the merge commit "[Merge] CC16 (". Tested commit f89b90b; only
+docs/ changed after it. Next in the chain is CC17, in its own session.
