@@ -81,6 +81,7 @@ export function showItem(id: number, now: Date = new Date(), by = "app"): void {
   const live = r.state === "open" || r.state === "entering" || r.state === "check";
   const has = r.needsId === null ? null : getNeedsItem(r.needsId);
   if (!live) {
+    if (has?.status === "open") updateNeedsYou(has.id, { title: `Receipt: ${receiptName(r)}` }); // the history says what it was
     if (has?.status === "open") closeOwnItem(has.id, r.state === "back" || r.state === "aside" ? "skipped" : "finished", by, nowEastern(now));
     return;
   }

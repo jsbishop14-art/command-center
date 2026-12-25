@@ -265,6 +265,20 @@ describe("check 6: reconciling a month", () => {
     expect(audits()).toHaveLength(1);
   });
 
+  it("taking a file away opens every account that rested on it, also one with no charges", async () => {
+    noActivity(M, bank, "josh", now());
+    reconcile(M, bank, "josh", now());
+    removeFile(acct(bank).files[0].id, "josh", now());
+    expect([acct(bank).done, acct(bank).canReconcile]).toEqual([null, false]);
+    await add(card, `${CARDS}12/10/2026,SAMPLE PAINT CO,20.00,1111\n`);
+    const file = acct(card).files[0].id;
+    setBalances(file, "0", "20", "josh", now());
+    reconcile(M, cards[1], "josh", now()); // on the statement, with no charge
+    expect(acct(cards[1]).done).not.toBeNull();
+    removeFile(file, "josh", now());
+    expect(acct(cards[1]).done).toBeNull();
+  });
+
   it("an expense changed in EZ Binder opens its charge again", async () => {
     expense("e1", "2026-12-03", "Sample Tile Supply", 84);
     await add(card, `${CARDS}12/03/2026,SAMPLE TILE SUPPLY,84.00,1111\n`);

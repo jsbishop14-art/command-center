@@ -159,8 +159,9 @@ export async function recordPayment(id: number, words: string, by: string, saidA
 }
 function finish(id: number, needsId: number, now: Date): string {
   getDb().prepare("UPDATE payments SET state = 'recorded', done_at = ? WHERE id = ?").run(nowEastern(now), id);
-  closeOwnItem(needsId, "finished", "josh", nowEastern(now));
   const p = getPayment(id)!;
+  updateNeedsYou(needsId, { title: `Payment recorded: ${p.client}, ${label(p)}`, detail: "" });
+  closeOwnItem(needsId, "finished", "josh", nowEastern(now));
   return `Recorded in EZ Binder: ${label(p)} for ${p.projectName}.`;
 }
 
@@ -196,6 +197,7 @@ export async function skipPayment(id: number, by: string, now: Date = new Date()
     move(id, "preparing", "skipped");
   } else move(id, "found", "skipped");
   getDb().prepare("UPDATE payments SET done_at = ? WHERE id = ?").run(nowEastern(now), id);
+  updateNeedsYou(needsId, { title: `Payment not recorded: ${p.client}, ${label(p)}`, detail: "" });
   closeOwnItem(needsId, "skipped", "josh", nowEastern(now));
   return "Skipped. Nothing was recorded.";
 }

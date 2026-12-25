@@ -115,7 +115,7 @@ describe("two separate steps", () => {
     expect(await press(item.id, "payment-record", "Yes record it, check 1042")).toContain("Recorded in EZ Binder: $5,000.00 by check for Sample Oak Kitchen");
     expect(books().recorded.map((r) => r.person_said)).toEqual(["Yes record it, check 1042"]);
     expect(payment(p.id)).toEqual({ state: "recorded", said: "Yes record it, check 1042" });
-    expect(getNeedsItem(item.id)!.status).toBe("finished");
+    expect(getNeedsItem(item.id)).toMatchObject({ status: "finished", title: "Payment recorded: Sample Client, $5,000.00 by check" });
     await expect(press(item.id, "payment-record", "again")).rejects.toThrow("already closed");
     await expect(recordPayment(p.id, "again", "josh", now())).rejects.toThrow("already handled");
     expect(calls("approve_prepared_payment").length).toBe(1);

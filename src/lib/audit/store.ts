@@ -242,7 +242,7 @@ export function setBalances(fileId: number, opening: string, closing: string, by
 
 export function removeFile(fileId: number, by: string, now: Date = new Date()): string {
   onlyJosh(by);
-  const f = getDb().prepare("SELECT month FROM audit_files WHERE id = ? AND removed_at IS NULL").get(fileId) as { month: string } | undefined;
+  const f = getDb().prepare("SELECT month, account_id AS accountId FROM audit_files WHERE id = ? AND removed_at IS NULL").get(fileId) as { month: string; accountId: number } | undefined;
   if (!f) throw new SettingError("That file is no longer here.");
   openMonth(f.month);
   const rows = rowsWhere("r.file_id = ?", fileId);
@@ -250,7 +250,9 @@ export function removeFile(fileId: number, by: string, now: Date = new Date()): 
   getDb().transaction(() => {
     for (const r of rows) release(r, by, now);
     getDb().prepare("UPDATE audit_files SET removed_at = ? WHERE id = ?").run(nowEastern(now), fileId);
-    for (const id of new Set(rows.map((r) => r.accountId))) getDb().prepare("DELETE FROM audit_done WHERE month = ? AND account_id = ?").run(f.month, id);
+    // The account it was for, and every card under it, rested on this file even where it had no charge.
+    const under = cardsOf(f.accountId, listAccounts()).map((c) => c.id);
+    for (const id of new Set([f.accountId, ...under, ...rows.map((r) => r.accountId)])) getDb().prepare("DELETE FROM audit_done WHERE month = ? AND account_id = ?").run(f.month, id);
     freeRepeats(rows);
   })();
   rematch(f.month);
