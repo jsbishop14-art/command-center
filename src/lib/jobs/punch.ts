@@ -16,9 +16,9 @@ import { jobNamed } from "./named";
 
 export const PUNCH_SOURCE = "punch_items";
 
-const ROOMS =
-  "master bathroom|primary bathroom|guest bathroom|half bath|powder room|master bedroom|primary bedroom|guest bedroom|living room|family room|dining room|laundry room|mud room|utility room|front door|back door|front porch|back porch|pool deck|pool house|kitchen|bathroom|bedroom|bath|garage|patio|porch|hallway|hall|closet|pantry|foyer|entry|office|den|stairs|staircase|attic|roof|balcony|deck|driveway|yard|shower|ceiling|exterior|outside";
-const PLACE = new RegExp(`\\b(?:(upstairs|downstairs|front|back|left|right|north|south|east|west|second floor|first floor)\\s+)?(${ROOMS})\\b`, "i");
+// One plain pattern, not one put together from pieces: the production build damages \b in those.
+const PLACE =
+  /\b(?:(upstairs|downstairs|front|back|left|right|north|south|east|west|second floor|first floor)\s+)?(master bathroom|primary bathroom|guest bathroom|half bath|powder room|master bedroom|primary bedroom|guest bedroom|living room|family room|dining room|laundry room|mud room|utility room|front door|back door|front porch|back porch|pool deck|pool house|kitchen|bathroom|bedroom|bath|garage|patio|porch|hallway|hall|closet|pantry|foyer|entry|office|den|stairs|staircase|attic|roof|balcony|deck|driveway|yard|shower|ceiling|exterior|outside)\b/i;
 const up = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 
 // A title and a place out of what the client wrote. A photo alone gives neither, so he types them.
@@ -65,6 +65,7 @@ export async function addPunch(p: { projectId: string; title: string; location: 
     throw new SettingError(refused ? `Not added. ${e.message}` : "EZ Binder did not confirm it. Look there before adding it again: the link is on Needs you.");
   }
   closeOwnItem(item.id, "finished", p.by, nowEastern(now));
+  getDb().prepare("DELETE FROM day_briefs").run(); // a prep brief opened after this reads the job again
   await countPunch(job.id, now).catch(() => {}); // the item is in; the count is read again tomorrow
   return `Added to ${job.name}.`;
 }
