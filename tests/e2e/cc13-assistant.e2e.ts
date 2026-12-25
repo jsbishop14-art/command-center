@@ -113,7 +113,7 @@ for (const who of ["josh", "christine"] as const) {
     const time = who === "josh" ? "23:57" : "23:58"; // the only time, so it is next at any hour of the day
     for (let d = 0; d < 7; d++) await page.getByTestId(`day-${d}`).check();
     await page.getByTestId("sweep-time-0").fill(time);
-    await page.getByTestId("sweep-time-1").fill("");
+    if (await page.getByTestId("sweep-time-1").count()) await page.getByTestId("sweep-time-1").fill(""); // the other login may have saved first
     await page.getByTestId("sweep-save").click();
     await expect(page.getByTestId("sweep-next")).toContainText(`11:5${who === "josh" ? 7 : 8} PM`); // no restart
     await page.getByTestId("sweep-now").click();
