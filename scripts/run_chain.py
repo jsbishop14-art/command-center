@@ -44,6 +44,7 @@ BUILDS = [
     ("CC14", "cc14-texts", "docs/specs/CC14-BUILD-SPEC.md", ""),
     ("CC15", "cc15-sweep", "docs/specs/CC15-BUILD-SPEC.md", ""),
     ("CC16", "cc16-receipts-audit", "docs/specs/CC16-BUILD-SPEC.md", ""),
+    ("CC19", "cc19-spam-voicemail-links", "docs/specs/CC19-BUILD-SPEC.md", "Josh, 2026-12-24 about 21:05: \"5. a\" (build it right after CC16, before CC17)."),
     ("CC17", "cc17-jobs-day", "docs/specs/CC17-BUILD-SPEC.md", ""),
     ("CC18", "cc18-personal-go-live", "docs/specs/CC18-BUILD-SPEC.md", ""),
 ]
