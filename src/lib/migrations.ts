@@ -988,6 +988,166 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    id: "0014_receipts_audit",
+    expects: [
+      { type: "table", name: "receipts" },
+      { type: "index", name: "idx_receipts_state" },
+      { type: "table", name: "audit_accounts" },
+      { type: "table", name: "audit_months" },
+      { type: "table", name: "audit_done" },
+      { type: "table", name: "audit_files" },
+      { type: "table", name: "audit_rows" },
+      { type: "index", name: "idx_audit_rows_file" },
+      { type: "table", name: "audit_links" },
+      { type: "table", name: "audit_expenses" },
+      { type: "table", name: "payments" },
+    ],
+    up: (db) => {
+      db.exec(`
+        -- One row per receipt (CC16 spec section 1), from work Gmail, a dropped file, or a charge on a
+        -- statement. No card or account number longer than its last four digits is ever stored. The three
+        -- CHECKs at the end are the last guard that one receipt can never be both a job expense and an
+        -- email to accounting.
+        CREATE TABLE receipts (
+          id            INTEGER PRIMARY KEY,
+          ref           TEXT NOT NULL UNIQUE,      -- where it came from, so it is never read in twice
+          source        TEXT NOT NULL CHECK (source IN ('email', 'drop', 'statement')),
+          mail_id       TEXT,                      -- the file stays in Gmail and is read again when needed
+          part_id       TEXT,                      -- which attachment; null = the email's own words
+          file          TEXT,                      -- a dropped file, kept beside the database
+          file_name     TEXT NOT NULL DEFAULT '',
+          kind          TEXT NOT NULL CHECK (kind IN ('receipt', 'refund')),
+          supplier      TEXT NOT NULL DEFAULT '',
+          supplier_key  TEXT NOT NULL DEFAULT '',
+          date          TEXT,
+          cents         INTEGER,                   -- a refund is negative
+          tax_cents     INTEGER,
+          items         TEXT NOT NULL DEFAULT '[]',
+          po            TEXT NOT NULL DEFAULT '',
+          cards         TEXT NOT NULL DEFAULT '[]', -- [{last4, cents}], last four digits only
+          business      INTEGER NOT NULL DEFAULT 0,
+          state         TEXT NOT NULL CHECK (state IN ('open', 'entering', 'check', 'entered', 'sent', 'personal', 'aside', 'back')),
+          filed_as      TEXT CHECK (filed_as IN ('job', 'overhead', 'personal')),
+          project_id    TEXT,
+          project_name  TEXT NOT NULL DEFAULT '',
+          likely        TEXT NOT NULL DEFAULT '[]', -- likely jobs, best first
+          line_id       TEXT,
+          line_name     TEXT NOT NULL DEFAULT '',
+          lines         TEXT NOT NULL DEFAULT '[]', -- the top 3 line items with their reasons
+          line_count    INTEGER NOT NULL DEFAULT 0,
+          first_line    TEXT,                      -- what was suggested first when he confirmed
+          expense_id    TEXT,
+          mailed_at     TEXT,
+          needs_id      INTEGER REFERENCES needs_you(id),
+          asked_line    INTEGER NOT NULL DEFAULT 0, -- Claude was asked about its line, once
+          note          TEXT NOT NULL DEFAULT '',
+          at            TEXT NOT NULL,
+          filed_at      TEXT,
+          filed_by      TEXT,
+          CHECK (expense_id IS NULL OR mailed_at IS NULL),
+          CHECK (expense_id IS NULL OR filed_as = 'job'),
+          CHECK (mailed_at IS NULL OR filed_as = 'overhead')
+        );
+        CREATE INDEX idx_receipts_state ON receipts(state, date);
+
+        -- Bank and card accounts (section 2). A card with sub-accounts has them as rows naming it.
+        CREATE TABLE audit_accounts (
+          id          INTEGER PRIMARY KEY,
+          name        TEXT NOT NULL,
+          kind        TEXT NOT NULL CHECK (kind IN ('bank', 'card')),
+          parent_id   INTEGER REFERENCES audit_accounts(id),
+          last4       TEXT NOT NULL DEFAULT '' CHECK (length(last4) IN (0, 4)),
+          mapping     TEXT,                        -- which column is which in its CSV
+          removed_at  TEXT
+        );
+        CREATE TABLE audit_months (
+          month        TEXT PRIMARY KEY,           -- YYYY-MM
+          opened_at    TEXT NOT NULL,
+          expenses_at  TEXT,                       -- when EZ Binder's expenses were last compared
+          done_at      TEXT,
+          summary      TEXT
+        );
+        CREATE TABLE audit_done (
+          month       TEXT NOT NULL,
+          account_id  INTEGER NOT NULL REFERENCES audit_accounts(id),
+          at          TEXT NOT NULL,
+          by          TEXT NOT NULL,
+          PRIMARY KEY (month, account_id)
+        );
+        -- A statement he added. The file itself is not kept, only its rows with numbers cut to four digits.
+        CREATE TABLE audit_files (
+          id          INTEGER PRIMARY KEY,
+          month       TEXT NOT NULL,
+          account_id  INTEGER NOT NULL REFERENCES audit_accounts(id),
+          name        TEXT NOT NULL,
+          hash        TEXT NOT NULL,               -- the same file is refused the second time
+          opening     INTEGER,
+          closing     INTEGER,
+          at          TEXT NOT NULL,
+          removed_at  TEXT
+        );
+        CREATE TABLE audit_rows (
+          id           INTEGER PRIMARY KEY,
+          file_id      INTEGER NOT NULL REFERENCES audit_files(id),
+          account_id   INTEGER NOT NULL REFERENCES audit_accounts(id),
+          date         TEXT NOT NULL,
+          text         TEXT NOT NULL,
+          key          TEXT NOT NULL,
+          cents        INTEGER NOT NULL,           -- money out is positive, money in is negative
+          state        TEXT NOT NULL CHECK (state IN ('open', 'matched', 'marked', 'waiting', 'repeat', 'money_in')),
+          mark         TEXT CHECK (mark IN ('job', 'overhead', 'personal', 'transfer', 'recorded')),
+          note         TEXT NOT NULL DEFAULT '',
+          by           TEXT,
+          receipt_id   INTEGER REFERENCES receipts(id)
+        );
+        CREATE INDEX idx_audit_rows_file ON audit_rows(file_id);
+        CREATE TABLE audit_links (
+          row_id  INTEGER NOT NULL REFERENCES audit_rows(id),
+          kind    TEXT NOT NULL CHECK (kind IN ('expense', 'receipt', 'row')),
+          ref     TEXT NOT NULL,
+          PRIMARY KEY (row_id, kind, ref)
+        );
+        -- EZ Binder's expenses as last read, for the other direction of the audit.
+        CREATE TABLE audit_expenses (
+          id          TEXT PRIMARY KEY,
+          date        TEXT NOT NULL,
+          supplier    TEXT NOT NULL,
+          cents       INTEGER NOT NULL,
+          project_id  TEXT NOT NULL DEFAULT '',
+          project     TEXT NOT NULL DEFAULT '',
+          ok_by       TEXT,                        -- he looked at it and it is fine
+          ok_note     TEXT NOT NULL DEFAULT ''
+        );
+
+        -- Client payments (section 3): prepared by one press, recorded by a later one.
+        CREATE TABLE payments (
+          id            INTEGER PRIMARY KEY,
+          item_id       INTEGER UNIQUE REFERENCES sweep_items(id),
+          client        TEXT NOT NULL,
+          project_id    TEXT,
+          project_name  TEXT NOT NULL DEFAULT '',
+          cents         INTEGER,
+          method        TEXT CHECK (method IN ('check', 'ach', 'cash', 'zelle', 'card_outside')),
+          paid_on       TEXT,
+          state         TEXT NOT NULL CHECK (state IN ('found', 'preparing', 'prepared', 'recording', 'recorded', 'skipped')),
+          prepared_id   TEXT,
+          prepared_at   TEXT,
+          read_back     TEXT NOT NULL DEFAULT '',
+          said          TEXT NOT NULL DEFAULT '',  -- his words when he approved it
+          done_at       TEXT
+        );
+
+        -- An item that only its own buttons can close: no Done and no Skip.
+        ALTER TABLE needs_you ADD COLUMN locked INTEGER NOT NULL DEFAULT 0;
+        -- What a PO is matched against, and the job's line items. Read again at the next look.
+        ALTER TABLE texts_jobs ADD COLUMN number TEXT NOT NULL DEFAULT '';
+        ALTER TABLE texts_jobs ADD COLUMN address TEXT NOT NULL DEFAULT '';
+        ALTER TABLE texts_jobs ADD COLUMN lines TEXT NOT NULL DEFAULT '[]';
+        DELETE FROM app_settings WHERE key = 'texts_jobs_checked';
+      `);
+    },
+  },
 ];
 
 // Other inbox/email settings (handoff §2, §2.1, §8.7) live in app_settings (migration 0002), a

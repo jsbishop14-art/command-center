@@ -12,7 +12,17 @@ import { FORBIDDEN_ARGS, isAllowedTool, TOOLS, type ReadTool, type WriteTool } f
 // write needs Josh's approval of that exact item. A tool that is not on the list, or that EZ Binder
 // changed, is refused before anything leaves the app.
 
-export class ConnectorError extends Error {}
+export class ConnectorError extends Error {
+  // refused: EZ Binder answered and said no, so nothing was done there. Anything else after a write was
+  // sent leaves it unknown. reason: EZ Binder's own words, to show as text and nothing more.
+  constructor(
+    message: string,
+    readonly refused = false,
+    readonly reason = "",
+  ) {
+    super(message);
+  }
+}
 
 const PROTOCOL = "2025-06-18";
 type Args = Record<string, unknown>;
@@ -96,7 +106,7 @@ async function request(s: Session, method: string, params: Args): Promise<Args> 
       continue;
     }
     if (m.id !== id) continue;
-    if (m.error) throw new ConnectorError("EZ Binder could not do that request.");
+    if (m.error) throw new ConnectorError("EZ Binder could not do that request.", true, String((m.error as { message?: unknown }).message ?? "").slice(0, 300));
     return (m.result ?? {}) as Args;
   }
   throw new ConnectorError("EZ Binder's answer could not be read.");
@@ -132,9 +142,9 @@ async function inSession<T>(work: (s: Session) => Promise<T>): Promise<T> {
 async function call<T>(name: string, args: Args): Promise<T> {
   return inSession(async (s) => {
     const r = await request(s, "tools/call", { name, arguments: args });
-    if (r.isError) throw new ConnectorError(`EZ Binder could not do ${name}.`);
-    if (r.structuredContent !== undefined) return r.structuredContent as T;
     const first = (r.content as { type: string; text?: string }[] | undefined)?.find((c) => c.type === "text");
+    if (r.isError) throw new ConnectorError(`EZ Binder could not do ${name}.`, true, (first?.text ?? "").slice(0, 300));
+    if (r.structuredContent !== undefined) return r.structuredContent as T;
     try {
       return JSON.parse(first?.text ?? "") as T;
     } catch {

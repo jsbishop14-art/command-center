@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import fs from "node:fs";
 import { TOOLS } from "./tools";
 
 // A stand-in for EZ Binder's connector, used everywhere except the installed copy. It answers the
@@ -28,6 +29,66 @@ type StubState = {
   team: { id: string; name: string }[]; // what get_project_team knows, for every job
 };
 type StubPerson = { id: string; tool: "search_contacts" | "search_subcontractors"; [field: string]: string };
+
+// Its money side (CC16). The browser tests share it between processes through the file in CC_STUB_EZB.
+type Fields = Record<string, unknown>;
+export type Books = {
+  projects: (Fields & { id: string; name: string; line_items?: Fields[] })[] | null; // null = the two sample jobs
+  lineField: boolean; // create_expense takes line_item_id
+  expenses: Fields[];
+  receivables: Fields[] | null;
+  estimates: Fields[] | null;
+  prepared: Fields[];
+  recorded: Fields[];
+  refuse: Record<string, string>; // tool -> the reason it gives
+  lose: string[]; // tools that do the work and then do not answer
+  wrong: Fields | null; // what a new expense is saved as instead
+  log: { name: string; args: Fields }[];
+};
+const noBooks = (): Books => ({ projects: null, lineField: false, expenses: [], receivables: null, estimates: null, prepared: [], recorded: [], refuse: {}, lose: [], wrong: null, log: [] });
+const gb = globalThis as unknown as { __ccEzBooks?: Books };
+export function books(): Books {
+  const file = process.env.CC_STUB_EZB;
+  if (!file) return (gb.__ccEzBooks ??= noBooks());
+  return fs.existsSync(file) ? { ...noBooks(), ...(JSON.parse(fs.readFileSync(file, "utf8")) as Partial<Books>) } : noBooks();
+}
+export function saveBooks(b: Books): void {
+  if (process.env.CC_STUB_EZB) fs.writeFileSync(process.env.CC_STUB_EZB, JSON.stringify(b));
+}
+
+// The answer of a money tool, or undefined for any other tool.
+function moneyTool(b: Books, name: string, a: Fields): unknown {
+  const job = b.projects?.find((p) => p.id === a.project_id);
+  const newId = () => `00000000-0000-4000-9000-${id().slice(0, 12)}`;
+  if (name === "list_projects" && b.projects) return { projects: b.projects.map(({ line_items: _l, client: _c, address: _a, ...p }) => p) };
+  if (name === "get_project" && job) return { project: job, line_items: job.line_items ?? [] };
+  if (name === "list_expenses") return { expenses: b.expenses.filter((e) => String(e.date) >= String(a.from) && String(e.date) <= String(a.to) && (!a.project_id || e.project_id === a.project_id)) };
+  if (name === "create_expense") {
+    const { receipt_file_base64: file, line_item_id: line, ...rest } = a;
+    const made: Fields = {
+      id: newId(), date: a.expense_date, supplier: a.supplier, amount: a.amount, project_id: a.project_id, project_name: job?.name ?? "", description: rest.description ?? "", state: "pending_review", has_receipt: !!file,
+      ...(b.lineField ? { line_item_id: line ?? null, line_item_name: job?.line_items?.find((l) => l.id === line)?.name ?? null } : {}),
+      ...(b.wrong ?? {}),
+    };
+    b.expenses.push(made);
+    return { expense: made };
+  }
+  if (name === "list_open_receivables" && b.receivables) return { receivables: b.receivables };
+  if (name === "list_estimates" && b.estimates) return { estimates: b.estimates.filter((e) => !a.status || e.status === a.status) };
+  if (name === "prepare_payment") {
+    const p = { prepared_payment_id: newId(), project_name: job?.name ?? "Sample Kitchen", amount: a.amount, method: a.method, payment_date: a.payment_date ?? null, applied_to: [{ invoice: "INV-1", amount: a.amount }] };
+    b.prepared.push(p);
+    return p;
+  }
+  if (name === "approve_prepared_payment" || name === "discard_prepared_payment") {
+    const i = b.prepared.findIndex((p) => p.prepared_payment_id === a.prepared_payment_id);
+    if (i < 0) return null;
+    const [p] = b.prepared.splice(i, 1);
+    if (name === "approve_prepared_payment") b.recorded.push({ ...p, person_said: a.person_said });
+    return { ok: true };
+  }
+  return undefined;
+}
 
 function fresh(): StubState {
   return {
@@ -59,6 +120,7 @@ export function stub(): StubState {
   return (g.__ccEzStub ??= fresh());
 }
 export function resetStub(): StubState {
+  gb.__ccEzBooks = noBooks();
   return (g.__ccEzStub = fresh());
 }
 
@@ -145,11 +207,21 @@ function mcp(s: StubState, init: RequestInit): Response {
   if (m.method === "tools/list") {
     // Two pages, so paging is always exercised.
     const half = Math.ceil(s.tools.length / 2);
-    return m.params?.cursor ? reply({ tools: s.tools.slice(half) }) : reply({ tools: s.tools.slice(0, half), nextCursor: "page-2" });
+    const withLine = (t: StubTool) => (t.name === "create_expense" && books().lineField ? { ...t, inputSchema: { ...t.inputSchema, properties: { line_item_id: { type: "string" } } } } : t);
+    return m.params?.cursor ? reply({ tools: s.tools.slice(half).map(withLine) }) : reply({ tools: s.tools.slice(0, half).map(withLine), nextCursor: "page-2" });
   }
   s.calls.push({ name: m.params?.name ?? "", args: m.params?.arguments ?? {} });
   const name = m.params?.name;
   const args = m.params?.arguments ?? {};
+  const b = books();
+  const kept = Object.fromEntries(Object.entries(args).map(([k, v]) => [k, k === "receipt_file_base64" ? `${String(v).length} characters` : v]));
+  b.log.push({ name: name ?? "", args: kept });
+  const refused = b.refuse[name ?? ""];
+  const money = refused === undefined ? moneyTool(b, name ?? "", args) : undefined;
+  saveBooks(b);
+  if (refused !== undefined || money === null) return reply({ isError: true, content: [{ type: "text", text: refused ?? "That payment is no longer there." }] });
+  if (b.lose.includes(name ?? "")) throw new TypeError("fetch failed");
+  if (money !== undefined) return reply({ content: [{ type: "text", text: JSON.stringify(money) }] });
   if (name === "add_contact") {
     s.people.push({ id: `00000000-0000-4000-8000-${id().slice(0, 12)}`, tool: "search_contacts", ...(args as Record<string, string>) });
   }
