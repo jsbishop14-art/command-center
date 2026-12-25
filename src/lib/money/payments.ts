@@ -39,6 +39,10 @@ const plain = (e: unknown): string => {
 // Moves it from one state to the next. Only one press can win.
 const move = (id: number, from: Payment["state"], to: Payment["state"]): boolean => getDb().prepare("UPDATE payments SET state = ? WHERE id = ? AND state = ?").run(to, id, from).changes === 1;
 
+// What this very process is in the middle of. On globalThis, because the timer and the buttons are separate bundles.
+const g = globalThis as unknown as { __ccPayments?: Set<number> };
+const busy = (): Set<number> => (g.__ccPayments ??= new Set());
+
 const label = (p: Payment) => `${p.cents === null ? "a payment" : money(p.cents)}${p.method ? ` by ${METHODS[p.method].toLowerCase().replace("ach", "ACH").replace("ez binder", "EZ Binder")}` : ""}`;
 
 const PREPARE: NeedsAction = { kind: "run", label: "Prepare it", run: "payment-prepare", josh: true };
@@ -86,6 +90,14 @@ export async function preparePayment(id: number, by: string, now: Date = new Dat
   const { p, needsId } = live(id, ["found", "prepared"]);
   if (missing(p).length) throw new SettingError(`${stillNeeds(p)}.`);
   if (!move(id, p.state, "preparing")) throw new SettingError("It is being prepared.");
+  busy().add(id);
+  try {
+    return await prepare(id, p, needsId, now);
+  } finally {
+    busy().delete(id);
+  }
+}
+async function prepare(id: number, p: Payment, needsId: number, now: Date): Promise<string> {
   const approval = { kind: "item", itemId: needsId, by: "josh" } as const;
   const back = (why: string): never => {
     getDb().prepare("UPDATE payments SET state = 'found', prepared_id = NULL, prepared_at = NULL WHERE id = ?").run(id);
@@ -124,6 +136,7 @@ export async function recordPayment(id: number, words: string, by: string, saidA
   if (!said) throw new SettingError("Your own words are needed to record a payment.");
   if (!move(id, "prepared", "recording")) throw new SettingError("It is being recorded.");
   getDb().prepare("UPDATE payments SET said = ? WHERE id = ?").run(said, id);
+  busy().add(id);
   try {
     await writeTool("approve_prepared_payment", { prepared_payment_id: p.preparedId!, person_said: said }, { kind: "item", itemId: needsId, by: "josh" });
   } catch (e) {
@@ -139,6 +152,8 @@ export async function recordPayment(id: number, words: string, by: string, saidA
       actions: [{ kind: "run", label: "It was recorded", run: "payment-was", josh: true }, { kind: "run", label: "It was not", run: "payment-not", josh: true }],
     });
     throw new SettingError(`Not certain. ${why} Look in EZ Binder.`);
+  } finally {
+    busy().delete(id);
   }
   return finish(id, needsId, now);
 }
@@ -165,6 +180,7 @@ export async function skipPayment(id: number, by: string, now: Date = new Date()
   const { p, needsId } = live(id, ["found", "prepared"]);
   if (p.state === "prepared") {
     if (!move(id, "prepared", "preparing")) throw new SettingError("It is being handled.");
+    busy().add(id);
     try {
       await writeTool("discard_prepared_payment", { prepared_payment_id: p.preparedId! }, { kind: "item", itemId: needsId, by: "josh" });
     } catch (e) {
@@ -174,6 +190,8 @@ export async function skipPayment(id: number, by: string, now: Date = new Date()
         move(id, "preparing", "prepared");
         throw new SettingError(`Not discarded yet. ${why}`);
       }
+    } finally {
+      busy().delete(id);
     }
     move(id, "preparing", "skipped");
   } else move(id, "found", "skipped");
@@ -182,12 +200,14 @@ export async function skipPayment(id: number, by: string, now: Date = new Date()
   return "Skipped. Nothing was recorded.";
 }
 
-// A crash between two steps. Preparing records nothing, so it can simply be done again; a payment that was
+// On the timer: a crash between two steps, told from one still under way by what this process is doing. Preparing records nothing, so it can simply be done again; a payment that was
 // being recorded is his to look up.
 export function settleStuck(): void {
   for (const p of find("state IN ('preparing', 'recording')")) {
     const item = p.itemId ? getItem(p.itemId) : null;
-    if (!item || !isOpen(item)) continue;
+    if (!item || !isOpen(item) || busy().has(p.id)) continue;
+    const asks = getNeedsItem(item.needsId!)!.actions.some((a) => a.kind === "run" && a.run === "payment-was");
+    if (p.state === "recording" && asks) continue; // he was asked already
     if (p.state === "preparing") getDb().prepare("UPDATE payments SET state = 'found', prepared_id = NULL, prepared_at = NULL WHERE id = ?").run(p.id);
     updateNeedsYou(item.needsId!, p.state === "preparing"
       ? { detail: "Command Center stopped while preparing it. Nothing was recorded", draft: null, actions: paymentButtons() }

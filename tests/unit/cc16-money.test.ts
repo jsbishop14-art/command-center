@@ -197,6 +197,19 @@ describe("two separate steps", () => {
     expect(wasRecorded(p.id, true, "josh")).toContain("Recorded in EZ Binder");
   });
 
+  it("the timer leaves a payment alone while it is still being prepared or recorded", async () => {
+    const { p } = await ready();
+    const a = preparePayment(p.id, "josh", now());
+    expect(payment(p.id).state).toBe("preparing");
+    settleStuck();
+    expect(payment(p.id).state).toBe("preparing");
+    await a;
+    later(MIN);
+    const b = recordPayment(p.id, "yes", "josh", now());
+    settleStuck();
+    expect(await b).toContain("Recorded in EZ Binder");
+  });
+
   it("stopped half way: a prepare starts over, a record is his to look up", async () => {
     const { p, item } = await ready();
     getDb().prepare("UPDATE payments SET state = 'preparing' WHERE id = ?").run(p.id);
@@ -457,6 +470,8 @@ describe("who may use it", () => {
   it("josh: accounts and days are set from Settings, and only four digits are taken", async () => {
     const bad = await as(JOSH, () => assistantAction({}, form({ do: "account-add", name: "Sample Bank", kind: "bank", last4: "000123456789" })));
     expect(bad.error).toContain("last 4 digits");
+    for (const cards of ["Office 4000 0012 3456 2222", "Office 4000-0012-3456-2222", "Office 4000001234562222"]) expect((await as(JOSH, () => assistantAction({}, form({ do: "account-add", name: "Sample Card", kind: "card", last4: "", cards })))).error, cards).toContain("only its last 4 digits");
+    expect(listAccounts()).toEqual([]);
     expect((await as(JOSH, () => assistantAction({}, form({ do: "account-add", name: "Sample Card", kind: "card", last4: "5555", cards: "Truck 1111\nOffice 2222" })))).ok).toBe("Added");
     expect(listAccounts().map((a) => a.last4)).toEqual(["5555", "1111", "2222"]);
     expect((await as(JOSH, () => assistantAction({}, form({ do: "estimate-days", days: "10" })))).ok).toBe("Saved");

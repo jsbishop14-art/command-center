@@ -27,6 +27,7 @@ export async function tick(now: Date = new Date()): Promise<void> {
     () => sweepUpkeep(now),
     () => auditTick(now),
     () => followUpTick(now),
+    () => (switchOn("payments") ? settleStuck() : null),
     () => (switchOn("needs_you") ? askForCapIfDue(now) : false),
   ];
   // Side by side, so a slow part (EZ Binder not answering) never delays the outage-alert call.
@@ -40,7 +41,6 @@ const g = globalThis as unknown as { __ccTicker?: ReturnType<typeof setInterval>
 
 export function startTicker(): void {
   if (g.__ccTicker) return;
-  settleStuck();
   g.__ccTicker = setInterval(() => void tick(), TICK_MS);
   g.__ccTicker.unref();
 }

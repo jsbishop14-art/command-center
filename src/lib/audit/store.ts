@@ -51,7 +51,8 @@ export function addAccount(a: { name: string; kind: string; last4: string; cards
   if (a.last4.trim() && !/^\d{4}$/.test(a.last4.trim())) throw new SettingError("Enter only the last 4 digits of the account.");
   const cards = a.cards.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
     const m = /^(.*?)\s*(?<!\d)(\d{4})$/.exec(l);
-    if (!m) throw new SettingError("Enter each card as a name and only its last 4 digits, one per line.");
+    const whole = (/[\d\s-]+$/.exec(l)?.[0].match(/\d/g) ?? []).length > 8; // a full number typed with spaces
+    if (!m || whole) throw new SettingError("Enter each card as a name and only its last 4 digits, one per line.");
     return { name: maskAll(m[1]).trim().slice(0, 60) || `Card ${m[2]}`, last4: m[2] };
   });
   if (cards.length && a.kind === "bank") throw new SettingError("Only a credit card has cards under it.");
