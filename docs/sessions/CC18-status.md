@@ -76,7 +76,7 @@ Q1. [CC18-ASK-1] The last safety check searches the whole repo, its history sinc
 the spec wants the result to be none. It found no keys, no real card numbers, no phone numbers and no real messages. It
 did find two email addresses of yours in this public repo: the intake mailbox (a Gmail address you gave on 2026-11-19) and
 your work address. The files have held both since CC4 and CC11. Since CC13, the intake address was in one guide that was
-edited again, and your work address is the author on 52 saved versions. CC18 adds neither. The approved mockup also has
+edited again, and your work address is the author on every saved version. CC18 adds neither. The approved mockup also has
 two names that may be a real customer and a real job, which I cannot tell. Taking them out of the files is easy. Taking
 them out of the history means rewriting the public history, which I may not do without you. Anyone who already copied the
 repo would still have them. Everything else in CC18 is done and tested. May it land?
@@ -96,7 +96,7 @@ My recommendation: B, because making it private hides the files and the history 
 | 4 | A fake day with every feature on | Pass. 40 of 40 features on, 5 AM to 10 PM. **2 Claude calls**, both sweeps, and 1 more when Prepare it was pressed. 0 real outside calls, 0 texts to clients, 0 EZ Binder money records. An invoice reminder costs no Claude call |
 | 5 | Every switch off | Pass. The same day: 0 outside calls, 0 Claude calls, 0 opens of Messages, calls or voicemail, 0 Google, 0 EZ Binder, 0 maps. Nothing written but the date of the daily clean-up that deletes old message words. The control with the switches on counts every one of them |
 | 6 | Search for personal data, keys and card numbers | **Not none.** Every tracked file, every saved version since CC13, and the logs: 0 keys, 0 real card numbers, 0 phone numbers, 2 email addresses of Josh's. See Q1. The control finds a planted card, key, phone and email |
-| 7 | check-all.sh | See Progress |
+| 7 | check-all.sh | Pass. On 0b9df6b, exit 0: lint, types, generated types, build, unit 1102/1102 at each of three clocks (today, 2027-01-01, 2027-03-15), browser 144/144 |
 
 The three card numbers the search shows are invented: two are the public test numbers for cards, and one is a date.
 
@@ -115,6 +115,7 @@ The three card numbers the search shows are invented: two are the public test nu
   of a CC15 test deletes the test kanban folder while the app may be writing a card, and it stopped halfway, so every later
   test had no cards. The four tests with that clean-up now try again. Shown apart from the app: with another program
   writing all the time, 49 of 150 deletes failed without the retry and 1 with it.
+- Full run 4 on 0b9df6b, 0 behind main (846a4e3): all passed, exit 0. Unit 1102/1102 at each clock, browser 144/144.
 
 ## PICK UP HERE
 
@@ -123,5 +124,5 @@ Everything in the spec is built. CC18 waits on Q1 and is not merged. When Q1 has
 1. `git fetch origin`. If main moved, rebase onto it.
 2. If the answer is C, take the addresses out of the files (`git grep` for them; the intake one is also a default in
    src/lib/feeds/gmail.ts, so first make sure the installed copy has it saved in Settings).
-3. If anything but docs changed since the commit tested below, run `sh scripts/check-all.sh` again.
+3. If anything but docs changed since the commit tested (0b9df6b), run `sh scripts/check-all.sh` again.
 4. Merge with --no-ff, "[Merge] CC18 (", the commit tested, the counts, [skip ci]. Record it in chain.md and here. Stop.

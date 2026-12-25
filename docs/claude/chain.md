@@ -154,6 +154,11 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## What waits on Josh
 
+- CC18-ASK-1 in docs/sessions/CC18-status.md: the last search found two of Josh's own email addresses in this public repo, there
+  since CC4 and CC11. CC18 is built and tested (0b9df6b: unit 1102/1102 at each of three clocks, browser 144/144) and is not
+  merged until he answers.
+- Going live: docs/guides/assistant_go_live.md is the one guide to follow, step by step. It says when to open each of the
+  other guides named below, when to stop the old scheduled checks, and how to make the repo private.
 - Switching command-center and build-control to private when the build is complete.
 - Weekly build budget limit (tokens), after the first week of real usage. Until set, usage is recorded with no hold.
 - Tunnel account for remote access (CC1 guide says which and how).
