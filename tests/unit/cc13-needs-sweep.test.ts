@@ -191,10 +191,10 @@ describe("sweep times (check 4)", () => {
 });
 
 describe("switches and settings", () => {
-  it("every feature is off at first, and a later build's cannot be turned on yet", () => {
+  it("every feature is off at first, and every one is built", () => {
     expect(listFeatures().filter((f) => f.on)).toEqual([]);
-    for (const f of FEATURES.filter((x) => !x.built)) expect(() => setSwitch(f.key, true)).toThrow("cannot be turned on yet");
-    expect(FEATURES.filter((x) => x.built).map((f) => f.key)).toEqual(["needs_you", "token_meters", "outage_alert", "ez_connector", "sweep_schedule", "texts", "urgent_texts", "missed_calls", "send_replies", "text_email_sweep", "promises", "leads", "appointments", "text_approvals", "reply_learning", "spam", "prepare_it", "receipts", "statement_audit", "payments", "overdue_invoices", "estimate_followups", "voicemail", "report_junk", "report_voicemail", "crew_check", "missing_logs", "punch_items", "permits", "day_plan", "prep_brief", "morning_brief", "daily_recap", "weekly_preview", "build_status"]);
+    expect(FEATURES.filter((x) => !x.built)).toEqual([]); // CC18 built the last of them
+    expect(FEATURES.map((f) => f.key)).toEqual(["needs_you", "token_meters", "outage_alert", "ez_connector", "sweep_schedule", "texts", "urgent_texts", "missed_calls", "send_replies", "text_email_sweep", "promises", "leads", "appointments", "text_approvals", "reply_learning", "spam", "prepare_it", "receipts", "statement_audit", "payments", "overdue_invoices", "estimate_followups", "voicemail", "report_junk", "report_voicemail", "crew_check", "missing_logs", "punch_items", "permits", "day_plan", "prep_brief", "morning_brief", "daily_recap", "weekly_preview", "build_status", "reminders", "shared_lists", "hand_over", "packages", "trips"]);
   });
 
   it("each feature says what it still needs", () => {
@@ -202,7 +202,7 @@ describe("switches and settings", () => {
     expect(setup("outage_alert")).toEqual(["Enter the monitor's address below"]);
     setHeartbeatAddress("https://monitor.example/abc");
     expect(setup("outage_alert")).toEqual([]);
-    expect(setup("reminders")).toEqual(["Arrives in CC18"]);
+    expect(setup("reminders")).toEqual(["Turn on the Needs you list"]);
     expect(setup("receipts")).toContain("Enter your business card endings below");
     expect(setup("promises")).toEqual(["Turn on the Text and email sweep"]);
   });

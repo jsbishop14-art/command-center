@@ -263,6 +263,7 @@ for (const who of ["josh", "christine"] as const) {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await signIn(page, who);
     await nav(page).getByRole("link", { name: "Touch screen" }).click();
+    await page.getByTestId("touch-dot-1").click(); // a build alert opens it on screen 2
     await page.getByTestId("touch-open-lists").click();
     const lists = page.getByTestId("touch-lists");
     await lists.getByRole("button", { name: "Errands" }).click();
@@ -275,6 +276,7 @@ for (const who of ["josh", "christine"] as const) {
     await page.getByTestId("touch-lists-close").click();
     await expect(page.getByTestId("touch-screen-1")).toBeVisible();
     await page.goto("/touch?idle=2"); // the preview's short idle time
+    await page.getByTestId("touch-dot-1").click();
     await page.getByTestId("touch-open-lists").click();
     await expect(lists).toBeVisible();
     await expect(lists).toHaveCount(0, { timeout: 8000 });

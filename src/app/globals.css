@@ -2026,7 +2026,7 @@ select:focus {
 @media (max-width: 640px) {
   .list-tools .btn, .personal-row .btn, .trip .btn, .given-row .btn { min-height: 44px; }
   .list-add.stay { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #e4e9f2; border-top: 1px solid rgba(22, 24, 29, 0.15); }
-  .card.lists { padding-bottom: 90px; }
+  .card.lists { padding-bottom: 90px; backdrop-filter: none; -webkit-backdrop-filter: none; } /* a blur would hold the add box inside the card */
 }
 
 .waiting-row .tag.trip { background: #16331f; color: #86efac; padding: 3px 10px; border: 0; display: inline; }

@@ -47,8 +47,8 @@ export default function TripsPage() {
                 {Object.entries(PACKING).map(([k, p]) => <Press key={k} what="trip-packing" fields={{ id: t.id, list: k }} testid={`trip-pack-${k}-${t.id}`}>{p.label}</Press>)}
               </>
             )}
-            {mine ? <Press what="trip-not-mine" fields={{ id: t.id }} testid={`trip-not-mine-${t.id}`} sure="Take the whole trip away? It will not come back.">Not mine</Press> : null}
           </div>
+          {mine ? <div className="press"><Press what="trip-not-mine" fields={{ id: t.id }} testid={`trip-not-mine-${t.id}`} sure="Take the whole trip away? It will not come back.">Not mine</Press></div> : null}
         </section>
       ))}
     </div>

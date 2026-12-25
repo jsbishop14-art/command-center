@@ -33,7 +33,7 @@ export default function ReminderForm({ start }: { start: FormStart }) {
       <label>
         Repeats{" "}
         <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as Repeat["kind"])} data-testid="reminder-kind">
-          <option value="every">Every so many days, weeks, months or years</option>
+          <option value="every">Every so often</option>
           <option value="weekday">On a weekday</option>
           <option value="last_day">Last day of the month</option>
           <option value="after">So long after it was last done</option>
