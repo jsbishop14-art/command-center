@@ -92,7 +92,7 @@ export const FEATURES: FeatureDef[] = [
   { key: "shared_lists", build: "CC18", built: true, label: "Shared lists", detail: "Groceries, household, errands and any you add. You and Christine both use them, on a phone too, and touch screen 1 has a button to add to them" },
   { key: "hand_over", build: "CC18", built: true, label: "Hand to the other person", detail: "A button on every reminder, list and card that gives it to the other one of you. Whoever gave it sees on Home when it is done", setup: () => needsList() },
   { key: "packages", build: "CC18", built: true, label: "Packages", detail: "What is arriving and when, from shipping emails in your connected Gmail. Two days late makes an item", setup: () => [...(mailReady() ? [] : ["Connect Gmail above"]), ...needsList()] },
-  { key: "trips", build: "CC18", built: false, label: "Trips", detail: "Flights, stays and times in one place" },
+  { key: "trips", build: "CC18", built: true, label: "Trips", detail: "Groups flight, hotel and car confirmations from your email into a trip. A new one is a question first: yours, or Not mine", setup: () => [...needsSweep(), ...needsList(), ...(mailReady() ? [] : ["Connect Gmail above"])] },
 ];
 
 const BY_KEY = new Map(FEATURES.map((f) => [f.key, f] as const));

@@ -21,7 +21,7 @@ describe("reading one email", () => {
   it("days are read as people write them", () => {
     const cases: [string, string[]][] = [
       ["Monday, December 7", ["2026-12-07"]], ["Dec 7 - 9", ["2026-12-07", "2026-12-09"]], ["12/7/2026", ["2026-12-07"]], ["12/7", ["2026-12-07"]], ["January 3", ["2027-01-03"]],
-      ["7 December 2026", ["2026-12-07"]], ["2026-12-07", ["2026-12-07"]], ["tomorrow", ["2026-12-03"]], ["by Friday", ["2026-12-04"]], ["February 30", []], ["in a few days", []],
+      ["7 December 2026", ["2026-12-07"]], ["2026-12-07", ["2026-12-07"]], ["tomorrow", ["2026-12-03"]], ["by Friday", ["2026-12-04"]], ["February 30", []], ["in a few days", []], ["Market 15, Decorations 12, 5 mayors", []], ["07DEC", ["2026-12-07"]],
     ];
     for (const [words, days] of cases) expect(daysIn(words, "2026-12-02"), words).toEqual(days);
   });

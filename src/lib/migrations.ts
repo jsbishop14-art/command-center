@@ -1436,6 +1436,7 @@ export const MIGRATIONS: Migration[] = [
           end_date    TEXT NOT NULL,
           end_time    TEXT,
           state       TEXT NOT NULL DEFAULT 'booked' CHECK (state IN ('booked', 'cancelled', 'removed')),
+          box         TEXT NOT NULL CHECK (box IN ('gmail', 'intake')),
           thread      TEXT NOT NULL,
           mail_id     TEXT NOT NULL,
           mail_at     TEXT NOT NULL

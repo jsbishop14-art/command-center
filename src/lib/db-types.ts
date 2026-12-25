@@ -870,6 +870,7 @@ export interface TripParts {
   end_date: string;
   end_time?: string | null;
   state: string;
+  box: string;
   thread: string;
   mail_id: string;
   mail_at: string;

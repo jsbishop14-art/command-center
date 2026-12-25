@@ -14,6 +14,7 @@ import { settleStuck } from "@/lib/money/payments";
 import { handsTick } from "@/lib/personal/hand";
 import { packagesTick } from "@/lib/personal/packages";
 import { remindersTick } from "@/lib/personal/reminders";
+import { tripsTick } from "@/lib/personal/trips";
 
 // The app's own timer for the Assistant, started once when the server starts (src/instrumentation.ts).
 // Every part checks its own switch, so with every switch off a tick does nothing.
@@ -38,6 +39,7 @@ export async function tick(now: Date = new Date()): Promise<void> {
     () => remindersTick(now),
     () => handsTick(now),
     () => packagesTick(now),
+    () => tripsTick(now),
     () => (switchOn("payments") ? settleStuck() : null),
     () => (switchOn("needs_you") ? askForCapIfDue(now) : false),
   ];

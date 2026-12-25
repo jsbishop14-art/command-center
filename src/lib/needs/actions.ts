@@ -7,6 +7,7 @@ import { SettingError } from "@/lib/assistant/settings";
 import { finishNeedsYou, getNeedsItem, maySee, updateNeedsYou, type NeedsItem } from "./store";
 import type { Role } from "@/lib/users";
 import { dismissThread } from "@/lib/texts/store";
+import { confirmTrip, refuseTrip, tripOfItem } from "@/lib/personal/trips";
 import { itemOfNeeds, type SweepItem } from "@/lib/sweep/items";
 import { SWEEP_SOURCE } from "@/lib/sweep/kinds";
 import { reportSpam, revertItem } from "@/lib/sweep/land";
@@ -78,6 +79,8 @@ const HANDLERS: Record<string, (item: NeedsItem, by: string, draft: string | nul
     finishNeedsYou(item.id, by);
     return "Back on the Texts screen within a minute.";
   },
+  "trip-mine": (item) => confirmTrip(tripOfItem(item)),
+  "trip-not-mine": (item) => refuseTrip(tripOfItem(item)),
   "sweep-auto-on": (item, by) => {
     setAuto(item.sourceRef, true, by);
     finishNeedsYou(item.id, by);

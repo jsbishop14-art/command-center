@@ -6,8 +6,8 @@ import { isDate } from "./repeat";
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-const NAMED = /\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)?\b(?:,? (20\d{2})\b)?(?: ?[-–] ?(\d{1,2})\b(?![:/]))?/gi;
-const FLIPPED = /\b(\d{1,2}) (jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?(?:,? (20\d{2})\b)?/gi;
+const NAMED = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.? (\d{1,2})(?:st|nd|rd|th)?\b(?:,? (20\d{2})\b)?(?: ?[-–] ?(\d{1,2})\b(?![:/]))?/gi;
+const FLIPPED = /\b(\d{1,2}) ?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b\.?(?:,? (20\d{2})\b)?/gi;
 const SLASHED = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?:\/(20)?(\d{2}))?(?![\d/])/g;
 const ISO = /\b20\d{2}-\d{2}-\d{2}\b/g;
 const WEEKDAY = /\b(sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?)(?:day)?\b/gi;

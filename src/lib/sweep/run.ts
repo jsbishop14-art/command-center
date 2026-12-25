@@ -9,6 +9,8 @@ import type { StartedBy } from "@/lib/claude/usage";
 import { GoogleError } from "@/lib/mail/api";
 import { mailReady } from "@/lib/mail/read";
 import { addNeedsYou, settleNeedsYou } from "@/lib/needs/store";
+import { collectTravel, markTravel } from "@/lib/personal/travel";
+import { saveTravel } from "@/lib/personal/trips";
 import { canAskEzBinder, refreshJobs } from "@/lib/texts/people";
 import { showKey } from "@/lib/texts/keys";
 import { ScriptError } from "@/lib/texts/script";
@@ -57,12 +59,15 @@ async function sweep(now: Date, startedBy: StartedBy): Promise<string> {
   const got = await collect(now);
   const jobs = openJobs();
   getDb().transaction(() => markSeen(got.settled, now))();
+  const travel = await collectTravel(now); // confirmation emails for Trips, in the same call
+  markTravel(travel.done, now);
   let asked = 0;
   let found = 0;
   // One call for everything. Only the first run, with 60 days to read, may need more than one.
   for (let from = 0; from === 0 || (first && from < got.ask.length); from += MAX_BATCH) {
     const batch = got.ask.slice(from, from + MAX_BATCH);
-    const results = batch.length ? await sortBatch(batch, jobs.map((j) => j.name), examples(), startedBy, now) : [];
+    const trips = from === 0 ? travel.ask : [];
+    const { items: results, travel: booked } = batch.length || trips.length ? await sortBatch(batch, jobs.map((j) => j.name), examples(), startedBy, now, trips) : { items: [], travel: [] };
     // Saved and marked as read in one step, so a crash can neither lose a message nor repeat an item.
     const made = getDb().transaction(() => {
       const items: SweepItem[] = [];
@@ -79,6 +84,8 @@ async function sweep(now: Date, startedBy: StartedBy): Promise<string> {
         const item = featureOn("spam") ? saveItem(c, { kind: "spam", title: `Likely spam${voicemail ? " voicemail" : ""}: ${showKey(key)}`, detail: "Phone lookup says likely telemarketer", job: null, draft: null, replyKind: null, data: { name: showKey(key), key, known: false, group: false, sure: true, payment: false, quote: "", ...(voicemail ? { voicemail } : {}) } }, 0, now) : null;
         if (item) items.push(item);
       }
+      trips.forEach((m, i) => saveTravel(m, booked[i], now));
+      markTravel(trips, now);
       return items;
     })();
     // He answered it himself: the older item about that conversation is over.
@@ -88,6 +95,7 @@ async function sweep(now: Date, startedBy: StartedBy): Promise<string> {
     if (!first) for (const i of made) await carryOut(i, now);
   }
   const left = got.ask.length - asked;
+  travel.finish();
   settleAnswered(now);
   if (left === 0) setSetting(MAIL_SINCE, String(now.getTime() - 10 * 60_000));
   clearProblem("sweep:read");
@@ -111,8 +119,9 @@ async function sweep(now: Date, startedBy: StartedBy): Promise<string> {
   makeSummary(now, first ? reviewList().length : 0);
   await sendSummaries(now);
   const more = left ? `. ${left} more wait for the next sweep` : "";
-  if (asked === 0 && found === 0) return "Texts and email: nothing new";
-  return `Texts and email: ${asked} conversation${asked === 1 ? "" : "s"} read, ${found} item${found === 1 ? "" : "s"} found${more}`;
+  const trips = travel.ask.length ? `. ${travel.ask.length} travel email${travel.ask.length === 1 ? "" : "s"} read` : "";
+  if (asked === 0 && found === 0) return `Texts and email: nothing new${trips}`;
+  return `Texts and email: ${asked} conversation${asked === 1 ? "" : "s"} read, ${found} item${found === 1 ? "" : "s"} found${more}${trips}`;
 }
 
 const lookupSpam = (key: string, voicemail: number | undefined, now: Date): Conversation => ({
