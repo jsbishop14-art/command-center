@@ -22,7 +22,7 @@ export type AwaitingView = {
 
 const initial: NudgeState = {};
 
-function Item({ item }: { item: AwaitingView }) {
+function Item({ item, draftsHref }: { item: AwaitingView; draftsHref: string | null }) {
   const [state, nudgeForm] = useFormState(nudgeAction, initial);
   const days = Math.floor(item.daysWaiting);
   return (
@@ -62,7 +62,7 @@ function Item({ item }: { item: AwaitingView }) {
         </form>
         {state.ok ? (
           <span className="badge-set" role="status" data-testid={`drafted-${item.id}`}>
-            Draft created in Gmail
+            Draft created in Gmail{draftsHref ? <>. <a href={draftsHref} target="_blank" rel="noreferrer">Open Gmail drafts</a></> : null}
           </span>
         ) : null}
         {state.error ? (
@@ -78,9 +78,11 @@ function Item({ item }: { item: AwaitingView }) {
 export default function AwaitingReply({
   items,
   gmailConnected,
+  draftsHref,
 }: {
   items: AwaitingView[];
   gmailConnected: boolean;
+  draftsHref: string | null; // Josh's mailbox, so only for him
 }) {
   if (!gmailConnected) {
     return (
@@ -99,7 +101,7 @@ export default function AwaitingReply({
   return (
     <div className="awaiting-list">
       {items.map((i) => (
-        <Item key={i.id} item={i} />
+        <Item key={i.id} item={i} draftsHref={draftsHref} />
       ))}
     </div>
   );

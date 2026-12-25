@@ -4,6 +4,7 @@ import { featureOn } from "@/lib/assistant/features";
 import type { Conversation, Line } from "./collect";
 import type { Finding } from "./claude";
 import type { ReplyKind } from "./kinds";
+import type { Appointment } from "@/lib/ezconnector/appointments";
 import type { Method } from "@/lib/money/payments";
 import { money } from "@/lib/receipts/words";
 
@@ -32,6 +33,11 @@ export type ItemData = {
   cents?: number | null; // a payment they say they made
   method?: Method | null;
   neverAuto?: string | null; // why this reply may not send by itself
+  voicemail?: number; // the voicemail it came from, by the Mac's own number for it
+  appointment?: Appointment | null; // the one in EZ Binder this delivery is about, on one item at a time
+  moved?: boolean; // this item asks him to move that appointment
+  gone?: boolean; // a later item took it over, or he pressed Revert
+  go?: string[]; // links for the summary's line, when a finished item still leaves him a step
 };
 export type Plan = { kind: ItemKind; title: string; detail: string; job: string | null; data: ItemData; draft: string | null; replyKind: ReplyKind | null };
 export type JobRef = { id: string; name: string };
@@ -95,8 +101,8 @@ export function plan(c: Conversation, f: Finding, jobs: JobRef[], now: Date): Pl
   const quote = (newTheirs.length ? newTheirs : theirs.slice(-1)).map((l) => l.text).join("\n").slice(-600);
   const job = jobFor(c, f.job, jobs);
   const jobName = job?.name ?? null;
-  const base: ItemData = { name: c.name, key: c.key, known: c.known, group: c.group, sure: f.sure, payment: f.payment, quote };
-  const about = [c.channel === "email" && c.subject ? `Email: ${c.subject}` : "", f.payment ? "Mentions money" : ""].filter(Boolean).join(". ");
+  const base: ItemData = { name: c.name, key: c.key, known: c.known, group: c.group, sure: f.sure, payment: f.payment, quote, ...(c.voicemail ? { voicemail: c.voicemail } : {}) };
+  const about = [c.channel === "email" && c.subject ? `Email: ${c.subject}` : c.voicemail ? "From a voicemail" : "", f.payment ? "Mentions money" : ""].filter(Boolean).join(". ");
   const make = (kind: ItemKind, title: string, over: Partial<Plan> = {}, data: Partial<ItemData> = {}): Plan => ({
     kind, title: title.slice(0, 200), detail: about, job: jobName, draft: null, replyKind: null, ...over, data: { ...base, ...data },
   });
@@ -105,7 +111,7 @@ export function plan(c: Conversation, f: Finding, jobs: JobRef[], now: Date): Pl
   // Spam is only ever a new number he never wrote to. Junk email has Gmail's own folder.
   if (f.spam && !c.known && !c.group && !c.lines.some((l) => l.mine)) {
     if (c.channel === "email" || !featureOn("spam")) return [];
-    return [make("spam", `Likely spam: ${c.name}`)];
+    return [make("spam", `Likely spam${c.voicemail ? " voicemail" : ""}: ${c.name}`)];
   }
 
   const draft = c.channel === "text" && waitsForHim && f.draft.trim() ? f.draft.trim() : null;
@@ -160,7 +166,7 @@ export function plan(c: Conversation, f: Finding, jobs: JobRef[], now: Date): Pl
 
   if (f.extra_work !== "none" && featureOn("prepare_it")) {
     const what = f.extra_work === "sub_bid" ? "sent a bid" : "asked for extra work";
-    out.push(make("extra", `${c.name} ${what}: ${f.asks}`, {}, { extra: f.extra_work }));
+    out.push(make("extra", `${c.name} ${what}: ${f.asks}`, {}, { extra: f.extra_work, projectId: job?.id ?? null }));
   }
 
   if (f.lead && !c.known && featureOn("leads")) {

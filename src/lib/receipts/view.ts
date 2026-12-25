@@ -1,5 +1,6 @@
 import { featureOn } from "@/lib/assistant/features";
 import type { Line } from "@/lib/ezconnector/answer";
+import { go, jobPlace } from "@/lib/links";
 import type { Role } from "@/lib/users";
 import { openJobs, receiptName } from "./item";
 import { findReceipts, type LineChoice, type Receipt } from "./store";
@@ -20,6 +21,7 @@ export type ReceiptCard = {
   source: Receipt["source"];
   fileName: string;
   see: { href: string; label: string; outside: boolean } | null;
+  fix: { href: string; label: string } | null; // where he has to look or change something himself
   state: Receipt["state"];
   filedAs: Receipt["filedAs"];
   note: string;
@@ -37,6 +39,7 @@ function card(r: Receipt, lines: Map<string, Line[]>, viewer: Role): ReceiptCard
     items: r.items, po: r.po, cards: r.cards.map((c) => `ending ${c.last4}${c.cents === null ? "" : ` for ${money(c.cents)}`}`), source: r.source, fileName: r.fileName,
     // His mailbox opens for him only; a dropped file is kept here and opens for both.
     see: r.file ? { href: `/api/receipts/${r.id}`, label: "See the file", outside: false } : r.mailId && viewer === "josh" ? { href: `https://mail.google.com/mail/u/0/#all/${encodeURIComponent(r.mailId)}`, label: "Open the email", outside: true } : null,
+    fix: r.state === "check" || (r.state === "entering" && r.filedAs === "job") ? { href: go(jobPlace(r.projectId)), label: "Open in EZ Binder" } : r.state === "entering" && viewer === "josh" ? { href: go({ to: "sent" }), label: "Open Gmail's Sent folder" } : null,
     state: r.state, filedAs: r.filedAs, note: r.note,
     project: r.projectId ? { id: r.projectId, name: r.projectName } : null,
     likely: r.likely, lines: r.lines, allLines: (r.projectId && lines.get(r.projectId)) || [], lineName: r.lineName, filedAt: r.filedAt,

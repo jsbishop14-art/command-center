@@ -91,13 +91,13 @@ export const SWEEP_SCHEMA: JsonSchema = object({
   },
 });
 
-const INSTRUCTIONS = `You are given conversations from a contractor's (Josh's) work texts and email. Return exactly one item for every conversation, with its id.
+const INSTRUCTIONS = `You are given conversations from a contractor's (Josh's) work texts, email and voicemail (a transcript made by the phone, which may have mistakes). Return exactly one item for every conversation, with its id.
 Look at the messages marked new; the others are only there for context. Messages from "me" are Josh's.
 - Work out dates from each message's own date and time. All times are Eastern.
 - promises: only what Josh himself said he would do, in a new message, and has not done yet.
 - times: only a visit, meeting, call, delivery or cancellation with a date, from a new message or a new answer to one.
 - payments: only money a client says they have paid or handed to Josh, in a new message. Never a bill, a price, a question about money, or money Josh pays.
-- draft: for a text that needs a reply, the reply Josh would send. Short, plain, polite, in his style, no name at the end. Never state a price, a date or a fact that is not in the conversation; ask or say he will check instead. For an email leave it empty.
+- draft: for a text that needs a reply, the reply Josh would send. Short, plain, polite, in his style, no name at the end. Never state a price, a date or a fact that is not in the conversation; ask or say he will check instead. For an email or a voicemail leave it empty.
 - examples show how Josh changed earlier drafts. Follow his style, not their facts.
 - If you are not sure, set sure to false.`;
 

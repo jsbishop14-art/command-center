@@ -90,6 +90,15 @@ export function describeCheck(a: CheckAnswer, program: string): Permission[] {
           : "It could not be read just now. Try again in a minute.";
   if (a.messages) add("disk", "Full Disk Access (Messages)", a.messages === "ok", why(a.messages, "Messages"));
   if (a.calls) add("calls", "Full Disk Access (call history)", a.calls === "ok", why(a.calls, "FaceTime's call history"));
+  if (a.voicemail) add("voicemail", "Full Disk Access (voicemail)", a.voicemail === "ok", why(a.voicemail, "Voicemail in the Phone app"));
+  if (a.window) {
+    add(
+      "window",
+      "Pressing Report Spam on screen",
+      a.window === "ok",
+      `On the Mac mini open System Settings, Privacy & Security, Accessibility. Press +, then Cmd-Shift-G, enter ${program} and switch it on. If macOS asks whether node may control System Events, allow it. Then check again.`,
+    );
+  }
   if (a.automation) {
     const allowed = a.automation === "ok";
     add(

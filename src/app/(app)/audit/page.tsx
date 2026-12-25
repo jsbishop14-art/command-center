@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { featureOn } from "@/lib/assistant/features";
+import { go } from "@/lib/links";
 import { linkedTo, listMonths, MARKS, monthName, monthState, offers, savedSummary, type AccountState, type AuditRow, type MonthState, type Offer } from "@/lib/audit/store";
 import { money } from "@/lib/receipts/words";
 import { whenLabel } from "@/lib/when";
@@ -144,7 +145,7 @@ export default function AuditPage({ searchParams }: { searchParams: { m?: string
           {s.started ? (
             <div className="card" data-testid="audit-extras">
               <h2>Possible duplicate or unpaid</h2>
-              <p className="subtle">Expenses in EZ Binder with no charge on these statements, or entered twice. Fix a real mistake in EZ Binder, then press Compare again.</p>
+              <p className="subtle">Expenses in EZ Binder with no charge on these statements, or entered twice. Fix a real mistake in EZ Binder, then press Compare again. <a href={go({ to: "ezbinder" })} target="_blank" rel="noreferrer">Open EZ Binder</a></p>
               {s.extras.length === 0 ? <p className="subtle">None.</p> : null}
               {s.extras.map((e) => (
                 <div key={e.id} className="receipt">

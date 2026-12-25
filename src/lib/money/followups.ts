@@ -9,6 +9,7 @@ import { cents, day, field, records, text, type Loose } from "@/lib/ezconnector/
 import { SignInError } from "@/lib/ezconnector/oauth";
 import { GoogleError } from "@/lib/mail/api";
 import { draftNew } from "@/lib/mail/send";
+import { linkTo } from "@/lib/links";
 import { addNeedsYou, getNeedsItem, openFrom, settleNeedsYou, updateNeedsYou, type NeedsItem } from "@/lib/needs/store";
 import { maskNumbers } from "@/lib/receipts/mask";
 import { money } from "@/lib/receipts/words";
@@ -158,7 +159,7 @@ export async function draftReminder(needsId: number, by: string): Promise<string
     const actions = item.actions.filter((a) => !(a.kind === "run" && a.run === DRAFT_RUN));
     const to = dues.map((d) => d.email).find((e) => ADDRESS.test(e)) ?? (await emailFor(dues[0].client));
     if (!to) {
-      updateNeedsYou(needsId, { detail: `${item.detail}. ${DRAFTED}, but EZ Binder has no email address for this client, so copy it from here`, draft: body, actions });
+      updateNeedsYou(needsId, { detail: `${item.detail}. ${DRAFTED}, but EZ Binder has no email address for this client, so copy it from here`, draft: body, actions: [...actions, linkTo({ to: "drafts" }), linkTo({ to: "ezbinder" })] });
       return "Written, but there is no email address for this client. Copy it from the item.";
     }
     try {
@@ -167,7 +168,7 @@ export async function draftReminder(needsId: number, by: string): Promise<string
       if (!(e instanceof GoogleError)) throw e;
       throw new SettingError(e.message);
     }
-    updateNeedsYou(needsId, { detail: `${item.detail}. ${DRAFTED}: a draft is in Gmail, "${subject}". Read it and send it from there`, actions });
+    updateNeedsYou(needsId, { detail: `${item.detail}. ${DRAFTED}: a draft is in Gmail, "${subject}". Read it and send it from there`, actions: [...actions, linkTo({ to: "drafts" })] });
     return "The draft is in Gmail. Nothing was sent.";
   } finally {
     busy.delete(needsId);

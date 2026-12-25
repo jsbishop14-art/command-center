@@ -6,6 +6,7 @@ import { SettingError } from "@/lib/assistant/settings";
 import { ConnectorError, writeTool } from "@/lib/ezconnector/client";
 import { inWords, text } from "@/lib/ezconnector/answer";
 import { SignInError } from "@/lib/ezconnector/oauth";
+import { jobPlace, linkTo } from "@/lib/links";
 import { closeOwnItem, getNeedsItem, updateNeedsYou, type NeedsAction } from "@/lib/needs/store";
 import { maskNumbers } from "@/lib/receipts/mask";
 import { money, toCents } from "@/lib/receipts/words";
@@ -48,6 +49,8 @@ const label = (p: Payment) => `${p.cents === null ? "a payment" : money(p.cents)
 const PREPARE: NeedsAction = { kind: "run", label: "Prepare it", run: "payment-prepare", josh: true };
 const SKIP: NeedsAction = { kind: "run", label: "Skip it", run: "payment-skip", josh: true };
 const MONEY: NeedsAction = { kind: "link", label: "Open in Money", href: "/money#payments" };
+// He looks in EZ Binder, then says which.
+const whichOne = (p: Payment): NeedsAction[] => [linkTo(jobPlace(p.projectId)), { kind: "run", label: "It was recorded", run: "payment-was", josh: true }, { kind: "run", label: "It was not", run: "payment-not", josh: true }];
 export const paymentButtons = (): NeedsAction[] => [PREPARE, SKIP, MONEY];
 
 export function addPayment(i: SweepItem): Payment {
@@ -149,7 +152,7 @@ export async function recordPayment(id: number, words: string, by: string, saidA
     updateNeedsYou(needsId, {
       detail: `${why} It is not certain whether it was recorded. Look at the job's payments in EZ Binder, then say which`,
       draft: null,
-      actions: [{ kind: "run", label: "It was recorded", run: "payment-was", josh: true }, { kind: "run", label: "It was not", run: "payment-not", josh: true }],
+      actions: whichOne(p),
     });
     throw new SettingError(`Not certain. ${why} Look in EZ Binder.`);
   } finally {
@@ -213,7 +216,7 @@ export function settleStuck(): void {
     if (p.state === "preparing") getDb().prepare("UPDATE payments SET state = 'found', prepared_id = NULL, prepared_at = NULL WHERE id = ?").run(p.id);
     updateNeedsYou(item.needsId!, p.state === "preparing"
       ? { detail: "Command Center stopped while preparing it. Nothing was recorded", draft: null, actions: paymentButtons() }
-      : { detail: "Command Center stopped while recording it. Look at the job's payments in EZ Binder, then say which", draft: null, actions: [{ kind: "run", label: "It was recorded", run: "payment-was", josh: true }, { kind: "run", label: "It was not", run: "payment-not", josh: true }] });
+      : { detail: "Command Center stopped while recording it. Look at the job's payments in EZ Binder, then say which", draft: null, actions: whichOne(p) });
   }
 }
 

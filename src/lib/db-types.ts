@@ -480,6 +480,14 @@ export interface Sessions {
   expires_at: string;
 }
 
+export interface SpamReports {
+  kind: string;
+  ref: string;
+  state: string;
+  why: string;
+  at: string;
+}
+
 export interface SweepChanges {
   id: number;
   item_id: number;
@@ -616,6 +624,7 @@ export interface TextsJobs {
   number: string;
   address: string;
   lines: string;
+  link: string;
 }
 
 export interface TextsMarks {
@@ -689,6 +698,15 @@ export interface Users {
   password_salt: string;
   created_at: string;
   deleted_at?: string | null;
+}
+
+export interface Voicemails {
+  row_id: number;
+  key: string;
+  at: string;
+  seconds: number;
+  words: number;
+  done_at?: string | null;
 }
 
 export interface WeatherReadings {

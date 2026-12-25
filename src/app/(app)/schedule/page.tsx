@@ -70,6 +70,7 @@ export default function SchedulePage() {
                 <div className="proposal-main">
                   <div className="proposal-text">{p.text}</div>
                   <div className="subtle">{p.note}</div>
+                  <a href={p.href} target="_blank" rel="noreferrer">Open in EZ Binder</a>
                 </div>
                 <form action={rejectProposalAction}>
                   <input type="hidden" name="id" value={p.id} />

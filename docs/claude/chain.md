@@ -20,6 +20,7 @@
 | 14 | CC14 | cc14-texts | docs/specs/CC14-BUILD-SPEC.md | Assistant 2, 3, 5 | Landed |
 | 15 | CC15 | cc15-sweep | docs/specs/CC15-BUILD-SPEC.md | Assistant 2-5 | Landed |
 | 16 | CC16 | cc16-receipts-audit | docs/specs/CC16-BUILD-SPEC.md | Assistant 6 | Landed |
+| 19 | CC19, built between CC16 and CC17 | cc19-spam-voicemail-links | docs/specs/CC19-BUILD-SPEC.md | Assistant 2, 3, 5 | Landed |
 | 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Queued |
 | 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Queued |
 
@@ -139,6 +140,14 @@ Assistant plan, CC13 to CC18 (verbatim, Eastern time; what each one means is in 
 - 2026-12-24 08:13: "also need to plan how the mac can run the command center without conflicting with ez draft build.
   i briefly ran both in the current state and there was an issue. it was awhile ago so i dont remember what the issue
   was". Meaning: CC13 spec section 3a (port 3100, shared lock, low priority, never stop another program).
+- 2026-12-24 about 20:57, after reading CC15's report: "spam. this needs a test. then if possible, it is to be added. same
+  with voicemail. assistant should give me link. both older problems need to be resolved". The two older problems were
+  F-1 and F-2 in CC15's status file: Awaiting reply, note intake and Home's calendars did not read Google for real.
+- 2026-12-24 about 21:05, answers to the numbered questions: "1. A. i will tell claude what message to test with 2. b 3. a
+  4. link is ok for now. can items be edited via connector? delivery dates change all the time. claude should be able to
+  change that 5. a". Meaning: report spam behind a switch that needs a passing self-test; voicemail beside its missed call and
+  in the sweep, its spam reported the same way; every hand step carries a link; a link is enough for a changed delivery
+  until EZ Binder can edit an appointment; built right after CC16. Built in CC19 (its spec section 0 has the questions).
 
 Older rules replaced by the Assistant handoff section 2: builds in Codespaces, landing on a GitHub Actions run, "nothing
 calls Claude except Sync", "the app never sends email", EZ Binder only through the S156 key, Duet writing to the kanban.
@@ -151,6 +160,12 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 - After CC13 lands: run the installer once on the Mac mini. It moves the app from port 3000 to 3100 and turns on the
   parts that work only in the installed copy (docs/guides/beside_another_build.md). Turn on no Assistant switch until the
   go-live guide (CC18).
+- EZ Binder needs a tool to edit an appointment before Command Center can change a delivery's date there (Josh, 2026-12-24:
+  "delivery dates change all the time. claude should be able to change that"). That is a change in EZ Binder. When it exists,
+  only src/lib/ezconnector/appointments.ts has to use it. Until then the item has a link and he changes it himself.
+- Spam and voicemail (CC19): docs/guides/texts_setup.md steps 6 and 7, at go-live. Josh gives the Accessibility permission,
+  looks at his voicemails once, and runs the two self-tests on a text and a voicemail he names. Nothing real was read or
+  reported while building. What only his accounts can show is listed in docs/sessions/CC19-status.md.
 - Receipts, the statement audit and money follow-up (CC16): docs/guides/receipts_and_audit_setup.md, at go-live. Josh
   enters the business card endings, the accounting address and the audit's accounts, and turns the switches on. EZ Binder's
   own small change, a line item field on create_expense, is separate; until it is there the line goes in the description.
@@ -204,6 +219,14 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## Landings
 
+- CC19, 2026-12-24. Merge "[Merge] CC19 (spam and voicemail reporting, links, real Gmail and calendars)" into main. Landed on
+  the local checks, no Actions run: `sh scripts/check-all.sh` on 5faafa2, exit 0: lint, types, generated types, build, unit
+  896/896 at each of three clocks (today, 2027-01-01, 2027-03-15), browser 125/125. The branch was 0 behind main (ebdd97d).
+  Only docs/ changed after the tested commit. Spec checks 1 to 10 passed; evidence in docs/sessions/CC19-status.md. Migration
+  0015_voicemail_links lands with the code: voicemails, spam_reports, and one column on texts_jobs (link). The three new
+  switches are off, and two of them cannot be turned on before their self-test passes on this Mac. Nothing real was reported
+  or sent. One test run tried to open the real voicemail list, read only, before that was fixed; the status file says what
+  it could and could not see. Waits on Josh are listed above.
 - CC16, 2026-12-24. Merge "[Merge] CC16 (receipts, statement audit and money follow-up)" into main. Landed on the local
   checks, no Actions run: `sh scripts/check-all.sh` on f89b90b, exit 0: lint, types, generated types, build, unit 764/764 at
   each of three clocks (today, 2027-01-01, 2027-03-15), browser 118/118. The branch was 0 behind main (7dbb58f). Only docs/

@@ -42,7 +42,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // Josh's texts and calls are his: Christine's menu has no such entries (CC14 spec section 1).
   const mine = mayUseTexts(user.role);
   const texts = mine && featureOn("texts") ? waitingCount() : null;
-  const calls = mine && featureOn("missed_calls") ? missedCallsCount() : null;
+  const calls = mine && (featureOn("missed_calls") || featureOn("voicemail")) ? missedCallsCount() : null;
 
   const summary = mine && featureOn("text_email_sweep") ? reviewList().length : null;
 

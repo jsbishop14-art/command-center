@@ -269,6 +269,7 @@ describe("EZ Binder matching", () => {
     await textsTick(NOW);
     const items = listNeedsYou("josh", NOW, "josh");
     expect(items.map((i) => i.title)).toEqual(["(561) 555-0190 is work but not in EZ Binder"]);
+    expect(items[0].actions.flatMap((a) => (a.kind === "link" ? [a.href] : []))).toContain("/go/ezbinder/open"); // CC19: a sub or vendor is added there by hand
     expect(stub().calls.filter((c) => c.name === "add_contact")).toEqual([]);
     const person = { key: K(UNKNOWN), type: "lead", firstName: "New", lastName: "Person", company: "" };
     await expect(addToEzBinder({ ...person, by: "christine" })).rejects.toThrow("Only Josh");

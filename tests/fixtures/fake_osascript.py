@@ -14,6 +14,13 @@ mode_file = os.path.join(folder, "mode")
 mode = open(mode_file).read().strip() if os.path.exists(mode_file) else "sent"
 with open(os.path.join(folder, "calls.jsonl"), "a") as f:
     f.write(json.dumps({"script": script, "args": args}) + "\n")
+if script == "window.applescript":
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import stub_window
+
+    stub_window.run(folder, args)
+    sys.exit(0)
 if mode == "notallowed":
     sys.exit("execution error: Not authorized to send Apple events to Messages. (-1743)")
 if script == "check.applescript":

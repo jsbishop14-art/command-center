@@ -194,7 +194,7 @@ describe("switches and settings", () => {
   it("every feature is off at first, and a later build's cannot be turned on yet", () => {
     expect(listFeatures().filter((f) => f.on)).toEqual([]);
     for (const f of FEATURES.filter((x) => !x.built)) expect(() => setSwitch(f.key, true)).toThrow("cannot be turned on yet");
-    expect(FEATURES.filter((x) => x.built).map((f) => f.key)).toEqual(["needs_you", "token_meters", "outage_alert", "ez_connector", "sweep_schedule", "texts", "urgent_texts", "missed_calls", "send_replies", "text_email_sweep", "promises", "leads", "appointments", "text_approvals", "reply_learning", "spam", "prepare_it", "receipts", "statement_audit", "payments", "overdue_invoices", "estimate_followups"]);
+    expect(FEATURES.filter((x) => x.built).map((f) => f.key)).toEqual(["needs_you", "token_meters", "outage_alert", "ez_connector", "sweep_schedule", "texts", "urgent_texts", "missed_calls", "send_replies", "text_email_sweep", "promises", "leads", "appointments", "text_approvals", "reply_learning", "spam", "prepare_it", "receipts", "statement_audit", "payments", "overdue_invoices", "estimate_followups", "voicemail", "report_junk", "report_voicemail"]);
   });
 
   it("each feature says what it still needs", () => {

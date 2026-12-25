@@ -39,7 +39,7 @@ Reply in your own text conversation with yourself:
 | `1 2 4` | Sends those drafts |
 | `3 edit: new text` | Sends your words instead |
 | `5 skip` | Drops it |
-| `J6` | Confirms spam |
+| `J6` | Confirms spam, and reports it to Apple when that switch is on |
 
 You get one text back saying what was done. If the person wrote again since the draft was made, it is held and you are
 told. Text the number again to send it anyway. Put each kind on its own line: `1 2 5 skip` could mean two things, so it
@@ -48,7 +48,13 @@ does nothing. The same buttons are on **Needs you**.
 ## Good to know
 
 - Emails are never answered from the summary. **Draft reply** on Needs you puts one draft in Gmail.
-- Hidden spam is only hidden in Command Center. To report it to Apple, use your iPhone.
+- Hidden spam is hidden in Command Center. To have it reported to Apple too, do step 7 of docs/guides/texts_setup.md.
+  Until then each spam item has a link so you can report it on your iPhone.
+- Anything left for you to do by hand has a link to the exact place: the text thread, the voicemail, the appointment or job
+  in EZ Binder, the day in your calendar, or the email. The links in a text or email to a thread or a voicemail open
+  through Command Center, so sign in there once on your phone.
+- When a delivery's date changes, you get one item with the old and new time and a link to the appointment. EZ Binder cannot
+  yet change an appointment from here, so you change it there. No second one is made.
 - **Revert** on the Summary screen takes back a calendar, card or reminder change. A delivery already added to EZ Binder
   has to be deleted there. The change says where.
 - Nothing is ever sent without you, unless you turn that kind of reply on after 10 in a row went out unchanged.

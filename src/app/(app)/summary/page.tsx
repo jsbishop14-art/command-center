@@ -78,14 +78,14 @@ export default function SummaryPage() {
       {v.spam.length ? (
         <div className="card" data-testid="spam-list">
           <h2>Hidden as spam</h2>
-          <p className="subtle">These numbers are off Texts and Missed calls. Nothing was deleted. To tell Apple too, report them on your iPhone.</p>
+          <p className="subtle">These numbers are off Texts and Missed calls. Command Center deletes nothing itself. Where it could not report one to Apple, the link opens it so you can.</p>
           {v.spam.map((s) => (
             <div key={s.key} className="needs-row" data-testid={`spam-${s.key}`}>
               <div className="needs-main">
                 <div className="title">{s.number}</div>
-                <div className="subtle">{s.state === "likely" ? "Likely spam, waiting for you" : `Confirmed${s.decidedBy === "app" ? " by itself" : ""}`} · {whenLabel(s.foundAt)}</div>
+                <div className="subtle">{s.state === "likely" ? "Likely spam, waiting for you" : `Confirmed${s.decidedBy === "app" ? " by itself" : ""}`} · {whenLabel(s.foundAt)}{s.reported ? ` · ${s.reported}` : ""}</div>
               </div>
-              <div className="needs-actions"><SummaryButton what="not-spam" k={s.key}>Not spam</SummaryButton></div>
+              <div className="needs-actions">{s.href ? <a className="btn ghost" href={s.href} target="_blank" rel="noreferrer">Report it on your iPhone</a> : null}<SummaryButton what="not-spam" k={s.key}>Not spam</SummaryButton></div>
             </div>
           ))}
         </div>

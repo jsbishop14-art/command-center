@@ -5,6 +5,7 @@ import { getBoard, getHomeLayout, type Board } from "@/lib/prefs";
 import { todayEastern, nowEastern } from "@/lib/kanban/time";
 import { eventsOnDate, connectedFeeds, type DayEvent } from "@/lib/feeds/store";
 import { gmailConnected } from "@/lib/feeds/gmail";
+import { go } from "@/lib/links";
 import { inboxNotes, awaitingItems } from "@/lib/feeds/inbox-view";
 import { inProgressCards, cardsDueOn } from "@/lib/kanban/view";
 import type { Card } from "@/lib/kanban/types";
@@ -156,7 +157,7 @@ export default function HomePage() {
       key: "awaiting",
       title: "Awaiting reply",
       count: gmailOn ? awaiting.length : null,
-      body: <AwaitingReply items={awaiting} gmailConnected={gmailOn} />,
+      body: <AwaitingReply items={awaiting} gmailConnected={gmailOn} draftsHref={user.role === "josh" ? go({ to: "drafts" }) : null} />,
     },
     {
       key: "kanban",

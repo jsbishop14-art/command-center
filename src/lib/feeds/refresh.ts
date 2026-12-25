@@ -1,8 +1,8 @@
 import { nowEastern, todayEastern } from "../kanban/time";
 import { fetchWeather } from "./weather";
 import { fetchCalendarEvents } from "./calendars";
-import { gmailConnected } from "./gmail";
-import { prefetchGmailLive } from "./google";
+import { gmailConnected, intakeConnected } from "./gmail";
+import { prefetchGmailLive } from "./google-read";
 import { pollIntake } from "./intake";
 import { awaitingReply } from "./awaiting";
 import { ezbSync } from "../ezbinder/sync";
@@ -72,7 +72,8 @@ export async function runRefresh(): Promise<RefreshResult> {
   // code, no AI. Nothing happens until Josh connects Gmail (handoff §7.3; done on the Mac mini).
   let gmail: RefreshResult["gmail"];
   try {
-    if (!gmailConnected()) {
+    const work = gmailConnected();
+    if (!work && !intakeConnected()) {
       setFeedState("gmail", "ok", "not connected", at);
       gmail = { ok: true, detail: "not connected", notes: 0, awaiting: 0 };
     } else {
@@ -80,8 +81,8 @@ export async function runRefresh(): Promise<RefreshResult> {
       // a no-op in CI / build sessions where the Google transport is the stub.
       await prefetchGmailLive(new Date(at));
       const intake = pollIntake(at);
-      const awaiting = awaitingReply(new Date(at)).length;
-      const detail = `${awaiting} awaiting`;
+      const awaiting = work ? awaitingReply(new Date(at)).length : 0;
+      const detail = work ? `${awaiting} awaiting` : "intake only";
       setFeedState("gmail", "ok", detail, at);
       gmail = { ok: true, detail, notes: intake.created.length, awaiting };
     }

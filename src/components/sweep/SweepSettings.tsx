@@ -1,5 +1,6 @@
 "use client";
 
+import { whenLabel } from "@/lib/when";
 import { googleConnectHref } from "@/lib/feeds/connect-url";
 import type { SweepSettingsView } from "@/lib/sweep/view";
 
@@ -72,6 +73,20 @@ export default function SweepSettings({ view, Act, Submit }: { view: SweepSettin
         <strong data-testid="auto-spam-state">{view.autoSpam.on ? "On" : "Off"}</strong>
         {view.autoSpam.on || view.autoSpam.ready ? <Submit testid="auto-spam-switch">{view.autoSpam.on ? "Turn off" : "Turn on"}</Submit> : null}
       </Act>
+
+      <h3>Self-tests for reporting spam</h3>
+      <p className="subtle">Each switch above can be turned on only after its test passed. Run it in Terminal on the Mac mini, with the number of a message or voicemail you want gone. It shows you what it found and waits for your yes.</p>
+      {view.selfTests.map((t) => (
+        <div key={t.kind} className="secret-row" data-testid={`self-test-${t.kind}`}>
+          <span className="label">
+            {t.label}
+            <code className="mono subtle" style={{ display: "block", fontWeight: 400 }}>{t.command} [its phone number]</code>
+          </span>
+          <span className={t.last?.ok ? "badge-set" : t.last ? "error" : "status"} style={{ flex: "1 1 260px" }}>
+            {t.last ? `${t.last.ok ? "Passed" : "Not passed"} ${whenLabel(t.last.at)}${t.last.macos ? `, macOS ${t.last.macos}` : ""}${t.last.why ? `. ${t.last.why}` : ""}` : "Not run yet"}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

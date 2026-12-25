@@ -1,7 +1,8 @@
 import { getSetting, setSetting } from "../kanban/state";
 import { liveFeeds } from "./mode";
 import { SAMPLE_SENT, SAMPLE_INTAKE } from "./samples";
-import { listSentThreads, listIntakeMessages, createGmailDraft } from "./google";
+import { createGmailDraft } from "./google";
+import { listSentThreads, listIntakeMessages } from "./google-read";
 
 // Gmail, for Awaiting reply, nudge drafts and note intake (handoff §2, §2.1, §4.4, §7.3). Ordinary
 // code, NO AI. This module creates drafts only (the one sender is lib/mail/send.ts); there is no send

@@ -58,7 +58,7 @@ export function saveItem(c: Conversation, p: Plan, index: number, now: Date): Sw
     .run({
       ref: `${c.channel}:${c.thread}#${c.upto}:${p.kind}:${index}`,
       kind: p.kind,
-      channel: c.channel,
+      channel: c.channel === "email" ? "email" : "text", // a voicemail is told apart by data.voicemail
       thread: c.thread,
       upto: c.upto,
       title: p.title,

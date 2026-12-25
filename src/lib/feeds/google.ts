@@ -2,8 +2,6 @@ import { getDb } from "../db";
 import { getSecret, setSecret, deleteSecret } from "../secrets";
 import { getSetting } from "../kanban/state";
 import { liveFeeds } from "./mode";
-import { sampleEvents, type FeedEvent } from "./calendars";
-import { sampleSentThreads, sampleIntakeMessages, type SentThread, type IntakeMessage } from "./gmail";
 
 // The Google client: OAuth sign-in, token refresh and the Calendar/Gmail API calls (CC11 spec §1,
 // §3; handoff §7.3). Ordinary code, NO AI.
@@ -134,6 +132,12 @@ function publicBaseUrl(): string {
     process.env.CC_PUBLIC_URL ||
     `http://localhost:${process.env.PORT || "3100"}`
   );
+}
+
+// The app's own address when Josh's phone can open it, or null when only this Mac can.
+export function publicAddress(): string | null {
+  const base = publicBaseUrl().replace(/\/$/, "");
+  return /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?$/i.test(base) ? base : null;
 }
 
 // The redirect URI Josh registers in Google. Shown in Settings; works at localhost on the Mac mini
@@ -315,102 +319,7 @@ export async function accessTokenFor(t: Target, by: string): Promise<string> {
   return refreshed.accessToken;
 }
 
-// ---- Calendar (async; called from the async Refresh path) --------------------------------------
-
-async function realListEvents(accessToken: string, calendarId: string, dateYmd: string): Promise<FeedEvent[]> {
-  const timeMin = `${dateYmd}T00:00:00-05:00`;
-  const timeMax = `${dateYmd}T23:59:59-05:00`;
-  const params = new URLSearchParams({ timeMin, timeMax, singleEvents: "true", orderBy: "startTime" });
-  const res = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${params}`,
-    { headers: { Authorization: `Bearer ${accessToken}` } },
-  );
-  if (res.status === 401) throw new RevokedError("calendar access was revoked");
-  if (!res.ok) throw new Error(`Google Calendar returned ${res.status}`);
-  const json = (await res.json()) as { items?: { id: string; summary?: string; location?: string; start?: { dateTime?: string; date?: string }; end?: { dateTime?: string; date?: string } }[] };
-  return (json.items || []).map((e) => ({
-    id: e.id,
-    title: e.summary || "(no title)",
-    startsAt: e.start?.dateTime || `${e.start?.date}T00:00:00-05:00`,
-    endsAt: e.end?.dateTime || null,
-    allDay: !e.start?.dateTime,
-    location: e.location || null,
-  }));
-}
-
-// Events for one connected calendar on an Eastern date. The feed slug IS the Google calendar id on
-// the real path; on the stub path it keys the samples. A revoked token raises a Problem and returns
-// no events (the feed stays listed with a Reconnect button) rather than throwing up the stack.
-export async function listCalendarEvents(feed: string, dateYmd: string): Promise<FeedEvent[]> {
-  const t: Target = { kind: "calendar", slug: feed };
-  if (!hasConnection(t)) return [];
-  try {
-    if (!liveGoogle()) {
-      await accessTokenFor(t, "google"); // exercises refresh/revoke on the stub too
-      return sampleEvents(feed, dateYmd);
-    }
-    const token = await accessTokenFor(t, "google");
-    return await realListEvents(token, feed, dateYmd);
-  } catch (e) {
-    if (e instanceof RevokedError) {
-      recordFeedProblem(targetKey(t), feedLabel(t), "sign-in expired or was revoked", new Date().toISOString());
-      return [];
-    }
-    throw e;
-  }
-}
-
-// ---- Gmail (sync reads; real-live serves a Refresh-populated cache) ----------------------------
-
-// On the Mac mini (real-live) the async Gmail pull happens during Refresh (prefetchGmailLive) and
-// fills these in-process caches; the synchronous reads below serve them. In the stub transport the
-// caches are never used — the samples are returned directly.
-let sentCache: SentThread[] | null = null;
-let intakeCache: IntakeMessage[] | null = null;
-
-export function listSentThreads(now: Date): SentThread[] {
-  if (!liveGoogle()) return sampleSentThreads(now);
-  return sentCache ?? [];
-}
-
-export function listIntakeMessages(): IntakeMessage[] {
-  if (!liveGoogle()) return sampleIntakeMessages();
-  return intakeCache ?? [];
-}
-
-async function realListSentThreads(_accessToken: string): Promise<SentThread[]> {
-  // Mac-mini only; shape per the Gmail API (users.threads.list "in:sent"). Never run in tests.
-  return [];
-}
-async function realListIntakeMessages(_accessToken: string): Promise<IntakeMessage[]> {
-  return [];
-}
-
-// Pull Gmail into the caches on the live path. On the Mac mini this calls Gmail; in CI / build
-// sessions liveGoogle() is false so it returns at once without a call (Refresh needs no cache then).
-export async function prefetchGmailLive(now: Date): Promise<void> {
-  if (!liveGoogle()) return;
-  try {
-    const t: Target = { kind: "gmail" };
-    if (hasConnection(t)) {
-      const token = await accessTokenFor(t, "google");
-      sentCache = await realListSentThreads(token);
-    }
-  } catch (e) {
-    if (e instanceof RevokedError) recordFeedProblem("gmail", "Gmail", "sign-in expired or was revoked", now.toISOString());
-    else throw e;
-  }
-  try {
-    const t: Target = { kind: "intake" };
-    if (hasConnection(t)) {
-      const token = await accessTokenFor(t, "google");
-      intakeCache = await realListIntakeMessages(token);
-    }
-  } catch (e) {
-    if (e instanceof RevokedError) recordFeedProblem("intake", "Intake mailbox", "sign-in expired or was revoked", now.toISOString());
-    else throw e;
-  }
-}
+// ---- Drafts ------------------------------------------------------------------------------------
 
 async function realCreateDraft(accessToken: string, input: { threadId: string; to: string; body: string }): Promise<void> {
   const raw = Buffer.from(`To: ${input.to}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${input.body}`).toString("base64url");

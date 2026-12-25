@@ -2,14 +2,14 @@ import { getDb } from "@/lib/db";
 import { nowEastern } from "@/lib/kanban/time";
 import { featureOn } from "@/lib/assistant/features";
 import { SettingError } from "@/lib/assistant/settings";
+import { outside } from "@/lib/links";
 import { paymentOf, recordPayment, skipPayment } from "@/lib/money/payments";
-import { finishNeedsYou } from "@/lib/needs/store";
 import { selfChat } from "@/lib/texts/follow";
 import { readMessages, ScriptError } from "@/lib/texts/script";
 import { isOwnText, sendToSelf } from "@/lib/texts/send";
-import { isOpen, itemByNumber, skipItem, type SweepItem } from "./items";
+import { isOpen, itemByNumber, skipItem } from "./items";
 import { sendDraft } from "./replies";
-import { confirmSpam, ON_IPHONE } from "./spam";
+import { reportSpam } from "./land";
 import { firstTexted, label } from "./summary";
 
 // Answering the summary by text (CC15 spec section 2). A command counts only when all of this holds: it is
@@ -57,7 +57,7 @@ export async function runCommands(text: string, at: Date, now: Date): Promise<st
   if (commands.length === 0 && !LOOKS_LIKE_ONE.test(text.trim())) return null;
   const sent: string[] = [];
   const skipped: string[] = [];
-  const spam: string[] = [];
+  const spam: string[] = []; // each with its link on its own line
   const said: string[] = [];
   for (const c of commands) {
     const item = itemByNumber(c.n, at);
@@ -73,8 +73,8 @@ export async function runCommands(text: string, at: Date, now: Date): Promise<st
         else said.push(`${name}: ${p.said}`);
       } else if (skipItem(item, "josh", now)) skipped.push(name);
     } else if (c.do === "spam") {
-      reportSpam(item, "josh", now);
-      spam.push(name);
+      const r = await reportSpam(item, "josh", now);
+      spam.push([`Marked spam ${name}. ${r.said}`, r.link ? outside(r.link) : ""].filter(Boolean).join("\n"));
     } else if (item.kind === "payment") {
       // Its number is his yes, quoted as he wrote it, and only counts after it was prepared.
       const p = c.do === "edit" ? { ok: false, said: "a payment is changed in Command Center" } : await payment(() => recordPayment(paymentOf(item.id)!.id, text, "josh", at, now));
@@ -89,7 +89,7 @@ export async function runCommands(text: string, at: Date, now: Date): Promise<st
   return [
     sent.length ? `Sent ${sent.join(", ")}.` : "",
     skipped.length ? `Skipped ${skipped.join(", ")}.` : "",
-    spam.length ? `Marked spam ${spam.join(", ")}. ${ON_IPHONE}` : "",
+    ...spam,
     ...said.map((s) => `${s}.`),
     unread.length ? `Not understood, so nothing was done: ${unread.map((u) => `"${u.slice(0, 60)}"`).join(", ")}.` : "",
   ]
@@ -104,11 +104,6 @@ async function payment(go: () => Promise<string>): Promise<{ ok: boolean; said: 
     if (!(e instanceof SettingError)) throw e;
     return { ok: false, said: e.message.replace(/\.$/, "") };
   }
-}
-
-export function reportSpam(item: SweepItem, by: string, now: Date): void {
-  confirmSpam(item.data.key, by, now);
-  finishNeedsYou(item.needsId!, by, nowEastern(now));
 }
 
 // ---- Reading them ----------------------------------------------------------------------------------------------

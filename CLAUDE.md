@@ -101,7 +101,7 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
 | Role or token | Can | Cannot |
 | --- | --- | --- |
 | Josh (login) | Everything | Nothing withheld |
-| Christine (login) | Sees everything except Josh's texts, calls and what the sweep finds in his messages; uses the app, including Needs you and the Assistant settings | Edit kanban files directly; open Texts, Missed calls or Summary, or see Needs you items made from them; file a receipt, decide or reconcile the audit, prepare or record a payment, draft a reminder, or change the audit's accounts; change his number, the two email addresses, or what sends or confirms by itself |
+| Christine (login) | Sees everything except Josh's texts, calls, voicemails and what the sweep finds in his messages (the touch screen shows a voicemail count); uses the app, including Needs you and the Assistant settings | Edit kanban files directly; open Texts, Missed calls, Summary, a voicemail or a link to his messages, or see Needs you items made from them; file a receipt, decide or reconcile the audit, prepare or record a payment, draft a reminder, or change the audit's accounts; change his number, the two email addresses, or what sends or confirms by itself |
 | Claude token (action layer, Sync, chat) | Cards, notes, deals, schedule proposals within handoff 4.7 rule 8 | Move cards to done or discarded, change boards, rewrite card bodies, unless Josh asks in a chat for that change |
 | Duet token (action layer) | Same as Claude | Same as Claude; refused entirely when the Duet switch is off. Duet is being retired: keep the switch, off |
 | Shortcut token | POST /api/phone/lookup, PUT and DELETE /api/phone/mark, POST /api/notes | Every other route |
@@ -119,8 +119,14 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
   only when he presses Draft reply. The function is sendMail in src/lib/mail/send.ts, and no other file may ask Gmail to send.
 - Texts go out only through src/lib/texts/send.ts: a reply Josh approved (in the app, by number in his own thread, or by a
   kind he switched on), or an alert, summary or answer to his own number in Settings.
-  Only scripts/messages/ opens the Mac's Messages and call history, read only. Message text is never logged, and is stored
+  Only scripts/messages/ opens the Mac's Messages, call history and voicemail, read only. Message text and transcripts are never logged, and is stored
   only on a Needs you item, the sweep's record of it and its reply examples, deleted 30 days after it closes.
+- Spam is reported only with Apple's own button on screen (scripts/messages, src/lib/sweep/report.ts): strangers Josh confirmed,
+  behind a switch that needs a passing self-test, and called reported only when proved. Nothing else ever deletes a thread or
+  a voicemail. `scripts/messages/selftest` reports real things: a build runs it only on invented files.
+- Every step left to Josh carries a link from src/lib/links.ts, made only from the app's own ids, never from message text.
+- EZ Binder appointments are added only by src/lib/ezconnector/appointments.ts. A moved delivery is one item with a link,
+  never a second appointment.
 - The sweep adds to Josh's work calendar only, with no guests and no invites. It never changes an event with other guests.
 - A receipt goes one way only: a job receipt to EZ Binder, overhead to the accounting address, never both, and only on
   Josh's confirm. A payment is prepared and recorded in two separate steps; only src/lib/money/payments.ts does either.

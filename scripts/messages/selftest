@@ -5,9 +5,17 @@
     scripts/messages/selftest --send-to-me    also sends one text to your own number in Settings
 
 It prints no names, numbers or messages. Without --send-to-me it sends nothing.
+
+Two more, for reporting spam (CC19). Each acts only on the number you type, shows you what it found, and
+does nothing until you type yes. The conversation or voicemail is then deleted and reported to Apple:
+
+    scripts/messages/selftest --report-junk 5615550123        the text conversation with that number
+    scripts/messages/selftest --report-voicemail 5615550123   the voicemail from that number
 """
 import importlib.util
+import json
 import os
+import platform
 import sqlite3
 import sys
 import time
@@ -20,16 +28,27 @@ messages = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(messages)
 
 LIBRARY = os.path.expanduser("~/Library")
-DB = os.environ.get("CC_MESSAGES_DB") or os.path.join(LIBRARY, "Messages/chat.db")
-CALLS = os.environ.get("CC_CALLS_DB") or os.path.join(LIBRARY, "Application Support/CallHistoryDB/CallHistory.storedata")
-OSASCRIPT = os.environ.get("CC_OSASCRIPT") or "/usr/bin/osascript"
-APP_DB = os.environ.get("CC_DB_PATH") or os.path.join(LIBRARY, "Application Support/CommandCenter/cc.db")
+OWN = ("CC_MESSAGES_DB", "CC_CALLS_DB", "CC_VOICEMAIL_DB", "CC_OSASCRIPT", "CC_DB_PATH")
+TESTING = any(os.environ.get(k) for k in OWN)
+
+
+def place(name, real):
+    """The Mac's own place, or the one a test gives. A test that names one gets none of the real ones."""
+    return os.environ.get(name) or ("/nonexistent/" + name if TESTING else real)
+
+
+DB = place("CC_MESSAGES_DB", os.path.join(LIBRARY, "Messages/chat.db"))
+VOICEMAIL = place("CC_VOICEMAIL_DB", os.path.join(LIBRARY, "Group Containers/group.com.apple.FaceTime/com.apple.facetimemessagestored/Data Store/FaceTimeMessageStore-local.sqlitedb"))
+CALLS = place("CC_CALLS_DB", os.path.join(LIBRARY, "Application Support/CallHistoryDB/CallHistory.storedata"))
+OSASCRIPT = place("CC_OSASCRIPT", "/usr/bin/osascript")
+APP_DB = place("CC_DB_PATH", os.path.join(LIBRARY, "Application Support/CommandCenter/cc.db"))
 WAIT_MS = int(os.environ.get("CC_TEXT_WAIT_MS") or 60000)
+REPORT_WAIT_MS = int(os.environ.get("CC_REPORT_WAIT_MS") or 15000)
 
 SAY = {
     "ok": "Ready",
     "no_access": "Not allowed. System Settings, Privacy & Security, Full Disk Access: switch on Terminal, then open a new Terminal window.",
-    "missing": "Not found on this Mac. Sign in to Messages and FaceTime once.",
+    "missing": "Not found on this Mac. Sign in to Messages and FaceTime once. For voicemail, open the Phone app once.",
     "changed": "macOS changed how this is stored. Command Center needs an update.",
     "not_allowed": "Not allowed. System Settings, Privacy & Security, Automation: switch on Messages under Terminal.",
 }
@@ -45,22 +64,113 @@ def my_number():
         return None
 
 
+REPORTS = {
+    "--report-junk": ("text", "selftest_report_junk", "Report spam in Messages"),
+    "--report-voicemail": ("voicemail", "selftest_report_voicemail", "Report spam voicemail"),
+}
+WHY = {
+    "known": "Apple knows this sender, or you have written to them, so it offers no report. Pick a message from a stranger.",
+    "gone": "It is not there any more.",
+    "not_this_one": "The window did not show that very sender, so nothing was pressed.",
+    "changed": "The window did not look the way this expects, so nothing was reported.",
+    "not_allowed": "Not allowed. System Settings, Privacy & Security, Accessibility: switch on Terminal. Automation: switch on System Events under Terminal.",
+    "unproved": "It was pressed, but it could not be shown that it worked. Look on your iPhone.",
+}
+
+
+def remember(key, ok, why):
+    """Settings shows this, and the switch can be turned on only after a pass."""
+    said = json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%S%z")[:-2] + ":" + time.strftime("%z")[-2:], "ok": ok, "why": why, "macos": platform.mac_ver()[0]})
+    try:
+        db = sqlite3.connect("file:" + quote(APP_DB) + "?mode=rw", uri=True, timeout=10)
+        with db:
+            db.execute("INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, said))
+        db.close()
+        return True
+    except sqlite3.Error:
+        print("The result could not be saved for Settings. Is Command Center installed on this Mac?")
+        return False
+
+
+def last_text(db, ids):
+    r = db.execute(
+        "SELECT m.text, m.attributedBody, m.date FROM chat_message_join j JOIN message m ON m.ROWID = j.message_id "
+        "WHERE j.chat_id IN (%s) AND m.item_type = 0 ORDER BY j.message_date DESC LIMIT 1" % messages.marks(len(ids)), ids
+    ).fetchone()
+    return (messages.words(r[0], r[1]) or "a photo or file", messages.unix_ms(r[2])) if r else ("", None)
+
+
+def report_test(flag, number):
+    """Finds what is there from that number, shows it, and reports it only after a typed yes."""
+    kind, key, switch = REPORTS[flag]
+    want = messages.norm(number)
+    if not want:
+        print("That is not a full phone number or email address. Nothing was done.")
+        return 2
+    req = {"kind": kind, "osascript": OSASCRIPT, "wait_ms": REPORT_WAIT_MS, "handle": number, "db": DB if kind == "text" else VOICEMAIL}
+    if kind == "text":
+        db = messages.open_read_only(DB, messages.MESSAGES_NEEDS)
+        try:
+            said, at = last_text(db, messages.text_thread(db, req))
+        except messages.Result as r:
+            print(WHY[r.state] + " Nothing was done.")
+            return 1
+        what = "conversation"
+    else:
+        db = messages.open_read_only(VOICEMAIL, messages.VOICEMAIL_NEEDS)
+        rows = [r for r in db.execute("SELECT Z_PK, ZFROM, ZDATECREATED, ZTRANSCRIPT FROM ZSTOREDMESSAGE WHERE ZDATEDELETED IS NULL") if messages.norm(r[1]) == want]
+        if len(rows) != 1:
+            print("There is no voicemail from that number. Nothing was done." if not rows else "There are several voicemails from that number, and they cannot be told apart. Nothing was done.")
+            return 1
+        req["id"] = rows[0][0]
+        said, at = (messages.transcript_text(rows[0][3]) if rows[0][3] else "") or "no transcript", messages.unix_ms(rows[0][2])
+        what = "voicemail"
+    db.close()
+    print("From:      %s" % (want[2:] if want.startswith("e:") else number))
+    print("Last line: %s" % " ".join(said.split())[:200])
+    print("When:      %s" % (time.strftime("%a %b %d, %I:%M %p", time.localtime(at / 1000)) if at else "not known"))
+    print("\nThis %s will be deleted on all your devices and reported to Apple as spam." % what)
+    try:
+        answer = input("Type yes to report it, or press Return to stop: ")
+    except EOFError:
+        answer = ""
+    if answer.strip().lower() != "yes":
+        print("Stopped. Nothing was done.")
+        return 1
+    print("Working. Please leave the mouse and keyboard alone for a moment ...")
+    state = messages.report(req)["state"]
+    ok = state == "reported"
+    saved = remember(key, ok, "" if ok else WHY[state])
+    if not ok:
+        print("Not passed. " + WHY[state])
+        return 1
+    print("Passed: it was reported, and it is gone from the %s." % ("Messages list" if kind == "text" else "voicemail list"))
+    print("You can now turn on %s in Settings, Assistant." % switch)
+    return 0 if saved else 1
+
+
 def main(args):
+    if args and args[0] in REPORTS:
+        if len(args) != 2 or args[1].startswith("--"):
+            print(__doc__)
+            return 2
+        return report_test(args[0], args[1])
     if [a for a in args if a != "--send-to-me"]:
         print(__doc__)
         return 2
-    r = messages.check({"look": ["messages", "calls"], "db": DB, "calls_db": CALLS, "osascript": OSASCRIPT})
+    r = messages.check({"look": ["messages", "calls", "voicemail"], "db": DB, "calls_db": CALLS, "voicemail_db": VOICEMAIL, "osascript": OSASCRIPT})
     accounts = r.get("accounts", [])
     lines = [
         ("Read Messages", r["messages"]),
         ("Read the call history", r["calls"]),
+        ("Read voicemail", r["voicemail"]),
         ("Use Messages (Automation)", r["automation"]),
         ("Messages signed in", "ok" if "iMessage" in accounts else "Open Messages, Settings, iMessage, and sign in."),
         ("Text forwarding from the iPhone", "ok" if r.get("sms_seen") or "SMS" in accounts else "Not seen yet. iPhone: Settings, Apps, Messages, Text Message Forwarding."),
     ]
     good = True
     for what, state in lines:
-        good = good and state == "ok"
+        good = good and (state == "ok" or what == "Read voicemail")  # only the voicemail feature needs it
         print("%-33s %s" % (what, SAY.get(state, state)))
     if r["messages"] == "ok":
         chats = messages.scan(messages.open_read_only(DB, messages.MESSAGES_NEEDS), {})["chats"]

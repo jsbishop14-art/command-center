@@ -8,13 +8,13 @@ import { usDigits } from "@/lib/texts/keys";
 import { dropThread } from "@/lib/texts/store";
 
 // Likely spam (CC15 spec section 4). A number the sweep or Phone lookup takes for spam is hidden from the
-// Texts and Missed calls screens at once and shown once as a J item. Nothing is ever deleted. Command
-// Center does not press Messages' own Delete and Report Junk: that could not be proved reliable in the
-// build, so a confirmed number stays hidden and Josh reports it on his iPhone if he wants Apple to know.
+// Texts and Missed calls screens at once and shown once as a J item. Confirming it reports it to Apple with
+// Messages' or Phone's own button while that switch is on (report.ts, CC19). Otherwise it stays hidden and
+// the item says to report it on the iPhone, with the link. Command Center itself never deletes anything.
 
 export type SpamState = "likely" | "confirmed" | "wrong";
 export type SpamRow = { key: string; state: SpamState; foundAt: string; decidedAt: string | null; decidedBy: string | null };
-export const ON_IPHONE = "To tell Apple too, report it on your iPhone.";
+export const ON_IPHONE = "Report it on your iPhone.";
 
 const DAY = 86_400_000;
 const AUTO_KEY = "sweep_auto_spam";

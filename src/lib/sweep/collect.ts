@@ -11,6 +11,7 @@ import { Directory } from "@/lib/texts/people";
 import { isAck, isReactionText } from "@/lib/texts/rules";
 import { readMessages, type Message } from "@/lib/texts/script";
 import { listThreads, type Thread } from "@/lib/texts/store";
+import { allVoicemails, followVoicemails, wordsOf, type SavedVoicemail } from "@/lib/texts/voicemail";
 import { dropMail, dropText, mentionsTime, newWords, settledByCode, type Dropped } from "./filter";
 
 // Gathers what is new since the last run and settles by code whatever it can (CC15 spec section 1). Only
@@ -19,8 +20,9 @@ import { dropMail, dropText, mentionsTime, newWords, settledByCode, type Dropped
 
 export type Line = { id: string; at: number; mine: boolean; from: string; text: string; fresh: boolean };
 export type Conversation = {
-  channel: "text" | "email";
-  thread: string; // texts thread key, or Gmail thread id
+  channel: "text" | "email" | "voicemail";
+  thread: string; // texts thread key, Gmail thread id, or v: and the person's key
+  voicemail?: number; // the newest one, by the Mac's own number for it
   key: string; // the person, as in texts/keys.ts; a group has its own
   name: string;
   known: boolean; // somebody he works with, not a new number or address
@@ -32,12 +34,12 @@ export type Conversation = {
   upto: string; // the newest message: a row, or a Gmail message id
   seen: Seen[]; // to mark once it has been dealt with
 };
-export type Seen = { channel: "text" | "email"; ref: string; upto: number };
+export type Seen = { channel: "text" | "email" | "voicemail"; ref: string; upto: number };
 
 export type Collected = {
   ask: Conversation[]; // for Claude
   settled: Seen[]; // code dealt with these
-  spamByLookup: string[]; // keys Phone lookup already calls a telemarketer
+  spamByLookup: { key: string; voicemail?: number }[]; // Phone lookup already calls them a telemarketer
   dropped: Partial<Record<Dropped | "ack", number>>;
 };
 
@@ -100,6 +102,7 @@ export async function collect(now: Date): Promise<Collected> {
   const count = (d: Dropped | "ack") => (out.dropped[d] = (out.dropped[d] ?? 0) + 1);
   const people = new Directory();
   if (featureOn("texts")) await fromTexts(now, { known: oldest, first: newFloor }, people, out, count, !firstDone);
+  if (featureOn("voicemail")) await fromVoicemail(now, newFloor, people, out, count);
   if (mailReady()) await fromMail(newFloor, people, out, count);
   out.ask.sort((a, b) => a.lines[a.lines.length - 1].at - b.lines[b.lines.length - 1].at);
   return out;
@@ -123,7 +126,7 @@ async function fromTexts(now: Date, floors: { known: number; first: number }, pe
     const ten = usDigits(t.key);
     // Phone lookup already said what this number is. Only a stored answer: looking up costs money.
     if (t.kind === "unknown" && !messages.some((m) => m.mine) && ten && latestLookup(ten)?.verdict === "telemarketer") {
-      out.spamByLookup.push(t.key);
+      out.spamByLookup.push({ key: t.key });
       out.settled.push(seen);
       continue;
     }
@@ -150,6 +153,49 @@ async function fromTexts(now: Date, floors: { known: number; first: number }, pe
       lines,
       upto: String(upto),
       seen: [seen],
+    });
+  }
+}
+
+// Voicemails, by the same rules as texts: nobody left out, personal or spam, and code decides before a word
+// is read whether there is anything to ask. One with no caller ID stays on Missed calls only.
+const WAIT_FOR_WORDS = DAY;
+async function fromVoicemail(now: Date, floor: number, people: Directory, out: Collected, count: (d: Dropped | "ack") => void): Promise<void> {
+  await followVoicemails(now);
+  const done = new Set((getDb().prepare("SELECT ref FROM sweep_seen WHERE channel = 'voicemail'").all() as { ref: string }[]).map((r) => r.ref));
+  const seenOf = (v: SavedVoicemail): Seen => ({ channel: "voicemail", ref: String(v.id), upto: 0 });
+  const by = new Map<string, SavedVoicemail[]>();
+  for (const v of allVoicemails()) {
+    if (done.has(String(v.id))) continue;
+    const at = new Date(v.at).getTime();
+    const who = v.key ? people.person(v.key) : null;
+    const ten = usDigits(v.key);
+    if (!who || who.standing === "hidden" || at < floor || v.doneAt) out.settled.push(seenOf(v));
+    else if (who.standing === "unknown" && ten && latestLookup(ten)?.verdict === "telemarketer") {
+      out.spamByLookup.push({ key: v.key, voicemail: v.id });
+      out.settled.push(seenOf(v));
+    } else if (!v.words) {
+      if (now.getTime() - at > WAIT_FOR_WORDS) out.settled.push(seenOf(v)); // it never got one: he still sees the voicemail
+    } else by.set(v.key, [...(by.get(v.key) ?? []), v]);
+  }
+  const said = await wordsOf([...by.values()].flat());
+  for (const [key, list] of by) {
+    const lines: Line[] = [];
+    for (const v of list) {
+      const text = (said[v.id] ?? "").trim();
+      const drop = text ? dropText(text) : null;
+      if (drop) count(drop);
+      else if (text) lines.push({ id: `v${v.id}`, at: new Date(v.at).getTime(), mine: false, from: "them", text, fresh: true });
+    }
+    if (settled(lines)) {
+      out.settled.push(...list.map(seenOf));
+      continue;
+    }
+    const who = people.person(key);
+    const newest = list[list.length - 1].id;
+    out.ask.push({
+      channel: "voicemail", thread: `v:${key}`, voicemail: newest, key, name: who.name, known: who.standing === "work", group: false, role: who.role,
+      jobs: who.jobs.map((j) => j.name), subject: null, lines: trim(lines), upto: String(newest), seen: list.map(seenOf),
     });
   }
 }
@@ -216,6 +262,15 @@ export async function openConversation(channel: "text" | "email", thread: string
     const t = await mailThread(thread, await myMailAddress());
     const c = mailConversation(t, await myMailAddress(), new Set(t.messages.map((m) => m.id)), people);
     return c ? { ...c, seen: [] } : null;
+  }
+  if (thread.startsWith("v:")) {
+    const key = thread.slice(2);
+    const who = people.person(key);
+    const list = allVoicemails().filter((v) => v.key === key && v.words);
+    if (who.standing === "hidden" || list.length === 0) return null;
+    const said = await wordsOf(list);
+    const lines = list.flatMap((v): Line[] => (said[v.id] ? [{ id: `v${v.id}`, at: new Date(v.at).getTime(), mine: false, from: "them", text: said[v.id], fresh: true }] : []));
+    return { channel: "voicemail", thread, voicemail: list[list.length - 1].id, key, name: who.name, known: who.standing === "work", group: false, role: who.role, jobs: who.jobs.map((j) => j.name), subject: null, lines: trim(lines), upto: "", seen: [] };
   }
   const t = listThreads().find((x) => x.key === thread);
   if (!t) return null;

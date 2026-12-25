@@ -1777,7 +1777,7 @@ select:focus {
 .touch-toggle button.active.bishops { background: #E0A84F; color: #1A1206; }
 
 .touch-stats { display: flex; gap: clamp(20px, 3vw, 40px); }
-.touch-stats .stat { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.touch-stats .stat { display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 6px; }
 .touch-stats .label { font-size: clamp(13px, 1.1vw, 16px); color: #A9AEB8; }
 .touch-stats .value { font-family: var(--mono); font-size: clamp(28px, 2.8vw, 40px); }
 .touch-stats .value.accent { color: #FB923C; }

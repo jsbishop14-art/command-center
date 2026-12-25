@@ -23,7 +23,8 @@ test("josh: Nudge creates a Gmail draft from template B and sends nothing", asyn
   await signIn(page, "josh");
   await page.getByTestId("nudge-t-riverwood").click();
   // The only outcome is a draft in Gmail — the app never sends (handoff §11, hard limit §8).
-  await expect(page.getByTestId("drafted-t-riverwood")).toHaveText("Draft created in Gmail");
+  await expect(page.getByTestId("drafted-t-riverwood")).toContainText("Draft created in Gmail");
+  await expect(page.getByTestId("drafted-t-riverwood").getByRole("link", { name: "Open Gmail drafts" })).toHaveAttribute("href", "/go/drafts/open"); // CC19
   // The thread stays in Awaiting reply (a draft does not clear it).
   await expect(page.getByTestId("thread-t-riverwood")).toBeVisible();
 });

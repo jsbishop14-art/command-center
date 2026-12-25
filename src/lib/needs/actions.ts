@@ -7,13 +7,12 @@ import { SettingError } from "@/lib/assistant/settings";
 import { finishNeedsYou, getNeedsItem, maySee, updateNeedsYou, type NeedsItem } from "./store";
 import type { Role } from "@/lib/users";
 import { dismissThread } from "@/lib/texts/store";
-import { reportSpam } from "@/lib/sweep/commands";
 import { itemOfNeeds, type SweepItem } from "@/lib/sweep/items";
 import { SWEEP_SOURCE } from "@/lib/sweep/kinds";
-import { revertItem } from "@/lib/sweep/land";
+import { reportSpam, revertItem } from "@/lib/sweep/land";
 import { setAuto } from "@/lib/sweep/learn";
 import { draftEmail, prepareIt, sendDraft } from "@/lib/sweep/replies";
-import { notSpam, ON_IPHONE, setAutoSpam } from "@/lib/sweep/spam";
+import { notSpam, setAutoSpam } from "@/lib/sweep/spam";
 
 // What an item's own buttons do ({kind: "run"} actions in needs/store.ts). Later builds add theirs
 // here. Each returns one plain sentence for the screen. `draft` is the words as he left them on the item.
@@ -73,10 +72,7 @@ const HANDLERS: Record<string, (item: NeedsItem, by: string, draft: string | nul
   "sweep-draft": (item) => draftEmail(sweepItem(item).id),
   "sweep-prepare": (item) => prepareIt(sweepItem(item).id),
   "sweep-revert": (item, by) => revertItem(sweepItem(item), by),
-  "sweep-spam": (item, by) => {
-    reportSpam(sweepItem(item), by, new Date());
-    return `Marked spam. ${ON_IPHONE}`;
-  },
+  "sweep-spam": async (item, by) => `Marked spam. ${(await reportSpam(sweepItem(item), by, new Date())).said}`,
   "sweep-not-spam": (item, by) => {
     notSpam(sweepItem(item).data.key, by, new Date());
     finishNeedsYou(item.id, by);
