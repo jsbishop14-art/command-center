@@ -21,7 +21,7 @@
 | 15 | CC15 | cc15-sweep | docs/specs/CC15-BUILD-SPEC.md | Assistant 2-5 | Landed |
 | 16 | CC16 | cc16-receipts-audit | docs/specs/CC16-BUILD-SPEC.md | Assistant 6 | Landed |
 | 19 | CC19, built between CC16 and CC17 | cc19-spam-voicemail-links | docs/specs/CC19-BUILD-SPEC.md | Assistant 2, 3, 5 | Landed |
-| 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Queued |
+| 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Building |
 | 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Queued |
 
 CC13 to CC18 follow docs/specs/ASSISTANT-HANDOFF.md, run on the Mac mini in their own clone, back to back, each
