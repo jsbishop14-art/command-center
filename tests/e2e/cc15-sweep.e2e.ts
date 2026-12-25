@@ -3,6 +3,7 @@ import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 import { signIn } from "./util";
 import { getDb } from "../../src/lib/db";
+import { writeBundle, type Target } from "../../src/lib/feeds/google";
 import { nowEastern } from "../../src/lib/kanban/time";
 import { MessagesDb } from "../fixtures/messages-db";
 
@@ -106,6 +107,11 @@ async function untilShown(page: Page, check: () => Promise<void>) {
 test.beforeAll(() => {
   process.env.CC_DB_PATH = path.resolve(process.env.CC_DB_PATH || ".e2e/cc.db");
   snapshot();
+  // Connected before this build, as Josh's are: without the two new permissions.
+  process.env.CC_SECRET_KEY ||= "0000000000000000000000000000000000000000000000000000000000000000"; // as in playwright.config.ts
+  const old = (t: Target, scope: string) => writeBundle(t, { accessToken: "stub", refreshToken: "stub", expiry: "2099-01-01T00:00:00Z", scope, account: "josh@work.example" }, "test");
+  old({ kind: "gmail" }, "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose");
+  old({ kind: "calendar", slug: "josh_work" }, "https://www.googleapis.com/auth/calendar.readonly");
   fs.rmSync(DIR, { recursive: true, force: true });
   m = new MessagesDb(path.join(DIR, "chat.db"));
   answers({
@@ -138,7 +144,7 @@ test("josh: everything the sweep needs is set from Settings, and nothing is on b
 
   // Both Google permissions are asked for here, by name, and only he can give them.
   for (const k of ["mail-permission", "calendar-permission"]) {
-    await expect(page.getByTestId(k)).not.toContainText("Ready");
+    await expect(page.getByTestId(k)).toContainText("Connect it again");
     await page.getByTestId(`${k}-connect`).click();
     await page.waitForURL("**/settings**");
     await expect(page.getByTestId(k)).toContainText("Ready");
