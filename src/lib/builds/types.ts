@@ -5,7 +5,9 @@ export type Stage = (typeof STAGES)[number];
 
 // A tracked project and its GitHub repo (handoff §7.1: "Each entry in Settings is a name and its
 // GitHub repo; the list is editable").
-export type Project = { name: string; repo: string };
+// branch: the working branch, when finished builds merge to one other than main (CC17). watch false: no item
+// when it goes quiet.
+export type Project = { name: string; repo: string; branch?: string; watch?: false };
 
 // One entry in a project's chain (handoff §7.1: BUILDS in scripts/run_chain.py on docs/next-builds).
 // The runner knows each build's branch name up front, so "Building: the build's branch exists" is a
@@ -62,6 +64,8 @@ export type ProjectCard = {
   lastLanded: { name: string; at: string | null } | null;
   lastActivityAt: string | null;
   noActivityHours: number | null; // set when Building with no commit for 3h+ (handoff §7.1)
+  paused: boolean; // its state file says so (CC17)
+  lastPushAt: string | null; // the newest commit on any of its branches
   needsJosh: boolean;
   unansweredCount: number;
   answersSaved: boolean; // all questions answered, waiting for the runner

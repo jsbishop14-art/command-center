@@ -1183,6 +1183,125 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    id: "0016_jobs_day",
+    expects: [
+      { type: "table", name: "punch_counts" },
+      { type: "table", name: "permits" },
+      { type: "table", name: "city_sites" },
+      { type: "table", name: "day_events" },
+      { type: "table", name: "day_flexible" },
+      { type: "table", name: "drive_times" },
+      { type: "table", name: "day_briefs" },
+      { type: "table", name: "github_files" },
+      { type: "table", name: "github_commits" },
+    ],
+    up: (db) => {
+      db.exec(`
+        -- Open punch items by EZ Binder job (CC17 spec section 1).
+        CREATE TABLE punch_counts (
+          project_id  TEXT PRIMARY KEY,
+          open        INTEGER NOT NULL,
+          at          TEXT NOT NULL
+        );
+
+        -- The open permits in the main tracker, as last read. Only these columns are ever read from it.
+        CREATE TABLE permits (
+          key          TEXT PRIMARY KEY,          -- made from the permit number, or the client and address
+          client       TEXT NOT NULL,
+          address      TEXT NOT NULL,
+          number       TEXT NOT NULL,
+          stage        TEXT NOT NULL,
+          hold         TEXT NOT NULL,
+          waiting_on   TEXT NOT NULL,
+          next_action  TEXT NOT NULL,
+          due          TEXT,
+          expires      TEXT,
+          link         TEXT NOT NULL,             -- the city's public page, '' when there is none
+          city_status  TEXT NOT NULL DEFAULT '',  -- what that page said
+          city_note    TEXT NOT NULL DEFAULT '',  -- why it could not be read
+          city_at      TEXT,
+          city_slot    TEXT NOT NULL DEFAULT '',  -- the last look, so there are two a day at most
+          at           TEXT NOT NULL
+        );
+
+        -- City sites that do not let a program read them. They are not asked again until Josh says so.
+        CREATE TABLE city_sites (
+          host  TEXT PRIMARY KEY,
+          why   TEXT NOT NULL,
+          at    TEXT NOT NULL
+        );
+
+        -- The coming week from the connected calendars, replaced at each look (CC17 spec section 2).
+        CREATE TABLE day_events (
+          calendar  TEXT NOT NULL,
+          id        TEXT NOT NULL,
+          owner     TEXT NOT NULL CHECK (owner IN ('josh', 'christine')),
+          label     TEXT NOT NULL,
+          title     TEXT NOT NULL,
+          place     TEXT NOT NULL,
+          start_at  TEXT NOT NULL,
+          end_at    TEXT NOT NULL,
+          all_day   INTEGER NOT NULL,
+          guests    INTEGER NOT NULL,
+          PRIMARY KEY (calendar, id)
+        );
+
+        -- Appointments whose time he said can move.
+        CREATE TABLE day_flexible (
+          ref  TEXT PRIMARY KEY,
+          at   TEXT NOT NULL
+        );
+
+        -- What the maps said for one drive. arrive is the time to be there; asked with the departure time.
+        CREATE TABLE drive_times (
+          from_addr  TEXT NOT NULL,
+          to_addr    TEXT NOT NULL,
+          arrive     TEXT NOT NULL,
+          depart     TEXT,                        -- the departure time that was asked about
+          minutes    INTEGER,
+          why        TEXT NOT NULL DEFAULT '',    -- why there is no answer
+          phase      TEXT NOT NULL DEFAULT '',    -- the last look that was answered: set, morning or soon
+          tries      INTEGER NOT NULL DEFAULT 0,
+          next_try   TEXT,
+          asked_at   TEXT,
+          PRIMARY KEY (from_addr, to_addr, arrive)
+        );
+
+        -- What a prep brief read from EZ Binder, so the screen does not ask again. Never message text.
+        CREATE TABLE day_briefs (
+          ref    TEXT PRIMARY KEY,
+          facts  TEXT NOT NULL,
+          at     TEXT NOT NULL
+        );
+
+        -- What was last read from the real GitHub, on the installed copy only. Kept apart from the
+        -- stand-in rows in builds_files and builds_commits.
+        CREATE TABLE github_files (
+          repo        TEXT NOT NULL,
+          branch      TEXT NOT NULL,
+          path        TEXT NOT NULL,
+          content     TEXT NOT NULL,
+          updated_at  TEXT NOT NULL,
+          PRIMARY KEY (repo, branch, path)
+        );
+        CREATE TABLE github_commits (
+          id            INTEGER PRIMARY KEY,
+          repo          TEXT NOT NULL,
+          branch        TEXT NOT NULL,
+          sha           TEXT NOT NULL,
+          message       TEXT NOT NULL,
+          author        TEXT NOT NULL,
+          committed_at  TEXT NOT NULL,
+          paths         TEXT NOT NULL DEFAULT '[]',
+          UNIQUE (repo, branch, sha)
+        );
+
+        -- 1 = the last summary of the day, which carries the daily recap.
+        ALTER TABLE sweep_summaries ADD COLUMN recap INTEGER NOT NULL DEFAULT 0;
+      `);
+    },
+  },
 ];
 
 // Other inbox/email settings (handoff §2, §2.1, §8.7) live in app_settings (migration 0002), a

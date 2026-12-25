@@ -1,9 +1,10 @@
 import { getDb } from "@/lib/db";
-import { nowEastern } from "@/lib/kanban/time";
+import { nowEastern, todayEastern } from "@/lib/kanban/time";
 import { featureOn } from "@/lib/assistant/features";
 import { outside, withoutLinks } from "@/lib/links";
 import { clearProblem, raiseProblem } from "@/lib/assistant/problems";
-import { alertsAllowed } from "@/lib/assistant/settings";
+import { alertsAllowed, getSweepSchedule, weekdayOf } from "@/lib/assistant/settings";
+import { recapLines } from "@/lib/day/briefs";
 import { GoogleError } from "@/lib/mail/api";
 import { allowedAddress, MailRefused, maySendMail, sendMail } from "@/lib/mail/send";
 import { sendToSelf } from "@/lib/texts/send";
@@ -19,11 +20,11 @@ export const HELP = 'Reply 1 2 4 to send. "3 edit: new text" to change. "5 skip"
 
 export type Counts = { need: number; spam: number; done: number; auto: number; review: number };
 type State = "off" | "waiting" | "sending" | "sent" | "failed";
-export type Summary = { id: number; at: string; counts: Counts; textState: State; textAt: string | null; emailState: State; emailAt: string | null };
+export type Summary = { id: number; at: string; counts: Counts; recap: number; textState: State; textAt: string | null; emailState: State; emailAt: string | null };
 type Row = Omit<Summary, "counts"> & { counts: string };
 
 const read = (sql: string, ...a: unknown[]): Summary[] =>
-  (getDb().prepare(`SELECT id, at, counts, text_state AS textState, text_at AS textAt, email_state AS emailState, email_at AS emailAt FROM sweep_summaries ${sql}`).all(...a) as Row[]).map((r) => ({ ...r, counts: JSON.parse(r.counts) as Counts }));
+  (getDb().prepare(`SELECT id, at, counts, recap, text_state AS textState, text_at AS textAt, email_state AS emailState, email_at AS emailAt FROM sweep_summaries ${sql}`).all(...a) as Row[]).map((r) => ({ ...r, counts: JSON.parse(r.counts) as Counts }));
 
 export const lastSummary = (): Summary | null => read("ORDER BY id DESC LIMIT 1")[0] ?? null;
 // The first summary he was texted: before it nothing he texts himself can be a command.
@@ -49,20 +50,30 @@ export function makeSummary(now: Date, review = 0): Summary | null {
     done: said.filter((i) => !i.outcome.startsWith(AUTO_SENT)).length,
     review,
   };
-  if (Object.values(counts).every((n) => n === 0)) return null;
+  // The last sweep of the day carries the daily recap, once, even when nothing else is new (CC17).
+  const recap = recapDue(now) && recapLines(now).length > 0;
+  if (!recap && Object.values(counts).every((n) => n === 0)) return null;
   const address = allowedAddress("summary");
   if (address && !maySendMail()) {
     raiseProblem({ key: "sweep:mail", label: "Summary by email", reason: "Gmail has not given Command Center permission to send the summary. Disconnect and connect Gmail again in Settings.", linkHref: "/settings", linkLabel: "Open Settings" });
   }
   const id = getDb().transaction(() => {
     const r = getDb()
-      .prepare("INSERT INTO sweep_summaries (at, counts, text_state, email_state) VALUES (?, ?, ?, ?)")
-      .run(nowEastern(now), JSON.stringify(counts), myKey() ? "waiting" : "off", address && maySendMail() ? "waiting" : "off");
+      .prepare("INSERT INTO sweep_summaries (at, counts, recap, text_state, email_state) VALUES (?, ?, ?, ?, ?)")
+      .run(nowEastern(now), JSON.stringify(counts), recap ? 1 : 0, myKey() ? "waiting" : "off", address && maySendMail() ? "waiting" : "off");
     const mark = getDb().prepare("UPDATE sweep_items SET summary_id = ? WHERE id = ?");
     for (const i of items) mark.run(r.lastInsertRowid, i.id);
     return Number(r.lastInsertRowid);
   })();
   return read("WHERE id = ?", id)[0];
+}
+
+function recapDue(now: Date): boolean {
+  if (!featureOn("daily_recap") || !featureOn("sweep_schedule")) return false;
+  const [today, time] = [todayEastern(now), nowEastern(now).slice(11, 16)];
+  const { days, times } = getSweepSchedule();
+  if (!days.includes(weekdayOf(today)) || time < times[times.length - 1]) return false;
+  return !getDb().prepare("SELECT 1 FROM sweep_summaries WHERE recap = 1 AND substr(at, 1, 10) = ?").get(today);
 }
 
 // ---- Words --------------------------------------------------------------------------------------------------
@@ -118,14 +129,17 @@ function wordsWith(s: Summary, full: boolean, most: number): { text: string; cou
   const counts: Counts = { ...s.counts, need: open.filter((i) => i.kind !== "spam").length, spam: open.filter((i) => i.kind === "spam").length };
   const shown = full ? open : open.slice(0, most);
   const doneShown = full ? said : said.slice(0, Math.min(5, most));
+  const nothing = Object.values(counts).every((n) => n === 0);
+  const recap = s.recap ? recapLines(new Date(s.at)) : [];
   const text = [
-    `Command Center, ${whenLabel(s.at)}: ${countsLine(counts)}.`,
+    `Command Center, ${whenLabel(s.at)}: ${s.recap && nothing ? "nothing new" : countsLine(counts)}.`,
     counts.review ? `Your 60-day review list is ready. Nothing on it is done until you approve it in Command Center, Summary.` : "",
     ...shown.map((i) => itemLines(i, full)),
     open.length > shown.length ? `and ${open.length - shown.length} more in Command Center` : "",
     doneShown.length ? `Done for you:\n${doneShown.map((d) => `- ${clip(withoutLinks(d.outcome), full ? 1000 : 140)}${linkLines(d)}`).join("\n")}` : "",
     said.length > doneShown.length ? `and ${said.length - doneShown.length} more done, in Command Center` : "",
-    full ? "Answer the text, or use Needs you in Command Center." : HELP,
+    ...(recap.length ? ["Daily recap", ...recap] : []),
+    s.recap && open.length === 0 ? "" : full ? "Answer the text, or use Needs you in Command Center." : HELP,
   ];
   return { text: text.filter(Boolean).join("\n"), counts };
 }
@@ -145,7 +159,7 @@ export async function sendSummaries(now: Date = new Date()): Promise<void> {
       const nothingLeft = (c: Counts) => Object.values(c).every((n) => n === 0);
       if (s.textState === "waiting" && alertsAllowed(now)) {
         const w = summaryWords(s, false);
-        if (nothingLeft(w.counts)) claim("text", "off");
+        if (nothingLeft(w.counts) && !s.recap) claim("text", "off");
         else {
           claim("text", "sending");
           const state = await sendToSelf(w.text, now, "summary");
@@ -157,7 +171,7 @@ export async function sendSummaries(now: Date = new Date()): Promise<void> {
         const w = summaryWords(s, true);
         claim("email", "sending");
         try {
-          await sendMail({ kind: "summary", to: allowedAddress("summary"), subject: `Command Center summary: ${countsLine(w.counts)}`, body: w.text });
+          await sendMail({ kind: "summary", to: allowedAddress("summary"), subject: `Command Center summary: ${s.recap && nothingLeft(w.counts) ? "daily recap" : countsLine(w.counts)}`, body: w.text });
           claim("email", "sent");
           clearProblem("sweep:mail");
         } catch (e) {

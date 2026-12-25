@@ -27,7 +27,8 @@ export const text = (r: unknown, ...names: string[]): string => {
   return typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
 };
 export const cents = (r: unknown, ...names: string[]): number | null => toCents(field(r, ...names));
-export const day = (r: unknown, ...names: string[]): string | null => toDate(text(r, ...names));
+// A date, or the date of a time such as 2026-12-07T08:00:00Z.
+export const day = (r: unknown, ...names: string[]): string | null => toDate(text(r, ...names).replace(/^(\d{4}-\d{2}-\d{2})T.*$/, "$1"));
 
 export type Line = { id: string; name: string; code: string; kind: string };
 export function linesIn(answer: unknown): Line[] {

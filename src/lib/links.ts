@@ -1,7 +1,9 @@
 import { getDb } from "@/lib/db";
 import { publicAddress } from "@/lib/feeds/google";
+import { addressOfStop } from "@/lib/day/stops";
 import { allowedAddress } from "@/lib/mail/send";
 import type { NeedsAction } from "@/lib/needs/store";
+import { cityLink } from "@/lib/permits/sheet";
 import { getItem } from "@/lib/sweep/items";
 import { address } from "@/lib/texts/keys";
 import type { Role } from "@/lib/users";
@@ -20,13 +22,16 @@ export type Place =
   | { to: "mail"; id: string } // a Gmail message or thread
   | { to: "drafts" }
   | { to: "sent" }
-  | { to: "calendar"; id: string }; // a day
+  | { to: "calendar"; id: string } // a day
+  | { to: "permit"; id: string } // the city's public page of a permit in the tracker (CC17)
+  | { to: "map"; id: string }; // an appointment, opened in Maps with its address
 
 // Made from Josh's messages or in his mailbox, so nobody else may open them.
 const ONLY_JOSH: Place["to"][] = ["text", "voicemail", "appointment", "mail", "drafts", "sent"];
 const LABEL: Record<Place["to"], string> = {
   text: "Open in Messages", voicemail: "Open the voicemail", appointment: "Open in EZ Binder", job: "Open in EZ Binder", ezbinder: "Open EZ Binder",
   mail: "Open the email", drafts: "Open Gmail drafts", sent: "Open Gmail's Sent folder", calendar: "Open the calendar",
+  permit: "Open the city's page", map: "Open in Maps",
 };
 
 export const EZB_SITE = "https://ezcontractorbinder.com";
@@ -51,6 +56,7 @@ export function toPlace(kind: string, id: string): Place | null {
   if (kind === "voicemail" || kind === "appointment") return /^\d{1,12}$/.test(id) ? { to: kind, id: Number(id) } : null;
   if (kind === "job" || kind === "mail") return /^[\w-]{1,80}$/.test(id) ? { to: kind, id } : null;
   if (kind === "calendar") return /^\d{4}-\d{2}-\d{2}$/.test(id) ? { to: "calendar", id } : null;
+  if (kind === "permit" || kind === "map") return /^[a-f0-9]{16}$/.test(id) ? { to: kind, id } : null;
   if (kind === "ezbinder" || kind === "drafts" || kind === "sent") return id === "open" ? { to: kind } : null;
   return null;
 }
@@ -84,6 +90,12 @@ export function realAddress(p: Place): string {
       return `${google("mail.google.com/mail")}/#sent`;
     case "calendar":
       return `${google("calendar.google.com/calendar")}/r/day/${p.id.split("-").map(Number).join("/")}`;
+    case "permit":
+      return cityLink((getDb().prepare("SELECT link FROM permits WHERE key = ?").get(p.id) as { link: string } | undefined)?.link ?? "") || "/permits";
+    case "map": {
+      const to = addressOfStop(p.id);
+      return to ? `https://maps.apple.com/?daddr=${encodeURIComponent(to)}&dirflg=d` : "/day";
+    }
   }
 }
 

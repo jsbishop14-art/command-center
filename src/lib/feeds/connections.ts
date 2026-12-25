@@ -13,6 +13,7 @@ import {
   feedLabel,
 } from "./google";
 import { getFeed, setFeedConnectedAt, disconnectFeed } from "./store";
+import { forgetPermits } from "../permits/store";
 import { connectGmail, disconnectGmail, connectIntake, disconnectIntake } from "./gmail";
 
 // Orchestrates connecting and disconnecting each Google target (CC11 spec §1). Ties the generic
@@ -54,7 +55,8 @@ export async function finishConnect(state: string, code: string, at: string): Pr
 function setConnected(t: Target, at: string): void {
   if (t.kind === "calendar") setFeedConnectedAt(t.slug, at);
   else if (t.kind === "gmail") connectGmail(at);
-  else connectIntake(at);
+  else if (t.kind === "intake") connectIntake(at);
+  // The permit tracker has no state of its own: it is connected while its sign-in is kept.
 }
 
 // Disconnect a target: remove its stored token, clear its connected state and any Problem. For a
@@ -65,7 +67,8 @@ export function disconnect(t: Target): void {
   } else {
     deleteBundle(t);
     if (t.kind === "gmail") disconnectGmail();
-    else disconnectIntake();
+    else if (t.kind === "intake") disconnectIntake();
+    else forgetPermits();
   }
   clearFeedProblem(targetKey(t));
 }
