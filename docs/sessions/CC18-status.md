@@ -85,6 +85,7 @@ private today instead of at the end (the steps are in step 9 of docs/guides/assi
 of the files first, then land. The history still has them until the repo is private. D) Do not land; rewrite the history
 first.
 My recommendation: B, because making it private hides the files and the history at once, and landing CC18 shows nothing new.
+Josh, 2026-12-25 00:56 Eastern (verbatim, through the Mac chat session): "land now and after testing turn the repo private. i dont want to pay for hours when testing and revising"
 
 ## Spec checks
 
