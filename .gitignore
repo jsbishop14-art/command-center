@@ -38,3 +38,6 @@ next-env.d.ts.timestamp
 
 # TypeScript incremental build info
 *.tsbuildinfo
+
+# Python
+__pycache__/

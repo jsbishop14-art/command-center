@@ -17,9 +17,9 @@ export default function NeedsYouPage({ searchParams }: { searchParams: { q?: str
   if (!featureOn("needs_you")) redirect("/home");
   const board = getBoard(user.id, user.role);
   const q = typeof searchParams.q === "string" ? searchParams.q : "";
-  const open = listNeedsYou(board);
-  const snoozed = listSnoozed(board);
-  const history = searchHistory(board, q);
+  const open = listNeedsYou(board, new Date(), user.role);
+  const snoozed = listSnoozed(board, new Date(), user.role);
+  const history = searchHistory(board, q, user.role);
   const until = snoozeDefault();
   return (
     <>

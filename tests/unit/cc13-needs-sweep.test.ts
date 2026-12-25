@@ -192,7 +192,7 @@ describe("switches and settings", () => {
   it("every feature is off at first, and a later build's cannot be turned on yet", () => {
     expect(listFeatures().filter((f) => f.on)).toEqual([]);
     for (const f of FEATURES.filter((x) => !x.built)) expect(() => setSwitch(f.key, true)).toThrow("cannot be turned on yet");
-    expect(FEATURES.filter((x) => x.built).map((f) => f.key)).toEqual(["needs_you", "token_meters", "outage_alert", "ez_connector", "sweep_schedule"]);
+    expect(FEATURES.filter((x) => x.built).map((f) => f.key)).toEqual(["needs_you", "token_meters", "outage_alert", "ez_connector", "sweep_schedule", "texts", "urgent_texts", "missed_calls", "send_replies"]);
   });
 
   it("each feature says what it still needs", () => {
@@ -200,7 +200,7 @@ describe("switches and settings", () => {
     expect(setup("outage_alert")).toEqual(["Enter the monitor's address below"]);
     setHeartbeatAddress("https://monitor.example/abc");
     expect(setup("outage_alert")).toEqual([]);
-    expect(setup("texts")).toEqual(["Arrives in CC14"]);
+    expect(setup("promises")).toEqual(["Arrives in CC15"]);
   });
 
   it("with every switch off a tick does nothing at all", async () => {

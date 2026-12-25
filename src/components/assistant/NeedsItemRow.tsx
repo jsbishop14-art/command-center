@@ -32,6 +32,7 @@ export default function NeedsItemRow({ item, snoozeDefault }: { item: NeedsItem;
           {item.pinned ? <span className="needs-pin">Pinned</span> : null}
         </div>
         {item.detail ? <div>{item.detail}</div> : null}
+        {item.messageText ? <blockquote className="needs-quote">{item.messageText}</blockquote> : null}
         <div className="subtle">
           {item.sourceLabel}
           {item.job ? ` · ${item.job}` : ""} · {whenLabel(item.arrivedAt)}

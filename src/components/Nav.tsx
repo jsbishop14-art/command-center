@@ -39,17 +39,21 @@ export default function Nav({
   inboxCount,
   buildsBadge = 0,
   needsYou = null,
+  texts = null,
+  calls = null,
 }: {
   feeds: FeedStatusItem[];
   inboxCount: number;
   buildsBadge?: number;
   needsYou?: number | null;
+  texts?: number | null; // null = no such entry: switched off, or not Josh
+  calls?: number | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   // The menu is kept as you move between screens, so its count would go stale. While Needs you is on,
   // refresh it on every move and once a minute: items can arrive with nobody pressing anything.
-  const live = needsYou !== null;
+  const live = needsYou !== null || texts !== null || calls !== null;
   const shownFor = useRef(pathname);
   useEffect(() => {
     if (!live) return;
@@ -60,8 +64,13 @@ export default function Nav({
     const t = setInterval(() => router.refresh(), 60_000);
     return () => clearInterval(t);
   }, [live, pathname, router]);
-  const all: Item[] =
-    needsYou === null ? ITEMS : [ITEMS[0], { label: "Needs you", href: "/needs-you", count: needsYou }, ...ITEMS.slice(1)];
+  const all: Item[] = [
+    ITEMS[0],
+    ...(needsYou === null ? [] : [{ label: "Needs you", href: "/needs-you", count: needsYou }]),
+    ...(texts === null ? [] : [{ label: "Texts", href: "/texts", count: texts }]),
+    ...(calls === null ? [] : [{ label: "Missed calls", href: "/missed-calls", count: calls }]),
+    ...ITEMS.slice(1),
+  ];
   const items = all.map((it) =>
     it.label === "Inbox"
       ? { ...it, count: inboxCount }

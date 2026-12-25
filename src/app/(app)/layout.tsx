@@ -8,6 +8,7 @@ import { buildsAlerts } from "@/lib/builds/view";
 import TopBar from "@/components/TopBar";
 import Nav from "@/components/Nav";
 import { featureOn } from "@/lib/assistant/features";
+import { mayUseTexts, missedCallsCount, waitingCount } from "@/lib/texts/view";
 import { countNeedsYou } from "@/lib/needs/store";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const inboxCount = listPending().length;
   const alerts = buildsAlerts();
   // null while the Needs you switch is off: the menu then has no such entry.
-  const needsYou = featureOn("needs_you") ? countNeedsYou(board) : null;
+  const needsYou = featureOn("needs_you") ? countNeedsYou(board, new Date(), user.role) : null;
+  // Josh's texts and calls are his: Christine's menu has no such entries (CC14 spec section 1).
+  const mine = mayUseTexts(user.role);
+  const texts = mine && featureOn("texts") ? waitingCount() : null;
+  const calls = mine && featureOn("missed_calls") ? missedCallsCount() : null;
 
   return (
     <div className="app-shell">
@@ -48,7 +53,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         bellCount={alerts.bell}
       />
       <div className="body">
-        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} />
+        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} texts={texts} calls={calls} />
         <main className="main">{children}</main>
       </div>
     </div>

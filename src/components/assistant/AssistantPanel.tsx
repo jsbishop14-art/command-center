@@ -6,6 +6,7 @@ import { assistantAction, type AssistantState } from "@/app/(app)/settings/assis
 import type { AssistantView } from "@/lib/assistant/view";
 import { whenLabel } from "@/lib/when";
 import Meters from "./Meters";
+import TextsSettings from "@/components/texts/TextsSettings";
 
 const initial: AssistantState = {};
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -123,9 +124,9 @@ function EzConnection({ c, installed }: { c: AssistantView["connector"]; install
 
 const PEOPLE: { key: keyof AssistantView["people"]; label: string; hint: string }[] = [
   { key: "cardEndings", label: "Business card endings", hint: "The last 4 digits, one per line" },
-  { key: "workContacts", label: "Work contacts", hint: "One per line" },
-  { key: "groupChats", label: "Group chats to include", hint: "One per line" },
-  { key: "leaveOut", label: "People to leave out", hint: "One per line. Never read or listed" },
+  { key: "workContacts", label: "Work contacts", hint: "A number, email or name from Contacts, one per line" },
+  { key: "groupChats", label: "Group chats to include", hint: "The group's name, one per line" },
+  { key: "leaveOut", label: "People to leave out", hint: "A number, email or name from Contacts, one per line. Never read or listed" },
 ];
 
 export default function AssistantPanel({ view }: { view: AssistantView }) {
@@ -206,7 +207,7 @@ export default function AssistantPanel({ view }: { view: AssistantView }) {
       </Act>
 
       <h3>People and cards</h3>
-      <p className="subtle">Used by later builds. Nothing reads these yet.</p>
+      <p className="subtle">Work contacts, group chats and people to leave out are used by Texts and Missed calls. Card endings wait for a later build.</p>
       <Act what="people">
         <div className="people-grid">
           {PEOPLE.map((p) => (
@@ -219,6 +220,8 @@ export default function AssistantPanel({ view }: { view: AssistantView }) {
         </div>
         <Submit testid="people-save">Save</Submit>
       </Act>
+
+      <TextsSettings view={view.texts} Act={Act} Submit={Submit} />
 
       <h3>Pause Command Center</h3>
       <Act what="pause">

@@ -14,6 +14,8 @@ import { BOARDS, type Board } from "@/lib/boards";
 import type { Card } from "@/lib/kanban/types";
 import { featureOn } from "@/lib/assistant/features";
 import { countNeedsYou } from "@/lib/needs/store";
+import { urgentNow } from "@/lib/texts/follow";
+import type { Role } from "@/lib/users";
 import { readMeters } from "@/lib/claude/usage";
 
 // The ambient touch screen read model (handoff §6, spec §1, mockups Ambient.dc.html /
@@ -64,6 +66,7 @@ export type TouchBanner = { title: string; detail: string } | null;
 export type TouchView = {
   boards: Record<Board, TouchScreen1>;
   builds: TouchScreen2;
+  urgent: { keys: string[]; text: string } | null; // clients waiting on a text reply (CC14)
   alertKeys: string[]; // stable keys for the active red-alert conditions (new-alert detection)
   banner: TouchBanner;
   initialScreen: 1 | 2;
@@ -216,8 +219,8 @@ function statsFor(board: Board, now: Date, inboxCount: number, today: string): T
 }
 
 // How many Needs you items are waiting, while that switch is on (CC13).
-function needsStat(board: Board, now: Date): TouchStat[] {
-  return featureOn("needs_you") ? [{ label: "Needs you", value: String(countNeedsYou(board, now)), accent: true }] : [];
+function needsStat(board: Board, now: Date, viewer: Role | null): TouchStat[] {
+  return featureOn("needs_you") ? [{ label: "Needs you", value: String(countNeedsYou(board, now, viewer)), accent: true }] : [];
 }
 
 // Calendar events belong to a person (owner josh | christine). Josh's board shows his events,
@@ -227,7 +230,7 @@ function eventsForBoard(board: Board, events: DayEvent[]): DayEvent[] {
   return events.filter((e) => e.owner === board);
 }
 
-function screen1(board: Board, now: Date, events: DayEvent[], inboxCount: number, today: string): TouchScreen1 {
+function screen1(board: Board, now: Date, events: DayEvent[], inboxCount: number, today: string, viewer: Role | null): TouchScreen1 {
   const todayRows: TouchTodayRow[] = [
     ...eventsForBoard(board, events).map((e) => ({
       id: e.id,
@@ -264,7 +267,7 @@ function screen1(board: Board, now: Date, events: DayEvent[], inboxCount: number
       when: (c.due ?? "").slice(0, 10),
     })),
   ];
-  return { board, who: WHO[board], stats: [...needsStat(board, now), ...statsFor(board, now, inboxCount, today)], today: todayRows, doing, waiting };
+  return { board, who: WHO[board], stats: [...needsStat(board, now, viewer), ...statsFor(board, now, inboxCount, today)], today: todayRows, doing, waiting };
 }
 
 // ——— screen 2 (builds) ———
@@ -314,7 +317,16 @@ function projectRows(projects: ProjectCard[]): TouchProjectRow[] {
 
 // ——— assembly ———
 
-export function touchView(now: Date = new Date(), idleMinutes: number): TouchView {
+// The names are Josh's business, so a touch screen signed in as anyone else says only how many.
+function urgentStrip(viewer: Role | null): TouchView["urgent"] {
+  const list = urgentNow();
+  if (list.length === 0) return null;
+  const many = `${list.length} client${list.length === 1 ? " is" : "s are"} waiting on a text from Josh`;
+  // Without the numbers for anyone else: a key holds a phone number.
+  return { keys: viewer === "josh" ? list.map((u) => u.key) : [`waiting-${list.length}`], text: viewer === "josh" ? `Waiting on a text reply: ${list.map((u) => u.name).join(", ")}` : many };
+}
+
+export function touchView(now: Date = new Date(), idleMinutes: number, viewer: Role | null = null): TouchView {
   const today = todayEastern(now);
   const events = eventsOnDate(today);
   const inboxCount = listPending().length;
@@ -322,7 +334,7 @@ export function touchView(now: Date = new Date(), idleMinutes: number): TouchVie
   const { keys, banner } = touchAlerts(bv.projects, bv.alerts);
 
   const boards = {} as Record<Board, TouchScreen1>;
-  for (const b of BOARDS) boards[b] = screen1(b, now, events, inboxCount, today);
+  for (const b of BOARDS) boards[b] = screen1(b, now, events, inboxCount, today, viewer);
 
   const last = lastRun();
   return {
@@ -332,6 +344,7 @@ export function touchView(now: Date = new Date(), idleMinutes: number): TouchVie
       projects: projectRows(bv.projects),
       activity: bv.activity.map((a) => ({ when: a.at ? clockTime(a.at) : "now", text: a.text })),
     },
+    urgent: urgentStrip(viewer),
     alertKeys: keys,
     banner,
     initialScreen: decideInitialScreen(keys),

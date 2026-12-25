@@ -2,11 +2,15 @@ import { getDb } from "@/lib/db";
 import { isBoard, type Board } from "@/lib/boards";
 import { nowEastern } from "@/lib/kanban/time";
 import { SettingError } from "@/lib/assistant/settings";
+import type { Role } from "@/lib/users";
 
 // The Needs you list (ASSISTANT-HANDOFF section 3 item 2, CC13 spec section 2). addNeedsYou is the
 // one way in for every feature. An item leaves only by being finished, skipped or snoozed, or when
 // the feature that added it finds the cause is gone (settleNeedsYou). Item text is data: it is shown
 // as text and never read as an instruction.
+//
+// Josh's texts are his (CC14 spec section 1), so an item about one is onlyJosh. Every reader below
+// takes the viewer and leaves those out unless the viewer is Josh; leaving the viewer out hides them.
 
 // A button on an item. `link` opens a page in the app; `run` calls a handler in needs/actions.ts.
 export type NeedsAction =
@@ -29,6 +33,8 @@ export type NeedsItem = {
   snoozedUntil: string | null;
   closedAt: string | null;
   closedBy: string | null;
+  onlyJosh: boolean;
+  messageText: string | null;
 };
 
 export type NewNeedsItem = {
@@ -41,6 +47,8 @@ export type NewNeedsItem = {
   job?: string | null;
   actions?: NeedsAction[];
   pinned?: boolean;
+  onlyJosh?: boolean;
+  messageText?: string | null; // the words of a text or email; deleted 30 days after the item closes
   at?: string;
 };
 
@@ -60,6 +68,8 @@ type Row = {
   snoozed_until: string | null;
   closed_at: string | null;
   closed_by: string | null;
+  only_josh: number;
+  message_text: string | null;
 };
 
 function toItem(r: Row): NeedsItem {
@@ -79,6 +89,8 @@ function toItem(r: Row): NeedsItem {
     snoozedUntil: r.snoozed_until,
     closedAt: r.closed_at,
     closedBy: r.closed_by,
+    onlyJosh: r.only_josh === 1,
+    messageText: r.message_text,
   };
 }
 
@@ -94,8 +106,8 @@ export function addNeedsYou(n: NewNeedsItem): { item: NeedsItem; created: boolea
   }
   const res = getDb()
     .prepare(
-      `INSERT INTO needs_you (source, source_label, source_ref, title, detail, board, job, actions, pinned, arrived_at)
-       VALUES (@source, @label, @ref, @title, @detail, @board, @job, @actions, @pinned, @at)
+      `INSERT INTO needs_you (source, source_label, source_ref, title, detail, board, job, actions, pinned, only_josh, message_text, arrived_at)
+       VALUES (@source, @label, @ref, @title, @detail, @board, @job, @actions, @pinned, @onlyJosh, @messageText, @at)
        ON CONFLICT(source, source_ref) WHERE status = 'open' DO NOTHING`,
     )
     .run({
@@ -108,6 +120,8 @@ export function addNeedsYou(n: NewNeedsItem): { item: NeedsItem; created: boolea
       job: n.job ?? null,
       actions: JSON.stringify(n.actions ?? []),
       pinned: n.pinned ? 1 : 0,
+      onlyJosh: n.onlyJosh ? 1 : 0,
+      messageText: n.messageText ?? null,
       at: n.at ?? nowEastern(),
     });
   const row = getDb()
@@ -121,43 +135,50 @@ export function getNeedsItem(id: number): NeedsItem | null {
   return r ? toItem(r) : null;
 }
 
+// Whether this person may see the item and press its buttons.
+export function maySee(item: NeedsItem, viewer: Role | null): boolean {
+  return !item.onlyJosh || viewer === "josh";
+}
+
 const isSnoozed = (i: NeedsItem, now: Date) => !!i.snoozedUntil && new Date(i.snoozedUntil).getTime() > now.getTime();
 
-function openItems(board: Board): NeedsItem[] {
+function openItems(board: Board, viewer: Role | null): NeedsItem[] {
   return (
     getDb()
       .prepare("SELECT * FROM needs_you WHERE board = ? AND status = 'open' ORDER BY pinned DESC, arrived_at, id")
       .all(board) as Row[]
-  ).map(toItem);
+  )
+    .map(toItem)
+    .filter((i) => maySee(i, viewer));
 }
 
 // What needs attention now: pinned first, then oldest first. A snoozed item is back at its time.
-export function listNeedsYou(board: Board, now: Date = new Date()): NeedsItem[] {
-  return openItems(board).filter((i) => !isSnoozed(i, now));
+export function listNeedsYou(board: Board, now: Date = new Date(), viewer: Role | null = null): NeedsItem[] {
+  return openItems(board, viewer).filter((i) => !isSnoozed(i, now));
 }
 
-export function listSnoozed(board: Board, now: Date = new Date()): NeedsItem[] {
-  return openItems(board)
+export function listSnoozed(board: Board, now: Date = new Date(), viewer: Role | null = null): NeedsItem[] {
+  return openItems(board, viewer)
     .filter((i) => isSnoozed(i, now))
     .sort((a, b) => new Date(a.snoozedUntil!).getTime() - new Date(b.snoozedUntil!).getTime());
 }
 
-export function countNeedsYou(board: Board, now: Date = new Date()): number {
-  return listNeedsYou(board, now).length;
+export function countNeedsYou(board: Board, now: Date = new Date(), viewer: Role | null = null): number {
+  return listNeedsYou(board, now, viewer).length;
 }
 
 // Finished and skipped items, newest first. Search looks at the title, detail, job and source.
-export function searchHistory(board: Board, query = "", limit = 100): NeedsItem[] {
+export function searchHistory(board: Board, query = "", viewer: Role | null = null, limit = 100): NeedsItem[] {
   const like = `%${query.trim().replace(/[\\%_]/g, "\\$&")}%`;
   return (
     getDb()
       .prepare(
-        `SELECT * FROM needs_you WHERE board = @board AND status != 'open'
+        `SELECT * FROM needs_you WHERE board = @board AND status != 'open' AND (only_josh = 0 OR @josh)
            AND (title LIKE @like ESCAPE '\\' OR detail LIKE @like ESCAPE '\\'
                 OR COALESCE(job, '') LIKE @like ESCAPE '\\' OR source_label LIKE @like ESCAPE '\\')
          ORDER BY closed_at DESC, id DESC LIMIT @limit`,
       )
-      .all({ board, like, limit }) as Row[]
+      .all({ board, like, limit, josh: viewer === "josh" ? 1 : 0 }) as Row[]
   ).map(toItem);
 }
 
@@ -194,4 +215,18 @@ export function settleNeedsYou(source: string, ref: string, at: string = nowEast
     .prepare("SELECT id FROM needs_you WHERE source = ? AND source_ref = ? AND status = 'open'")
     .get(source, ref) as { id: number } | undefined;
   if (r) close(r.id, "finished", "app", at);
+}
+
+// Someone turned out to be private, or the feature no longer applies: the item goes, words and all.
+export function removeNeedsYou(source: string, ref: string): void {
+  getDb().prepare("DELETE FROM needs_you WHERE source = ? AND source_ref = ?").run(source, ref);
+}
+
+// The words of texts are kept only while an item is open and 30 days after (CC14 spec section 3).
+export function forgetMessageText(now: Date = new Date(), days = 30): number {
+  const rows = getDb().prepare("SELECT id, closed_at FROM needs_you WHERE message_text IS NOT NULL AND closed_at IS NOT NULL").all() as { id: number; closed_at: string }[];
+  const old = rows.filter((r) => now.getTime() - new Date(r.closed_at).getTime() >= days * 86_400_000);
+  const forget = getDb().prepare("UPDATE needs_you SET message_text = NULL WHERE id = ?");
+  for (const r of old) forget.run(r.id);
+  return old.length;
 }

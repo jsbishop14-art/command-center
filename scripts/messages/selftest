@@ -1,0 +1,93 @@
+#!/usr/bin/python3
+"""Checks that texts work on this Mac (CC14 spec section 4). Run it in Terminal on the Mac mini:
+
+    scripts/messages/selftest                 permissions, and the times of the newest 5 threads
+    scripts/messages/selftest --send-to-me    also sends one text to your own number in Settings
+
+It prints no names, numbers or messages. Without --send-to-me it sends nothing.
+"""
+import importlib.util
+import os
+import sqlite3
+import sys
+import time
+from urllib.parse import quote
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("messages", os.path.join(HERE, "messages.py"))
+messages = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(messages)
+
+LIBRARY = os.path.expanduser("~/Library")
+DB = os.environ.get("CC_MESSAGES_DB") or os.path.join(LIBRARY, "Messages/chat.db")
+CALLS = os.environ.get("CC_CALLS_DB") or os.path.join(LIBRARY, "Application Support/CallHistoryDB/CallHistory.storedata")
+OSASCRIPT = os.environ.get("CC_OSASCRIPT") or "/usr/bin/osascript"
+APP_DB = os.environ.get("CC_DB_PATH") or os.path.join(LIBRARY, "Application Support/CommandCenter/cc.db")
+WAIT_MS = int(os.environ.get("CC_TEXT_WAIT_MS") or 60000)
+
+SAY = {
+    "ok": "Ready",
+    "no_access": "Not allowed. System Settings, Privacy & Security, Full Disk Access: switch on Terminal, then open a new Terminal window.",
+    "missing": "Not found on this Mac. Sign in to Messages and FaceTime once.",
+    "changed": "macOS changed how this is stored. Command Center needs an update.",
+    "not_allowed": "Not allowed. System Settings, Privacy & Security, Automation: switch on Messages under Terminal.",
+}
+
+
+def my_number():
+    try:
+        db = sqlite3.connect("file:" + quote(APP_DB) + "?mode=ro", uri=True)
+        row = db.execute("SELECT value FROM app_settings WHERE key = 'texts_my_number'").fetchone()
+        db.close()
+        return "+1" + row[0][2:] if row and row[0].startswith("p:") and len(row[0]) == 12 else None
+    except sqlite3.Error:
+        return None
+
+
+def main(args):
+    if [a for a in args if a != "--send-to-me"]:
+        print(__doc__)
+        return 2
+    r = messages.check({"look": ["messages", "calls"], "db": DB, "calls_db": CALLS, "osascript": OSASCRIPT})
+    accounts = r.get("accounts", [])
+    lines = [
+        ("Read Messages", r["messages"]),
+        ("Read the call history", r["calls"]),
+        ("Use Messages (Automation)", r["automation"]),
+        ("Messages signed in", "ok" if "iMessage" in accounts else "Open Messages, Settings, iMessage, and sign in."),
+        ("Text forwarding from the iPhone", "ok" if r.get("sms_seen") or "SMS" in accounts else "Not seen yet. iPhone: Settings, Apps, Messages, Text Message Forwarding."),
+    ]
+    good = True
+    for what, state in lines:
+        good = good and state == "ok"
+        print("%-33s %s" % (what, SAY.get(state, state)))
+    if r["messages"] == "ok":
+        chats = messages.scan(messages.open_read_only(DB, messages.MESSAGES_NEEDS), {})["chats"]
+        newest = sorted((c["lastAt"] for c in chats), reverse=True)[:5]
+        print("\nNewest threads:")
+        for at in newest:
+            print("  " + time.strftime("%a %b %d, %I:%M %p", time.localtime(at / 1000)))
+        good = good and bool(newest)
+    if "--send-to-me" in args:
+        number = my_number()
+        if not number:
+            print("\nNo text was sent: enter your mobile number in Settings, Assistant, Texts and calls first.")
+            return 1
+        print("\nSending one text to your own number. This takes up to two minutes ...")
+        db = messages.open_read_only(DB, messages.MESSAGES_NEEDS)
+        text = "Command Center test, %s" % time.strftime("%I:%M:%S %p")
+        got = messages.send(db, {"db": DB, "osascript": OSASCRIPT, "wait_ms": WAIT_MS, "guids": [], "handle": number, "services": ["iMessage", "SMS"], "text": text})
+        sent = got["state"] == "sent"
+        print("Sent, and Messages confirms it." if sent else "Not confirmed (%s). Look at your phone." % got.get("reason", got["state"]))
+        good = good and sent
+    print("\n" + ("Everything works." if good else "Something above needs fixing."))
+    return 0 if good else 1
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except messages.Stop as s:
+        print(SAY.get(s.kind, "Messages could not be read just now. Try again in a minute."))
+        sys.exit(1)

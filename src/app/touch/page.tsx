@@ -27,7 +27,7 @@ export default function TouchPage({
   if (!user) redirect("/signin");
 
   const idleMinutes = getTouchIdleMinutes();
-  const view = touchView(new Date(), idleMinutes);
+  const view = touchView(new Date(), idleMinutes, user.role);
   const idleOverride = num(searchParams.idle);
   const idleMs = idleOverride !== null ? idleOverride * 1000 : idleMinutes * 60_000;
   const pollMs = num(searchParams.poll) ?? 15_000;

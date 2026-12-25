@@ -17,7 +17,7 @@
 | 11 | CC11 | cc11-mac-fixes-google | docs/specs/CC11-BUILD-SPEC.md | 2, 2.1, 2.2, 4.4, 7.2, 7.3, 7.4, 1.1 | Landed |
 | 12 | CC12 | cc12-updater-sessions | docs/specs/CC12-BUILD-SPEC.md | 7.4, 7.5, 1.1 | Landed |
 | 13 | CC13 | cc13-assistant-foundation | docs/specs/CC13-BUILD-SPEC.md | Assistant 0-4, 6 | Landed |
-| 14 | CC14 | cc14-texts | docs/specs/CC14-BUILD-SPEC.md | Assistant 2, 3, 5 | Queued |
+| 14 | CC14 | cc14-texts | docs/specs/CC14-BUILD-SPEC.md | Assistant 2, 3, 5 | Landed |
 | 15 | CC15 | cc15-sweep | docs/specs/CC15-BUILD-SPEC.md | Assistant 2-5 | Queued |
 | 16 | CC16 | cc16-receipts-audit | docs/specs/CC16-BUILD-SPEC.md | Assistant 6 | Queued |
 | 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Queued |
@@ -151,6 +151,9 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 - After CC13 lands: run the installer once on the Mac mini. It moves the app from port 3000 to 3100 and turns on the
   parts that work only in the installed copy (docs/guides/beside_another_build.md). Turn on no Assistant switch until the
   go-live guide (CC18).
+- Texts and missed calls (CC14): the Mac and iPhone steps in docs/guides/texts_setup.md, at go-live. They include macOS
+  permissions only Josh can give. Then run scripts/messages/selftest once with --send-to-me, because no real text was
+  sent and no real message was read while building.
 - The other build on this Mac has to use the shared lock too, then the 24-hour side-by-side test (same guide).
 - Installing Command Center on the Mac mini once, after CC1 lands (one command from CC1's guide).
 - Connecting Google (calendars, Gmail) after CC3 and CC4 land. CC3 landed the calendar connect
@@ -196,6 +199,13 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## Landings
 
+- CC14, 2026-12-24. Merge "[Merge] CC14 (texts and missed calls)" into main. Landed on the local checks, no Actions run:
+  `sh scripts/check-all.sh` on 1e16c39, exit 0: lint, types, generated types, build, unit 456/456 at each of three clocks
+  (today, 2027-01-01, 2027-03-15), browser 101/101. The branch was 0 behind main (e0bf4f5). Only docs/ changed after the
+  tested commit. Spec checks 1 to 7 passed; evidence in docs/sessions/CC14-status.md. Migration 0012_texts lands with the
+  code: texts_threads, texts_marks, texts_people, texts_jobs, texts_alerts, texts_sends, idx_texts_sends_at, texts_calls,
+  texts_calls_done, and two columns on needs_you (only_josh, message_text). All four switches are off. No real text was
+  sent and no real message was read. Waits on Josh are listed above.
 - CC13, 2026-12-24. Merge "[Merge] CC13 (Assistant foundation)" into main. Landed on the local checks, no Actions run:
   `sh scripts/check-all.sh` on 5740532, exit 0 twice: lint, types, generated types, build, unit 337/337 at each of three
   clocks (today, 2027-01-01, 2027-03-15), browser 92/92. The branch was 0 behind main (b8f5b78). Only docs/ changed after

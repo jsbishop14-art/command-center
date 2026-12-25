@@ -767,6 +767,121 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    id: "0012_texts",
+    expects: [
+      { type: "table", name: "texts_threads" },
+      { type: "table", name: "texts_marks" },
+      { type: "table", name: "texts_people" },
+      { type: "table", name: "texts_jobs" },
+      { type: "table", name: "texts_alerts" },
+      { type: "table", name: "texts_sends" },
+      { type: "index", name: "idx_texts_sends_at" },
+      { type: "table", name: "texts_calls" },
+      { type: "table", name: "texts_calls_done" },
+    ],
+    up: (db) => {
+      db.exec(`
+        -- Texts and missed calls (CC14 spec section 3). Message text is read live from this Mac's own
+        -- Messages database and is never stored here. Times are Eastern timestamps.
+
+        -- One row per conversation Josh may see: a work contact, an unknown number, or a group he
+        -- picked. key is p:<number>, e:<email> or g:<chat id>. guids is a JSON list, because Messages
+        -- keeps SMS and iMessage with the same person apart. wait_row is the message that started the
+        -- wait; seen_row is the last one judged; dismissed_row is where he pressed No reply needed.
+        CREATE TABLE texts_threads (
+          key            TEXT PRIMARY KEY,
+          kind           TEXT NOT NULL CHECK (kind IN ('work', 'unknown', 'group')),
+          guids          TEXT NOT NULL,
+          title          TEXT NOT NULL DEFAULT '',   -- a group's own name
+          people         TEXT NOT NULL DEFAULT '[]', -- a group's members, as keys
+          service        TEXT NOT NULL DEFAULT '',
+          last_at        TEXT NOT NULL,
+          last_mine_at   TEXT,
+          unread         INTEGER NOT NULL DEFAULT 0,
+          wait           TEXT NOT NULL DEFAULT 'none' CHECK (wait IN ('you', 'them', 'none')),
+          wait_since     TEXT,
+          wait_row       INTEGER,
+          reason         TEXT NOT NULL DEFAULT '',
+          seen_row       INTEGER NOT NULL DEFAULT 0,
+          dismissed_row  INTEGER
+        );
+
+        -- What Josh said about a number or a group: work, personal, spam, or a group to include.
+        CREATE TABLE texts_marks (
+          key   TEXT PRIMARY KEY,
+          mark  TEXT NOT NULL CHECK (mark IN ('work', 'personal', 'spam', 'group')),
+          at    TEXT NOT NULL
+        );
+
+        -- What EZ Binder says about a number or email, so it is not asked again every time. found = 0
+        -- means EZ Binder has nobody with it.
+        CREATE TABLE texts_people (
+          key         TEXT PRIMARY KEY,
+          found       INTEGER NOT NULL,
+          name        TEXT NOT NULL DEFAULT '',
+          company     TEXT NOT NULL DEFAULT '',
+          kind        TEXT NOT NULL DEFAULT '',   -- client, lead, sub
+          contact_id  TEXT,
+          checked_at  TEXT NOT NULL
+        );
+
+        -- EZ Binder's open jobs and whose they are, for "a client with an active job".
+        CREATE TABLE texts_jobs (
+          project_id   TEXT PRIMARY KEY,
+          name         TEXT NOT NULL,
+          client_id    TEXT,
+          client_name  TEXT NOT NULL DEFAULT '',
+          client_keys  TEXT NOT NULL DEFAULT '[]', -- the client's numbers and emails, as keys
+          checked_at   TEXT NOT NULL
+        );
+
+        -- One urgent alert per wait, ever: the wait is the thread and the message that started it.
+        CREATE TABLE texts_alerts (
+          key       TEXT NOT NULL,
+          wait_row  INTEGER NOT NULL,
+          at        TEXT NOT NULL,
+          PRIMARY KEY (key, wait_row)
+        );
+
+        -- Every attempt to send, written before Messages is asked, so a crash never sends twice. The
+        -- text itself is not kept: digest only lets the app recognise it in Messages afterwards.
+        -- form_id is the one press of Send it answers to.
+        CREATE TABLE texts_sends (
+          id           INTEGER PRIMARY KEY,
+          form_id      TEXT NOT NULL UNIQUE,
+          key          TEXT NOT NULL,
+          purpose      TEXT NOT NULL CHECK (purpose IN ('reply', 'self')),
+          approved_by  TEXT NOT NULL,
+          digest       TEXT NOT NULL,
+          state        TEXT NOT NULL CHECK (state IN ('sending', 'sent', 'failed', 'unsure')),
+          reason       TEXT NOT NULL DEFAULT '',
+          at           TEXT NOT NULL,
+          finished_at  TEXT
+        );
+        CREATE INDEX idx_texts_sends_at ON texts_sends(at);
+
+        -- Missed calls still waiting for a call or text back; rebuilt on every look at the call history.
+        CREATE TABLE texts_calls (
+          key      TEXT PRIMARY KEY,
+          kind     TEXT NOT NULL CHECK (kind IN ('work', 'unknown')),
+          call_id  INTEGER NOT NULL,
+          at       TEXT NOT NULL,
+          count    INTEGER NOT NULL
+        );
+        -- Josh pressed No call back needed, up to this call.
+        CREATE TABLE texts_calls_done (
+          key      TEXT PRIMARY KEY,
+          call_id  INTEGER NOT NULL
+        );
+
+        -- Needs you items that only Josh sees (his texts), and the words of a text shown on one. The
+        -- words are deleted 30 days after the item closes.
+        ALTER TABLE needs_you ADD COLUMN only_josh INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE needs_you ADD COLUMN message_text TEXT;
+      `);
+    },
+  },
 ];
 
 // Other inbox/email settings (handoff §2, §2.1, §8.7) live in app_settings (migration 0002), a

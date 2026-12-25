@@ -10,6 +10,7 @@ if (target) {
   if (Number.isNaN(start)) throw new Error(`CC_TEST_NOW is not a date: ${target}`);
   const RealDate = Date;
   const offset = start - RealDate.now();
+  process.env.CC_TEST_OFFSET_MS = String(offset); // for a stand-in program that writes the time (fake_osascript.py)
 
   class ShiftedDate extends RealDate {
     constructor(...args: unknown[]) {
