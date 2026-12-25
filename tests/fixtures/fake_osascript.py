@@ -2,7 +2,7 @@
 """Stands in for osascript in tests. Never talks to Messages.
 
 It writes what it was asked to calls.jsonl beside the invented Messages database, then does what the
-file "mode" there says: sent (default), error, norow, slow, notallowed, refused, noaccount,
+file "mode" there says: sent (default), error, norow, slow, hang, notallowed, refused, noaccount,
 imessage-error (iMessage fails, SMS works), unsent (a row that is never marked sent), crash-late.
 """
 import json, os, sqlite3, sys, time
@@ -27,7 +27,9 @@ if mode == "refused":
 if mode == "norow":
     sys.exit(0)
 if mode == "slow":
-    time.sleep(2.5)
+    time.sleep(1)
+if mode == "hang":
+    time.sleep(20)
 bad = mode == "error" or (mode == "imessage-error" and how == "iMessage")
 db = sqlite3.connect(db_path, timeout=10)
 if how == "chat":

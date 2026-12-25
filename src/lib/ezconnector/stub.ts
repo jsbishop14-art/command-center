@@ -24,7 +24,9 @@ type StubState = {
   refresh: Set<string>;
   calls: { name: string; args: Record<string, unknown> }[];
   requests: string[];
+  people: StubPerson[]; // what search_contacts and search_subcontractors know
 };
+type StubPerson = { id: string; tool: "search_contacts" | "search_subcontractors"; [field: string]: string };
 
 function fresh(): StubState {
   return {
@@ -43,6 +45,11 @@ function fresh(): StubState {
     refresh: new Set(),
     calls: [],
     requests: [],
+    people: [
+      { id: "00000000-0000-4000-8000-0000000000c1", tool: "search_contacts", contact_type: "client", first_name: "Sample", last_name: "Client", mobile: "(561) 555-0111" },
+      { id: "00000000-0000-4000-8000-0000000000c2", tool: "search_contacts", contact_type: "lead", first_name: "Sample", last_name: "Lead", mobile: "561-555-0112" },
+      { id: "00000000-0000-4000-8000-0000000000c3", tool: "search_subcontractors", company_name: "Sample Tile Co", phone: "5615550113" },
+    ],
   };
 }
 
@@ -139,8 +146,17 @@ function mcp(s: StubState, init: RequestInit): Response {
     return m.params?.cursor ? reply({ tools: s.tools.slice(half) }) : reply({ tools: s.tools.slice(0, half), nextCursor: "page-2" });
   }
   s.calls.push({ name: m.params?.name ?? "", args: m.params?.arguments ?? {} });
+  const name = m.params?.name;
+  const args = m.params?.arguments ?? {};
+  if (name === "add_contact") {
+    s.people.push({ id: `00000000-0000-4000-8000-${id().slice(0, 12)}`, tool: "search_contacts", ...(args as Record<string, string>) });
+  }
   const data =
-    m.params?.name === "list_projects"
+    name === "search_contacts" || name === "search_subcontractors"
+      ? { results: s.people.filter((p) => p.tool === name && JSON.stringify(p).replace(/\D/g, "").includes(String(args.query).replace(/\D/g, "") || "none")) }
+      : name === "get_project"
+        ? { project: { id: args.project_id, client: String(args.project_id).endsWith("1") ? { id: "00000000-0000-4000-8000-0000000000c1", name: "Sample Client" } : null, line_items: [] } }
+        : name === "list_projects"
       ? { projects: [{ id: "00000000-0000-4000-8000-000000000001", name: "Sample Kitchen" }, { id: "00000000-0000-4000-8000-000000000002", name: "Sample Pool House" }] }
       : { ok: true };
   return reply({ content: [{ type: "text", text: JSON.stringify(data) }] });

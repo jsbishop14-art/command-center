@@ -151,6 +151,9 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 - After CC13 lands: run the installer once on the Mac mini. It moves the app from port 3000 to 3100 and turns on the
   parts that work only in the installed copy (docs/guides/beside_another_build.md). Turn on no Assistant switch until the
   go-live guide (CC18).
+- Texts and missed calls (CC14): the Mac and iPhone steps in docs/guides/texts_setup.md, at go-live. They include macOS
+  permissions only Josh can give. Then run scripts/messages/selftest once with --send-to-me, because no real text was
+  sent and no real message was read while building.
 - The other build on this Mac has to use the shared lock too, then the 24-hour side-by-side test (same guide).
 - Installing Command Center on the Mac mini once, after CC1 lands (one command from CC1's guide).
 - Connecting Google (calendars, Gmail) after CC3 and CC4 land. CC3 landed the calendar connect

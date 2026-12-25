@@ -47,7 +47,7 @@ for (const who of ["josh", "christine"] as const) {
     await page.getByRole("button", { name: "Close" }).click();
     await openSettings(page);
     for (const f of FEATURES) await expect(page.getByTestId(`state-${f.key}`)).toHaveText("Off");
-    await expect(page.getByTestId("switch-texts")).toHaveCount(0); // a later build's cannot be turned on
+    await expect(page.getByTestId("switch-promises")).toHaveCount(0); // a later build's cannot be turned on
     await nav(page).getByRole("link", { name: "Touch screen" }).click();
     await expect(page.getByTestId("touch-stat-Needs you")).toHaveCount(0);
     await expect(page.getByTestId("touch-usage-dashboard")).toHaveCount(1);

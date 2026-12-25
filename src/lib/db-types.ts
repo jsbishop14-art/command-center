@@ -309,6 +309,8 @@ export interface NeedsYou {
   snoozed_until?: string | null;
   closed_at?: string | null;
   closed_by?: string | null;
+  only_josh: number;
+  message_text?: string | null;
 }
 
 export interface PhoneLookups {
@@ -384,6 +386,81 @@ export interface SyncRuns {
   finished_at?: string | null;
   failed: string;
   tokens_read: number;
+}
+
+export interface TextsAlerts {
+  key: string;
+  wait_row: number;
+  at: string;
+}
+
+export interface TextsCalls {
+  key: string;
+  kind: string;
+  call_id: number;
+  at: string;
+  count: number;
+}
+
+export interface TextsCallsDone {
+  key: string;
+  call_id: number;
+}
+
+export interface TextsJobs {
+  project_id: string;
+  name: string;
+  client_id?: string | null;
+  client_name: string;
+  client_keys: string;
+  checked_at: string;
+}
+
+export interface TextsMarks {
+  key: string;
+  mark: string;
+  at: string;
+}
+
+export interface TextsPeople {
+  key: string;
+  found: number;
+  name: string;
+  company: string;
+  kind: string;
+  contact_id?: string | null;
+  checked_at: string;
+}
+
+export interface TextsSends {
+  id: number;
+  form_id: string;
+  key: string;
+  purpose: string;
+  approved_by: string;
+  digest: string;
+  state: string;
+  reason: string;
+  at: string;
+  finished_at?: string | null;
+}
+
+export interface TextsThreads {
+  key: string;
+  kind: string;
+  guids: string;
+  title: string;
+  people: string;
+  service: string;
+  last_at: string;
+  last_mine_at?: string | null;
+  unread: number;
+  wait: string;
+  wait_since?: string | null;
+  wait_row?: number | null;
+  reason: string;
+  seen_row: number;
+  dismissed_row?: number | null;
 }
 
 export interface TwilioCache {

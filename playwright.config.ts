@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // Browser tests (handoff 7.5: sign in as each login, reach every screen from the app's own menus).
@@ -37,6 +38,11 @@ export default defineConfig({
       CC_SECRET_KEY:
         process.env.CC_SECRET_KEY ||
         "0000000000000000000000000000000000000000000000000000000000000000",
+      // CC14: invented Messages and call history files, and a stand-in for osascript. Never the Mac's own.
+      CC_MESSAGES_DB: path.resolve(".e2e/messages/chat.db"),
+      CC_CALLS_DB: path.resolve(".e2e/messages/calls.db"),
+      CC_OSASCRIPT: path.resolve("tests/fixtures/fake_osascript.py"),
+      CC_TEXT_WAIT_MS: "3000",
       NODE_ENV: "production",
     },
   },

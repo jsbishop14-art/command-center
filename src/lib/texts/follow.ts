@@ -301,6 +301,12 @@ export async function matchPeople(now: Date = new Date()): Promise<void> {
     askAgainAt = now.getTime() + 30 * 60_000; // EZ Binder did not answer: leave it alone for half an hour
     throw e;
   }
+  // Someone just found is work now, not unknown. Look again at once, or their thread would be off the
+  // screen until the next round.
+  const people = new Directory();
+  const changed = (t: { key: string; kind: string }) => t.kind !== "group" && people.person(t.key).standing !== t.kind;
+  if (listThreads().some(changed)) await followTexts(now);
+  if (listMissedCalls().some(changed)) await followCalls(now);
   offerToAdd();
 }
 export function resetMatchForTest(): void {

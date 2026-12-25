@@ -64,7 +64,35 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 ## Decided without asking
 
-(filled in as the build goes)
+- D-1. Texts, Missed calls and every Needs you item made from them are Josh's alone. Christine sees no menu item, count,
+  history or button. The touch screen names a waiting client only when signed in as Josh. Otherwise it says how many.
+- D-2. An unknown number is listed for 30 days with its number and time only. Its words are read when Josh opens it, and
+  it is never counted as waiting. Short codes (banks, sign-in codes) are never shown.
+- D-3. Waiting looks back 60 days. "Handled" lists the last 7 days with the reason.
+- D-4. The urgent 2 hours count only time inside alert hours, so a text at 9:00 PM is not urgent at 7:00 AM. The hours can
+  be changed in Settings. Any open project of the client counts as an active job.
+- D-5. EZ Binder is asked about a number only when it is not marked personal or spam or left out, 10 at a time. A match is
+  kept 7 days, no match 1 day.
+- D-6. Marking a number Spam also marks it in Phone lookup. Marking someone personal deletes what was kept about them.
+- D-7. For an unknown missed caller the screen shows a stored lookup or a Look up button. It never looks up by itself,
+  because Twilio charges for each one.
+- D-8. Missed calls look back 14 days. A "No call back needed" button was added.
+- D-9. An SMS thread is answered by SMS. Any other goes by iMessage, then SMS only after a definite failure, never after a
+  timeout. "Not sent" after a timeout says to check the phone first.
+- D-10. The words of a reply that did not go out are kept in memory only, so Open on iPhone works until a restart.
+- D-11. Alerts to himself count toward the 30 texts an hour.
+- D-12. A line under People to leave out that matches nobody is pointed out in Settings, because it would do nothing.
+- D-13. On a phone the menu is now one row that scrolls sideways, on every screen. Before, each screen sat below the whole
+  menu, and Open on iPhone is used on the phone.
+- D-14. The browser tests keep their invented Messages files in .e2e/, which is not committed.
+
+Not proven here, to check at go-live (no real text, message, call or EZ Binder record was touched):
+
+- That Messages sends through the AppleScript on this macOS, and marks the row the way the script expects.
+- The macOS permission questions, and that a Node update asks for them again.
+- The real call history and its answered and missed marks.
+- The real shape of EZ Binder's answers, and the first_name and last_name fields of add_contact.
+- The Open on iPhone link on a real iPhone, above all for a group.
 
 ## Questions
 
@@ -73,7 +101,10 @@ None.
 ## Progress
 
 - Start, 2026-12-24: branch from main e0bf4f5.
+- Step 1 (a1d8dc1): the local script, waiting rules, storage 0012, screens, settings.
+- Step 2: tests, self-test, setup guide, phone layout. Two faults found by the browser test and fixed: a person just
+  matched to EZ Binder left the screen for up to 30 seconds, and the count on the selected menu item could not be read.
 
 ## PICK UP HERE
 
-Step 1 is the local script (scripts/messages/).
+Everything is built. Next: rebase on main, `sh scripts/check-all.sh`, fill in the checks table, merge, record the landing.
