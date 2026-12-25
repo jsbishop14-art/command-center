@@ -30,4 +30,13 @@ Mobile was "held until the build is complete". Leave room for native Mac and Win
 
 ## 3. Found during Josh's testing
 
-(add here as they come)
+- **Public home page and privacy policy, for publishing the Google consent screen.** Google's Audience page blocks
+  "Publish app" (still Testing, so every Google sign-in expires after 7 days): "Valid app name, support email, homepage
+  url, and privacy policy url are required for switching the app to external production mode." Both links must be on an
+  authorized domain: worthpropops.com (registered at Cloudflare 2026-11-19, serves only the tunnel today). The Google
+  Cloud project is under Josh's personal Google account; 4 accounts connect (Josh personal, Josh work, Christine, the
+  intake mailbox). Josh, 2026-12-25, choosing "B" (add the pages to Command Center in the next build) over a Cloudflare
+  Pages upload now or staying in Testing: "B / keep family name out of it". So: no family name on either page. The pages
+  must open without the Cloudflare Access PIN (an Access bypass for those two paths; say so in the go-live guide) and
+  without a Command Center sign-in. Terms of service are not required. Until this lands, Google feeds need Reconnect
+  every 7 days.
