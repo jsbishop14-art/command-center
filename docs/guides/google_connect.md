@@ -5,8 +5,10 @@ and nudge drafts use your real Gmail, and notes emailed or texted to the intake 
 pending notes. You do this once on the Mac mini. It takes about fifteen minutes, mostly waiting on
 Google's screens.
 
-Command Center only ever **reads** your mail and calendars and **creates drafts**. It never sends
-email and never deletes anything (CLAUDE §8).
+Command Center **reads** your mail and calendars and **creates drafts**. The only email it can send
+is your own summary, and later receipts, to the two addresses you set in Settings. On your work
+calendar it can add a time both sides agreed on, and take off only what it added. It never invites
+anyone, and never changes an event that has other guests (CLAUDE §8, docs/guides/sweep_setup.md).
 
 ## What you are setting up
 
@@ -41,7 +43,8 @@ You will connect, each to whichever Google account owns it:
 3. Fill the required fields: app name `Command Center`, your email for the support and developer
    contact. You do not need a logo or a homepage. Save and continue.
 4. **Scopes**: you can leave this empty here — Command Center asks for exactly the scopes it needs
-   when you connect (read-only Calendar, read Gmail, and create Gmail drafts). Save and continue.
+   when you connect (read Calendar, change events on the Josh work calendar only, read Gmail, create Gmail drafts, and
+   send the summary). Save and continue.
 5. **Test users**: add every Google account that will connect — your main account, Christine's
    account, and **evanmbishop23@gmail.com**. Save and continue.
 
@@ -53,7 +56,7 @@ stops working and Command Center shows it on the **Problems** screen with a **Re
 you click Reconnect and sign in again, which takes a few seconds per account.
 
 To avoid the weekly reconnect, you can **Publish** the app (consent screen → Publish app). Because
-you are the only users and the app only reads mail/calendars and creates drafts, publishing to
+you are the only users, publishing to
 "In production" for your own accounts is fine and stops the 7-day expiry. Google may show an
 "unverified app" warning on the sign-in screen; click **Advanced → go to Command Center** to
 continue — verification is only needed for apps shared with the public, which this is not (spec §5
@@ -91,11 +94,11 @@ choice).
 ## Step 6 — Connect each account
 
 1. **Settings → Home feeds**: click **Connect** on each calendar. Google's own sign-in opens; sign
-   in to the account that owns that calendar and allow the read-only calendar access. Christine
-   connects her calendar from her own login.
+   in to the account that owns that calendar and allow the access it asks for: read only, except Josh
+   work, which also asks to change events. Christine connects her calendar from her own login.
 2. **Settings → Inbox & email**: click **Connect** on **Gmail** (sign in as Josh) and on **Intake
-   mailbox** (sign in to evanmbishop23@gmail.com). Gmail asks to read mail and manage drafts — it
-   never asks to send.
+   mailbox** (sign in to evanmbishop23@gmail.com). Gmail asks to read mail, manage
+   drafts and send. If you connected Gmail or Josh work before the sweep was built, connect both again.
 3. Click **Refresh** (top bar). The Today panel fills with real events; Awaiting reply and the Inbox
    fill from real mail.
 

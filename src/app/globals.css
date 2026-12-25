@@ -1942,4 +1942,5 @@ select:focus {
   .nav a { width: auto; flex: 0 0 auto; gap: 8px; }
   .nav .sep, .nav .section-label, .nav .feed-status { display: none; }
   .main { padding: 16px; }
+  .main code.mono { overflow-wrap: anywhere; }
 }

@@ -289,7 +289,8 @@ test("josh: what may happen without asking is offered, turned on and turned off"
   db.prepare("DELETE FROM sweep_spam").run();
   for (let i = 0; i < 5; i++) db.prepare("INSERT INTO sweep_spam (key, state, found_at, decided_at, decided_by) VALUES (?, 'confirmed', ?, ?, 'josh')").run(`p:561555017${i}`, old, old);
   await signIn(page, "josh");
-  await runSweep(page, "nothing new");
+  // His own reply in a thread about a time is read again: it may be the agreement.
+  await runSweep(page, "1 conversation read, 0 items found");
   await openNeeds(page);
   await page.getByTestId("needs-run-sweep-auto-on").click();
   await expect(page.getByTestId("needs-run-sweep-auto-on")).toHaveCount(0);

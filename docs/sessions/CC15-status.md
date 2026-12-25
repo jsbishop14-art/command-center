@@ -64,7 +64,50 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 ## Decided without asking
 
-None yet.
+- D-1. Command Center does not press Messages' Delete and Report Junk. It could not be proved reliable here without
+  touching Josh's real Messages. As the spec allows, the hidden list landed and the app says to report it on the iPhone.
+- D-2. The work calendar connection now also asks to change events, because the table needs it. Nothing is granted until
+  Josh connects it again himself. The other two calendars stay read only.
+- D-3. Everything the sweep finds is Josh's alone, texts and email. A lead's card is on his board, which Christine can
+  see, so it holds the name or number and none of the message.
+- D-4. The sweep reads new messages from unknown numbers, which is how a new lead or spam is found. People left out,
+  marked personal or marked spam are dropped before their words are looked at.
+- D-5. "ok" after a message with a day or time still goes to Claude: it may be the agreement. New messages from Josh alone go
+  only when they hold a promise or a time.
+- D-6. A time only Josh offered makes no item. "Agreed" is checked by code: both wrote, and the hour is in their words.
+  Without a time, or if it does not hold up, it is a Not sure item.
+- D-7. One Claude call holds up to 60 conversations. The rest wait for the next sweep. The first run may use several calls.
+- D-8. Numbers and J numbers share one pool, so 3 and J3 are never both in use. "1 2 5 skip" could mean two things, so it
+  does nothing. Other notes Josh texts himself are left alone.
+- D-9. A command counts only when Messages records it as sent by him, after the first summary, and less than a day old.
+- D-10. The summary text waits for alert hours. The email goes at once. A text Messages never confirmed counts as sent, so
+  his answers still work, and it is not repeated.
+- D-11. Only Josh sets the two email addresses, his own number, which replies send by themselves, and spam that confirms
+  itself. Christine can still change the sweep's times, switches and the delivery person.
+- D-12. Only three reply kinds can ever send by themselves: confirming a time, acknowledging a delivery, saying it was
+  received. A day or time in one must already have been said by Josh. It also needs the summary and Send approved replies
+  on, so it is always listed.
+- D-13. Spam may confirm itself after 30 days with no wrong calls and at least 5 confirmed, so a quiet month is not enough.
+- D-14. Reverting a delivery takes it off the calendar. EZ Binder's connector has no delete, so the app says where to
+  delete the appointment there.
+- D-15. A stored Phone lookup is used. The sweep never starts a lookup, because each one costs money.
+- D-16. The accounting receipt address can be entered now. Receipts are sent from CC16 on.
+- D-17. After the first run, somebody newly marked work brings only messages from the day before that run onward, not 60
+  days.
+
+Not proven here, to check at go-live (no real text, email, calendar or EZ Binder record was touched):
+
+- Real Gmail and Google Calendar answers. The stand-in follows Google's documented shapes.
+- How Messages records a text Josh sends to himself.
+- The real shape of EZ Binder's get_project_team answer. If the person is not found, it becomes an item.
+- How well Claude sorts real messages. Only invented answers were used.
+
+Found on the way, not changed (outside this spec):
+
+- F-1. Awaiting reply and note intake do not read real Gmail yet: realListSentThreads and realListIntakeMessages in
+  src/lib/feeds/google.ts return nothing.
+- F-2. The Home calendars ask Google for a calendar named like "josh_work" and use a fixed winter offset, so live they will
+  probably fail. The sweep does not use that code: it asks for each account's main calendar.
 
 ## Questions
 
@@ -73,7 +116,21 @@ None.
 ## Progress
 
 - Start, 2026-12-24: branch from main 69cbd86.
+- Step 1 (27593fc): storage 0013, sweep, approvals, learning, spam list, Summary screen, settings.
+- Step 2 (fd8799f): tests for checks 1 to 8. Two faults found and fixed: the line above a quoted email was sent to Claude
+  with an address in it, and two answers with the same words in one look collided.
+- Step 3: browser tests, guide, docs. One more fault found and fixed: a message that reached the Mac late, stamped before the
+  first run ended, was never read.
+
+## Checks (spec section 6)
+
+CHECKS_TABLE
+
+## Waits on Josh
+
+- At go-live, not before: docs/guides/sweep_setup.md. He connects his work Gmail and work calendar again, enters his work
+  address and the delivery person, and turns the switches on.
 
 ## PICK UP HERE
 
-Step 1: storage 0013, the filter, the batch and the result handling.
+Run `sh scripts/check-all.sh`, fill in the checks table, land.

@@ -574,6 +574,16 @@ describe("the first run (check 7)", () => {
     expect(findItems("1").length).toBe(5);
   });
 
+  it("a text and an email that arrive late, stamped before the first run ended, are still read", async () => {
+    await sweep();
+    text(A, "Which grout, again?", { at: ago(5 * MIN) }); // a thread it knows
+    text("+15615550192", "Which grout for the hall?", { at: ago(5 * MIN) }); // one it does not
+    mail({ body: "Which grout for the bath?", at: ago(5 * MIN) });
+    text("+15615550193", "Which grout, last month?", { at: ago(30 * DAY) });
+    later(MIN);
+    expect(await sweep()).toContain("3 conversations read, 3 items found");
+  });
+
   it("the first run stopped half way and run again: no duplicates", async () => {
     for (let i = 0; i < 70; i++) mail({ from: `P${i} <p${i}@people.example>`, body: `Which grout ${i}?`, at: ago(DAY) });
     await sweep();

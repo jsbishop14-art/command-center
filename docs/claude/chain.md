@@ -151,6 +151,8 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 - After CC13 lands: run the installer once on the Mac mini. It moves the app from port 3000 to 3100 and turns on the
   parts that work only in the installed copy (docs/guides/beside_another_build.md). Turn on no Assistant switch until the
   go-live guide (CC18).
+- The sweep (CC15): docs/guides/sweep_setup.md, at go-live. Josh connects his work Gmail and work calendar again to grant
+  sending and adding events, enters his work address and the delivery person, and turns the switches on.
 - Texts and missed calls (CC14): the Mac and iPhone steps in docs/guides/texts_setup.md, at go-live. They include macOS
   permissions only Josh can give. Then run scripts/messages/selftest once with --send-to-me, because no real text was
   sent and no real message was read while building.

@@ -93,26 +93,28 @@ const settled = (lines: Line[]) => !lines.some((l) => l.fresh) || settledByCode(
 export async function collect(now: Date): Promise<Collected> {
   const firstDone = getSetting(FIRST_DONE);
   const oldest = now.getTime() - FIRST_RUN_DAYS * DAY;
-  // After the first run, a thread seen for the first time brings only what came since then.
-  const floor = firstDone ? Math.max(oldest, new Date(firstDone).getTime()) : oldest;
+  // After the first run, a thread seen for the first time (somebody just marked work) brings only what came
+  // since then, and the day before: a text can reach the Mac later than its own time says.
+  const newFloor = firstDone ? Math.max(oldest, new Date(firstDone).getTime() - DAY) : oldest;
   const out: Collected = { ask: [], settled: [], spamByLookup: [], dropped: {} };
   const count = (d: Dropped | "ack") => (out.dropped[d] = (out.dropped[d] ?? 0) + 1);
   const people = new Directory();
-  if (featureOn("texts")) await fromTexts(now, floor, people, out, count, !firstDone);
-  if (mailReady()) await fromMail(floor, people, out, count);
+  if (featureOn("texts")) await fromTexts(now, { known: oldest, first: newFloor }, people, out, count, !firstDone);
+  if (mailReady()) await fromMail(newFloor, people, out, count);
   out.ask.sort((a, b) => a.lines[a.lines.length - 1].at - b.lines[b.lines.length - 1].at);
   return out;
 }
 
-async function fromTexts(now: Date, floor: number, people: Directory, out: Collected, count: (d: Dropped | "ack") => void, first: boolean): Promise<void> {
+async function fromTexts(now: Date, floors: { known: number; first: number }, people: Directory, out: Collected, count: (d: Dropped | "ack") => void, first: boolean): Promise<void> {
   await followTexts(now);
   const cursors = new Map((getDb().prepare("SELECT ref, upto FROM sweep_seen WHERE channel = 'text'").all() as { ref: string; upto: number }[]).map((r) => [r.ref, r.upto]));
   const allowed = (t: Thread) => (t.kind === "group" ? people.groupPicked(t.key, t.title) : people.person(t.key).standing !== "hidden");
-  const recent = listThreads().filter((t) => allowed(t) && new Date(t.lastAt).getTime() >= floor);
+  const recent = listThreads().filter((t) => allowed(t) && new Date(t.lastAt).getTime() >= floors.known);
   const words = await readMessages(recent.map((t) => ({ key: t.key, guids: t.guids })), first ? 200 : 40, people.leftOutKeys());
   for (const t of recent) {
     const messages = words[t.key] ?? [];
     const cursor = cursors.get(t.key) ?? 0;
+    const floor = cursor ? floors.known : floors.first;
     const upto = Math.max(cursor, ...messages.map((m) => m.row));
     if (upto === cursor) continue;
     const seen: Seen = { channel: "text", ref: t.key, upto };
@@ -152,8 +154,8 @@ async function fromTexts(now: Date, floor: number, people: Directory, out: Colle
   }
 }
 
-async function fromMail(floor: number, people: Directory, out: Collected, count: (d: Dropped | "ack") => void): Promise<void> {
-  const since = Math.max(floor, Number(getSetting(MAIL_SINCE) ?? 0));
+async function fromMail(newFloor: number, people: Directory, out: Collected, count: (d: Dropped | "ack") => void): Promise<void> {
+  const since = Number(getSetting(MAIL_SINCE) ?? newFloor);
   const done = new Set((getDb().prepare("SELECT ref FROM sweep_seen WHERE channel = 'email'").all() as { ref: string }[]).map((r) => r.ref));
   const fresh = (await mailSince(since)).filter((m) => !done.has(m.id));
   if (fresh.length === 0) return;
