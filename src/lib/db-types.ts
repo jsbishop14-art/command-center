@@ -311,6 +311,7 @@ export interface NeedsYou {
   closed_by?: string | null;
   only_josh: number;
   message_text?: string | null;
+  draft?: string | null;
 }
 
 export interface PhoneLookups {
@@ -352,6 +353,79 @@ export interface Sessions {
   user_id: number;
   created_at: string;
   expires_at: string;
+}
+
+export interface SweepChanges {
+  id: number;
+  item_id: number;
+  kind: string;
+  target: string;
+  label: string;
+  note: string;
+  at: string;
+  reverted_at?: string | null;
+}
+
+export interface SweepCommands {
+  guid: string;
+  at: string;
+  result: string;
+}
+
+export interface SweepExamples {
+  id: number;
+  reply_kind: string;
+  result: string;
+  draft?: string | null;
+  sent?: string | null;
+  at: string;
+}
+
+export interface SweepItems {
+  id: number;
+  ref: string;
+  state: string;
+  kind: string;
+  channel: string;
+  thread: string;
+  upto: string;
+  title: string;
+  detail: string;
+  job?: string | null;
+  data: string;
+  draft?: string | null;
+  reply_kind?: string | null;
+  number?: number | null;
+  numbered_at?: string | null;
+  needs_id?: number | null;
+  outcome: string;
+  summary_id?: number | null;
+  at: string;
+}
+
+export interface SweepSeen {
+  channel: string;
+  ref: string;
+  upto: number;
+  at: string;
+}
+
+export interface SweepSpam {
+  key: string;
+  state: string;
+  found_at: string;
+  decided_at?: string | null;
+  decided_by?: string | null;
+}
+
+export interface SweepSummaries {
+  id: number;
+  at: string;
+  counts: string;
+  text_state: string;
+  text_at?: string | null;
+  email_state: string;
+  email_at?: string | null;
 }
 
 export interface SyncChanges {

@@ -7,12 +7,13 @@ import { revertSyncChange, revertAllFromRun, type RevertOutcome } from "@/lib/sy
 import { usageSummary, usage30Days, type UsageSummary } from "@/lib/sync/usage";
 import { lastRun, type SyncRun, type SyncItemKey } from "@/lib/sync/store";
 import { featureOn } from "@/lib/assistant/features";
+import { sweepWithSync } from "@/lib/assistant/sweep";
 import { readMeters, type Meters } from "@/lib/claude/usage";
 import type { DailyUsage } from "@/lib/sync/store";
 import type { Actor } from "@/lib/kanban/types";
 
-// Server actions behind the Sync-with-Claude button (handoff §5.1). Claude runs only when Josh (or
-// Christine) presses Run sync here — there is no timer (handoff §8). The changes are attributed to
+// Server actions behind the Sync-with-Claude button (handoff §5.1). These items run only when Josh (or
+// Christine) presses Run sync here. The text and email sweep has its own times in Settings. The changes are attributed to
 // actor claude; `by` records the login who pressed it. Signed-out callers are refused.
 
 function actorOrNull(): Actor | null {
@@ -27,6 +28,7 @@ export type SyncInfo = {
   usage30: DailyUsage[];
   lastRunAt: string | null;
   meters: Meters | null; // only while the Token meters switch is on
+  sweepOn: boolean;
 };
 
 // What the dialog shows before a run: per-item "new" counts and the usage tiles + 30-day chart.
@@ -39,10 +41,11 @@ export async function syncInfoAction(): Promise<SyncInfo | { error: string }> {
     usage30: usage30Days(),
     lastRunAt: prev?.finishedAt ?? null,
     meters: featureOn("token_meters") ? readMeters() : null,
+    sweepOn: featureOn("text_email_sweep"),
   };
 }
 
-export async function runSyncAction(items: SyncItemKey[]): Promise<{ run: SyncRun } | { error: string }> {
+export async function runSyncAction(items: SyncItemKey[]): Promise<{ run: SyncRun; sweep: string | null } | { error: string }> {
   const by = actorOrNull();
   if (!by) return { error: "Sign in first." };
   const requested = (items ?? ALL_ITEMS).filter((i): i is SyncItemKey => ALL_ITEMS.includes(i));
@@ -54,9 +57,11 @@ export async function runSyncAction(items: SyncItemKey[]): Promise<{ run: SyncRu
     if (e instanceof SyncBusyError) return { error: e.message };
     throw e;
   }
+  // The text and email sweep also runs with Sync, while its switch is on. Both logins see only counts.
+  const sweep = await sweepWithSync(by);
   // The Inbox count and card lists may have changed.
   revalidatePath("/", "layout");
-  return { run };
+  return { run, sweep };
 }
 
 export async function revertSyncAction(

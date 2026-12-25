@@ -4,6 +4,8 @@ import { switchOn } from "./features";
 import { heartbeatTick } from "./heartbeat";
 import { sweepTick } from "./sweep";
 import { textsTick } from "@/lib/texts/follow";
+import { commandsTick } from "@/lib/sweep/commands";
+import { sweepUpkeep } from "@/lib/sweep/run";
 
 // The app's own timer for the Assistant, started once when the server starts (src/instrumentation.ts).
 // Every part checks its own switch, so with every switch off a tick does nothing.
@@ -15,7 +17,11 @@ export async function tick(now: Date = new Date()): Promise<void> {
     () => heartbeatTick(now),
     () => sweepTick(now),
     () => dailyToolCheck(now),
-    () => textsTick(now),
+    async () => {
+      await textsTick(now);
+      await commandsTick(now);
+    },
+    () => sweepUpkeep(now),
     () => (switchOn("needs_you") ? askForCapIfDue(now) : false),
   ];
   // Side by side, so a slow part (EZ Binder not answering) never delays the outage-alert call.

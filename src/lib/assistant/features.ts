@@ -4,6 +4,9 @@ import { getHeartbeatAddress } from "./heartbeat-settings";
 import { connectorStatus, blockedTools } from "@/lib/ezconnector/state";
 import { liveAI } from "@/lib/sync/mode";
 import { lastCheck, myKey } from "@/lib/texts/settings";
+import { mayWriteCalendar } from "@/lib/mail/calendar";
+import { mailReady } from "@/lib/mail/read";
+import { allowedAddress, maySendMail } from "@/lib/mail/send";
 import type { ToolName } from "@/lib/ezconnector/tools";
 
 // Every Assistant feature has a switch, off when it lands (ASSISTANT-HANDOFF sections 3 and 6). With
@@ -27,6 +30,9 @@ const needsList = () => (switchOn("needs_you") ? [] : ["Turn on the Needs you li
 const needsTexts = () => (switchOn("texts") ? [] : ["Turn on the Texts screen"]);
 // macOS's own permissions, as of the last Check under Texts and calls.
 const allowed = (key: string) => (lastCheck()?.list.find((p) => p.key === key)?.ready ? [] : ["Press Check under Texts and calls below"]);
+const needsSweep = () => (switchOn("text_email_sweep") ? [] : ["Turn on the Text and email sweep"]);
+const needsCalendar = () => (mayWriteCalendar() ? [] : ["Connect the Josh work calendar again above, so it can be added to"]);
+const needsMailSend = () => (!allowedAddress("summary") ? ["Enter your work address below for the email"] : maySendMail() ? [] : ["Connect Gmail again above, so the summary can be emailed"]);
 const needsEzb = () => (connectorStatus().state === "connected" ? [] : ["Connect EZ Binder below"]);
 
 export const FEATURES: FeatureDef[] = [
@@ -41,14 +47,14 @@ export const FEATURES: FeatureDef[] = [
   { key: "missed_calls", build: "CC14", built: true, label: "Missed calls", detail: "A call-back list from this Mac's call history. Only Josh sees it", setup: () => [...allowed("calls"), ...(switchOn("texts") ? [] : ["Turn on the Texts screen, so texting back clears a call"])] },
   { key: "send_replies", build: "CC14", built: true, label: "Send approved replies", detail: "Sends a text reply you approved from your own number", setup: () => [...needsTexts(), ...allowed("automation")] },
 
-  { key: "text_email_sweep", build: "CC15", built: false, label: "Text and email sweep", detail: "Finds what needs you in new work texts and email" },
-  { key: "promises", build: "CC15", built: false, label: "Promises", detail: "Reminds you of what you said you would do" },
-  { key: "leads", build: "CC15", built: false, label: "Leads", detail: "A card, a first reply and three open times for a visit" },
-  { key: "appointments", build: "CC15", built: false, label: "Appointments and deliveries", detail: "Puts agreed times on your calendar", tools: ["create_appointment"] },
-  { key: "text_approvals", build: "CC15", built: false, label: "Summary and approvals by text", detail: "A numbered summary after each sweep that you can answer" },
-  { key: "reply_learning", build: "CC15", built: false, label: "Reply learning", detail: "Drafts learn from the replies you keep and edit" },
-  { key: "spam", build: "CC15", built: false, label: "Spam by confirmation", detail: "Hides likely spam and reports it once you confirm" },
-  { key: "prepare_it", build: "CC15", built: false, label: "Change orders and bids", detail: "Flags extra work and bids, with a Prepare it button" },
+  { key: "text_email_sweep", build: "CC15", built: true, label: "Text and email sweep", detail: "Finds what needs you in new work texts and email. The first run covers 60 days and only makes a list for you to approve", setup: () => [...needsList(), ...(liveAI() ? [] : ["Turn on live Claude (CC_LIVE_AI=1, see the go-live guide)"]), ...(switchOn("texts") || mailReady() ? [] : ["Turn on the Texts screen or connect Gmail"])] },
+  { key: "promises", build: "CC15", built: true, label: "Promises", detail: "Reminds you of what you said you would do", setup: () => needsSweep() },
+  { key: "leads", build: "CC15", built: true, label: "Leads", detail: "A card, a first reply and three open times for a visit", setup: () => [...needsSweep(), ...needsCalendar()] },
+  { key: "appointments", build: "CC15", built: true, label: "Appointments and deliveries", detail: "Puts agreed times on your work calendar, and confirmed deliveries in EZ Binder too", setup: () => [...needsSweep(), ...needsCalendar(), ...needsEzb(), ...(getSetting("sweep_delivery_person") ? [] : ["Choose the delivery person below"])], tools: ["create_appointment", "get_project_team"] },
+  { key: "text_approvals", build: "CC15", built: true, label: "Summary and approvals by text", detail: "A numbered summary after each sweep, by text, email and on Home, that you can answer by text", setup: () => [...needsSweep(), ...needsTexts(), ...(myKey() ? [] : ["Enter Josh's mobile number below"]), ...(switchOn("send_replies") ? [] : ["Turn on Send approved replies"]), ...allowed("automation"), ...needsMailSend()] },
+  { key: "reply_learning", build: "CC15", built: true, label: "Reply learning", detail: "Drafts learn from the replies you keep and edit. Nothing sends by itself until you turn that kind on below", setup: () => needsSweep() },
+  { key: "spam", build: "CC15", built: true, label: "Spam by confirmation", detail: "Hides likely spam from new numbers and asks you to confirm. Reporting it to Apple is done on your iPhone", setup: () => [...needsSweep(), ...needsTexts()] },
+  { key: "prepare_it", build: "CC15", built: true, label: "Change orders and bids", detail: "Flags extra work and bids, with a Prepare it button", setup: () => needsSweep() },
 
   { key: "receipts", build: "CC16", built: false, label: "Receipts", detail: "Job receipts to EZ Binder with the line item you confirm", tools: ["get_project", "create_expense", "list_expenses"] },
   { key: "statement_audit", build: "CC16", built: false, label: "Statement audit", detail: "A monthly check of bank and card statements", tools: ["list_expenses"] },

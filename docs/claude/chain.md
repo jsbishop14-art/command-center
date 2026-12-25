@@ -18,7 +18,7 @@
 | 12 | CC12 | cc12-updater-sessions | docs/specs/CC12-BUILD-SPEC.md | 7.4, 7.5, 1.1 | Landed |
 | 13 | CC13 | cc13-assistant-foundation | docs/specs/CC13-BUILD-SPEC.md | Assistant 0-4, 6 | Landed |
 | 14 | CC14 | cc14-texts | docs/specs/CC14-BUILD-SPEC.md | Assistant 2, 3, 5 | Landed |
-| 15 | CC15 | cc15-sweep | docs/specs/CC15-BUILD-SPEC.md | Assistant 2-5 | Queued |
+| 15 | CC15 | cc15-sweep | docs/specs/CC15-BUILD-SPEC.md | Assistant 2-5 | Landed |
 | 16 | CC16 | cc16-receipts-audit | docs/specs/CC16-BUILD-SPEC.md | Assistant 6 | Queued |
 | 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Queued |
 | 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Queued |
@@ -151,6 +151,8 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 - After CC13 lands: run the installer once on the Mac mini. It moves the app from port 3000 to 3100 and turns on the
   parts that work only in the installed copy (docs/guides/beside_another_build.md). Turn on no Assistant switch until the
   go-live guide (CC18).
+- The sweep (CC15): docs/guides/sweep_setup.md, at go-live. Josh connects his work Gmail and work calendar again to grant
+  sending and adding events, enters his work address and the delivery person, and turns the switches on.
 - Texts and missed calls (CC14): the Mac and iPhone steps in docs/guides/texts_setup.md, at go-live. They include macOS
   permissions only Josh can give. Then run scripts/messages/selftest once with --send-to-me, because no real text was
   sent and no real message was read while building.
@@ -199,6 +201,14 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## Landings
 
+- CC15, 2026-12-24. Merge "[Merge] CC15 (sweep, summaries and approvals)" into main. Landed on the local checks, no Actions
+  run: `sh scripts/check-all.sh` on 8b05a85, exit 0: lint, types, generated types, build, unit 624/624 at each of three
+  clocks (today, 2027-01-01, 2027-03-15), browser 109/109. The branch was 0 behind main (69cbd86). Only docs/ changed after
+  the tested commit. Spec checks 1 to 9 passed; evidence in docs/sessions/CC15-status.md. Migration 0013_sweep lands with
+  the code: sweep_items, idx_sweep_items_number, sweep_seen, sweep_summaries, sweep_changes, sweep_examples, sweep_spam,
+  sweep_commands, and one column on needs_you (draft). All eight switches are off. Not built: pressing Messages' own Delete
+  and Report Junk, which could not be proved reliable; the hidden list landed instead, as the spec allows. No real text or
+  email was sent. Waits on Josh are listed above.
 - CC14, 2026-12-24. Merge "[Merge] CC14 (texts and missed calls)" into main. Landed on the local checks, no Actions run:
   `sh scripts/check-all.sh` on 1e16c39, exit 0: lint, types, generated types, build, unit 456/456 at each of three clocks
   (today, 2027-01-01, 2027-03-15), browser 101/101. The branch was 0 behind main (e0bf4f5). Only docs/ changed after the

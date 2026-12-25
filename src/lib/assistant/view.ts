@@ -8,6 +8,7 @@ import { getAlertHours, getPeople, getSweepSchedule } from "./settings";
 import { showKey } from "@/lib/texts/keys";
 import { Directory } from "@/lib/texts/people";
 import { lastCheck, myKey, urgentHours } from "@/lib/texts/settings";
+import { sweepSettings } from "@/lib/sweep/view";
 import { lastSweep, nextSlot } from "./sweep";
 
 // Everything the Assistant section of Settings shows.
@@ -25,6 +26,7 @@ export function assistantView(now: Date = new Date()) {
     heartbeat: { address: getHeartbeatAddress(), last: getHeartbeatLast() },
     connector: { ...connectorStatus(), on: on("ez_connector"), tools: toolCheck() },
     texts: { number: myKey() ? showKey(myKey()!) : "", hours: urgentHours(), check: lastCheck(), unmatched: new Directory().unmatched() },
+    sweeping: sweepSettings(now),
     installed: isInstalled(),
   };
 }

@@ -7,6 +7,7 @@ import type { AssistantView } from "@/lib/assistant/view";
 import { whenLabel } from "@/lib/when";
 import Meters from "./Meters";
 import TextsSettings from "@/components/texts/TextsSettings";
+import SweepSettings from "@/components/sweep/SweepSettings";
 
 const initial: AssistantState = {};
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -222,6 +223,7 @@ export default function AssistantPanel({ view }: { view: AssistantView }) {
       </Act>
 
       <TextsSettings view={view.texts} Act={Act} Submit={Submit} />
+      <SweepSettings view={view.sweeping} Act={Act} Submit={Submit} />
 
       <h3>Pause Command Center</h3>
       <Act what="pause">

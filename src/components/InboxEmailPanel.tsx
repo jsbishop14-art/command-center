@@ -46,8 +46,9 @@ export default function InboxEmailPanel({
         <div className="label">
           Gmail
           <span className="subtle" style={{ display: "block", fontWeight: 400 }}>
-            Powers Awaiting reply and nudge drafts. Connect opens Google&rsquo;s own sign-in; the app
-            reads mail and creates drafts only — it never sends email.
+            Powers Awaiting reply, nudge drafts and the sweep. Connect opens Google&rsquo;s own sign-in.
+            The app reads mail and creates drafts. The only email it sends is your own summary, to the
+            work address you set under Assistant.
           </span>
         </div>
         <div className="status" data-testid="gmail-status">

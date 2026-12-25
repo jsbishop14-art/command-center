@@ -25,6 +25,7 @@ type StubState = {
   calls: { name: string; args: Record<string, unknown> }[];
   requests: string[];
   people: StubPerson[]; // what search_contacts and search_subcontractors know
+  team: { id: string; name: string }[]; // what get_project_team knows, for every job
 };
 type StubPerson = { id: string; tool: "search_contacts" | "search_subcontractors"; [field: string]: string };
 
@@ -45,6 +46,7 @@ function fresh(): StubState {
     refresh: new Set(),
     calls: [],
     requests: [],
+    team: [{ id: "00000000-0000-4000-8000-0000000000d1", name: "Sample Helper" }],
     people: [
       { id: "00000000-0000-4000-8000-0000000000c1", tool: "search_contacts", contact_type: "client", first_name: "Sample", last_name: "Client", mobile: "(561) 555-0111" },
       { id: "00000000-0000-4000-8000-0000000000c2", tool: "search_contacts", contact_type: "lead", first_name: "Sample", last_name: "Lead", mobile: "561-555-0112" },
@@ -156,6 +158,8 @@ function mcp(s: StubState, init: RequestInit): Response {
       ? { results: s.people.filter((p) => p.tool === name && JSON.stringify(p).replace(/\D/g, "").includes(String(args.query).replace(/\D/g, "") || "none")) }
       : name === "get_project"
         ? { project: { id: args.project_id, client: String(args.project_id).endsWith("1") ? { id: "00000000-0000-4000-8000-0000000000c1", name: "Sample Client" } : null, line_items: [] } }
+        : name === "get_project_team"
+          ? { team: s.team }
         : name === "list_projects"
       ? { projects: [{ id: "00000000-0000-4000-8000-000000000001", name: "Sample Kitchen" }, { id: "00000000-0000-4000-8000-000000000002", name: "Sample Pool House" }] }
       : { ok: true };

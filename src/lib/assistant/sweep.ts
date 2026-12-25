@@ -1,5 +1,7 @@
 import { getDb } from "@/lib/db";
 import { easternStamp, easternWallToDate, nowEastern } from "@/lib/kanban/time";
+import type { StartedBy } from "@/lib/claude/usage";
+import { sweepStep } from "@/lib/sweep/run";
 import { featureOn } from "./features";
 import { clearProblem, raiseProblem } from "./problems";
 import { getSweepSchedule, getSweepSince, SettingError, weekdayOf } from "./settings";
@@ -9,9 +11,9 @@ import { getSweepSchedule, getSweepSince, SettingError, weekdayOf } from "./sett
 // the app is back, however many were missed. Each scheduled time is claimed in the database first,
 // so it can never run twice.
 
-// What a sweep does. CC14 and CC15 add their steps here; each runs only while its switch is on.
-export type SweepStep = { feature: string; label: string; run: (now: Date) => Promise<string> };
-export const SWEEP_STEPS: SweepStep[] = [];
+// What a sweep does. Each step runs only while its switch is on.
+export type SweepStep = { feature: string; label: string; run: (now: Date, startedBy: StartedBy) => Promise<string> };
+export const SWEEP_STEPS: SweepStep[] = [{ feature: "text_email_sweep", label: "Text and email sweep", run: sweepStep }];
 
 const LOOK_BACK_DAYS = 7;
 const ON_TIME_MS = 5 * 60_000;
@@ -70,7 +72,7 @@ export function lastSweep(): SweepRun | null {
 
 const g = globalThis as unknown as { __ccSweeping?: boolean };
 
-async function run(slot: string | null, reason: SweepRun["reason"], by: string | null, now: Date): Promise<string | null> {
+async function run(slot: string | null, reason: SweepRun["reason"], by: string | null, now: Date, startedBy: StartedBy = "sweep"): Promise<string | null> {
   if (g.__ccSweeping) return null; // one at a time; a scheduled time is picked up on a later tick
   g.__ccSweeping = true;
   try {
@@ -83,7 +85,7 @@ async function run(slot: string | null, reason: SweepRun["reason"], by: string |
       if (!featureOn(step.feature)) continue;
       const key = `sweep:${step.feature}`;
       try {
-        results.push(await step.run(now));
+        results.push(await step.run(now, startedBy));
         clearProblem(key);
       } catch {
         // One step failing does not stop the others. The reason stays general: an error's own text
@@ -115,4 +117,11 @@ export async function sweepNow(by: string, now: Date = new Date()): Promise<stri
   const result = await run(null, "button", by, now);
   if (result === null) throw new SettingError("A sweep is already running.");
   return result;
+}
+
+// With Sync, on demand (ASSISTANT-HANDOFF section 4). It does not need the schedule. null = no feature
+// that uses the sweep is on, so Sync has nothing to say about it.
+export async function sweepWithSync(by: string, now: Date = new Date()): Promise<string | null> {
+  if (!SWEEP_STEPS.some((s) => featureOn(s.feature))) return null;
+  return (await run(null, "button", by, now, "sync")) ?? "A sweep is already running";
 }

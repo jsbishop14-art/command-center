@@ -113,8 +113,8 @@ export default function SettingsPage() {
         <h2>Inbox &amp; email</h2>
         <p className="subtle" style={{ marginTop: 4 }}>
           Connect Gmail for Awaiting reply and nudge drafts, set the address notes are emailed or
-          texted to, edit the nudge template, and issue the iPhone Shortcut token. The app never
-          sends email — nudges are Gmail drafts only.
+          texted to, edit the nudge template, and issue the iPhone Shortcut token. Replies and
+          nudges are Gmail drafts only; you send them.
         </p>
         <InboxEmailPanel
           gmailConnected={gmailConnected()}

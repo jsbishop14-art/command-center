@@ -35,6 +35,7 @@ export default function SyncButton() {
   const [info, setInfo] = useState<SyncInfo | null>(null);
   const [checked, setChecked] = useState<Record<SyncItemKey, boolean>>({ inbox: true, kanban: true, schedule: true });
   const [run, setRun] = useState<SyncRun | null>(null);
+  const [sweep, setSweep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [changedAgain, setChangedAgain] = useState<Set<number>>(new Set());
   const [pending, start] = useTransition();
@@ -71,7 +72,10 @@ export default function SyncButton() {
     start(async () => {
       const r = await runSyncAction(items);
       if ("error" in r) setError(r.error);
-      else setRun(r.run);
+      else {
+        setSweep(r.sweep);
+        setRun(r.run);
+      }
     });
   }
 
@@ -138,7 +142,7 @@ export default function SyncButton() {
         </fieldset>
 
         <p className="sync-note subtle">
-          Claude runs only when you press Run sync. No scheduled runs. An item with nothing new since the last Sync is
+          {info?.sweepOn ? "These run only when you press Run sync, and new texts and email are read with them. " : "Claude runs only when you press Run sync. No scheduled runs. "}An item with nothing new since the last Sync is
           skipped without using tokens. Every change can be reverted on the results list
           {info?.lastRunAt ? ` · last run ${info.lastRunAt.slice(0, 16).replace("T", " ")}` : ""}.
         </p>
@@ -217,6 +221,7 @@ export default function SyncButton() {
           </div>
         ))}
 
+        {sweep ? <div className="subtle" data-testid="sync-sweep">{sweep}</div> : null}
         {skippedNames.length ? (
           <div className="subtle" data-testid="sync-skipped">Skipped, nothing new: {skippedNames.join(", ")}</div>
         ) : null}

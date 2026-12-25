@@ -4,8 +4,8 @@ import { SAMPLE_SENT, SAMPLE_INTAKE } from "./samples";
 import { listSentThreads, listIntakeMessages, createGmailDraft } from "./google";
 
 // Gmail, for Awaiting reply, nudge drafts and note intake (handoff §2, §2.1, §4.4, §7.3). Ordinary
-// code, NO AI. The app NEVER sends email — this module creates drafts only; there is no send
-// function here or on any live path (CLAUDE §8, spec §3, check 5).
+// code, NO AI. This module creates drafts only (the one sender is lib/mail/send.ts); there is no send
+// function here (CLAUDE §8, spec §3, check 5).
 //
 // Two mailboxes connect separately (CC11 spec §1): Josh's mailbox (Awaiting reply + nudge drafts)
 // and the intake mailbox evanmbishop23@gmail.com (notes emailed or texted in). Each stores its own
@@ -131,9 +131,8 @@ export type GmailDraft = {
 // (check 5). Not persistence — the real draft lives in Gmail. Exposed read-only via draftsLog.
 const DRAFTS: GmailDraft[] = [];
 
-// Create a Gmail draft in a thread (handoff §2.1 Nudge; §4.4 nothing else). This is the only Gmail
-// write the app makes. There is deliberately NO function that sends a draft or a message: the app
-// never sends email (CLAUDE §8). On the live code path this calls the Google client's draft-create
+// Create a Gmail draft in a thread (handoff §2.1 Nudge; §4.4 nothing else). There is deliberately NO
+// function here that sends a draft or a message (CLAUDE §8). On the live code path this calls the Google client's draft-create
 // (real Gmail on the Mac mini, stub here) — still only a draft, never a send.
 export function createDraft(input: { threadId: string; to: string; body: string; at: string }): GmailDraft {
   const draft: GmailDraft = {

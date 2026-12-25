@@ -35,6 +35,7 @@ export type NeedsItem = {
   closedBy: string | null;
   onlyJosh: boolean;
   messageText: string | null;
+  draft: string | null; // words he can change on the item: a draft reply, a prepared change order
 };
 
 export type NewNeedsItem = {
@@ -49,6 +50,7 @@ export type NewNeedsItem = {
   pinned?: boolean;
   onlyJosh?: boolean;
   messageText?: string | null; // the words of a text or email; deleted 30 days after the item closes
+  draft?: string | null; // deleted with messageText
   at?: string;
 };
 
@@ -70,6 +72,7 @@ type Row = {
   closed_by: string | null;
   only_josh: number;
   message_text: string | null;
+  draft: string | null;
 };
 
 function toItem(r: Row): NeedsItem {
@@ -91,6 +94,7 @@ function toItem(r: Row): NeedsItem {
     closedBy: r.closed_by,
     onlyJosh: r.only_josh === 1,
     messageText: r.message_text,
+    draft: r.draft,
   };
 }
 
@@ -106,8 +110,8 @@ export function addNeedsYou(n: NewNeedsItem): { item: NeedsItem; created: boolea
   }
   const res = getDb()
     .prepare(
-      `INSERT INTO needs_you (source, source_label, source_ref, title, detail, board, job, actions, pinned, only_josh, message_text, arrived_at)
-       VALUES (@source, @label, @ref, @title, @detail, @board, @job, @actions, @pinned, @onlyJosh, @messageText, @at)
+      `INSERT INTO needs_you (source, source_label, source_ref, title, detail, board, job, actions, pinned, only_josh, message_text, draft, arrived_at)
+       VALUES (@source, @label, @ref, @title, @detail, @board, @job, @actions, @pinned, @onlyJosh, @messageText, @draft, @at)
        ON CONFLICT(source, source_ref) WHERE status = 'open' DO NOTHING`,
     )
     .run({
@@ -122,12 +126,23 @@ export function addNeedsYou(n: NewNeedsItem): { item: NeedsItem; created: boolea
       pinned: n.pinned ? 1 : 0,
       onlyJosh: n.onlyJosh ? 1 : 0,
       messageText: n.messageText ?? null,
+      draft: n.draft ?? null,
       at: n.at ?? nowEastern(),
     });
   const row = getDb()
     .prepare("SELECT * FROM needs_you WHERE source = ? AND source_ref = ? AND status = 'open'")
     .get(n.source, n.ref) as Row;
   return { item: toItem(row), created: res.changes === 1 };
+}
+
+// The feature that added an open item changes what it says or offers. Its place in the list stays.
+export function updateNeedsYou(id: number, c: { detail?: string; actions?: NeedsAction[]; messageText?: string | null; draft?: string | null }): void {
+  const item = getNeedsItem(id);
+  if (!item || item.status !== "open") return;
+  if ((c.actions ?? []).some((a) => a.kind === "link" && !/^\/(?!\/)/.test(a.href))) throw new Error("A Needs you link must be a page in the app.");
+  getDb()
+    .prepare("UPDATE needs_you SET detail = ?, actions = ?, message_text = ?, draft = ? WHERE id = ?")
+    .run(c.detail ?? item.detail, JSON.stringify(c.actions ?? item.actions), c.messageText === undefined ? item.messageText : c.messageText, c.draft === undefined ? item.draft : c.draft, id);
 }
 
 export function getNeedsItem(id: number): NeedsItem | null {
@@ -224,9 +239,9 @@ export function removeNeedsYou(source: string, ref: string): void {
 
 // The words of texts are kept only while an item is open and 30 days after (CC14 spec section 3).
 export function forgetMessageText(now: Date = new Date(), days = 30): number {
-  const rows = getDb().prepare("SELECT id, closed_at FROM needs_you WHERE message_text IS NOT NULL AND closed_at IS NOT NULL").all() as { id: number; closed_at: string }[];
+  const rows = getDb().prepare("SELECT id, closed_at FROM needs_you WHERE (message_text IS NOT NULL OR draft IS NOT NULL) AND closed_at IS NOT NULL").all() as { id: number; closed_at: string }[];
   const old = rows.filter((r) => now.getTime() - new Date(r.closed_at).getTime() >= days * 86_400_000);
-  const forget = getDb().prepare("UPDATE needs_you SET message_text = NULL WHERE id = ?");
+  const forget = getDb().prepare("UPDATE needs_you SET message_text = NULL, draft = NULL WHERE id = ?");
   for (const r of old) forget.run(r.id);
   return old.length;
 }
