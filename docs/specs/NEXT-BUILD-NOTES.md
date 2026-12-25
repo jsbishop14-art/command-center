@@ -62,3 +62,6 @@ Mobile was "held until the build is complete". Leave room for native Mac and Win
   "Google answered with an error (403)". `src/lib/mail/api.ts` throws away Google's answer, so the app cannot say why
   (Gmail API not turned on in the Cloud project, or a permission left unticked at Connect). Fix: keep Google's reason and
   show it on Problems with what to do.
+- **Josh's Google Cloud to-do, tabled until after the fix build (Josh, 2026-12-25: "table this until after the fix
+  build and ill do all cloud.google things at the same time").** (1) Check the Gmail API is turned on, then Run now on
+  the sweep. (2) Publish the consent screen with the new home and privacy pages, so sign-ins stop expiring every 7 days.
