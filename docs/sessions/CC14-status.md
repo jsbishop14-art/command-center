@@ -104,7 +104,33 @@ None.
 - Step 1 (a1d8dc1): the local script, waiting rules, storage 0012, screens, settings.
 - Step 2: tests, self-test, setup guide, phone layout. Two faults found by the browser test and fixed: a person just
   matched to EZ Binder left the screen for up to 30 seconds, and the count on the selected menu item could not be read.
+- Step 3 (1e16c39): the first full check failed 2 of 456 at the 2027-01-01 clock, because the stand-in for osascript wrote
+  today's real date. Fixed in the stand-in. The app did not change.
+- Landed 2026-12-24.
+
+## Checks (spec section 5)
+
+All on commit 1e16c39 with `sh scripts/check-all.sh`, exit 0: unit 456/456 at each of three clocks, browser 101/101.
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Invented chat.db files, including a changed table | Passed. Reading 8/8, following threads 5/5, missed calls 3/3 |
+| 2 | Opened read only, a write fails | Passed. 2/2. Refused with one guard and with both; as the control, an ordinary connection writes |
+| 3 | Sending with a fake osascript | Passed. 18/18 |
+| 4 | Waiting rules on at least 40 conversations | Passed. 45 conversations, 47/47 tests |
+| 5 | Personal, left-out and unpicked group messages stay out | Passed. 5/5, with a work text as the control |
+| 6 | Josh reaches and uses both screens, Christine is refused | Passed. Browser 9/9, the buttons for each role and token 4/4 |
+| 7 | Switch off, neither database is opened | Passed. 3/3 |
+
+Also: urgent alert 5/5, EZ Binder matching 3/3, the self-test on invented files 3/3. Its real `--send-to-me` was NOT RUN,
+as the spec says.
+
+## Waits on Josh
+
+- At go-live, not before: the steps in docs/guides/texts_setup.md on the Mac mini and the iPhone, then
+  `scripts/messages/selftest --send-to-me` once.
 
 ## PICK UP HERE
 
-Everything is built. Next: rebase on main, `sh scripts/check-all.sh`, fill in the checks table, merge, record the landing.
+Nothing left to build. CC14 landed on main 2026-12-24 with the merge commit "[Merge] CC14 (". Tested commit 1e16c39; only
+docs/ changed after it. Next in the chain is CC15, in its own session.

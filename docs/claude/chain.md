@@ -17,7 +17,7 @@
 | 11 | CC11 | cc11-mac-fixes-google | docs/specs/CC11-BUILD-SPEC.md | 2, 2.1, 2.2, 4.4, 7.2, 7.3, 7.4, 1.1 | Landed |
 | 12 | CC12 | cc12-updater-sessions | docs/specs/CC12-BUILD-SPEC.md | 7.4, 7.5, 1.1 | Landed |
 | 13 | CC13 | cc13-assistant-foundation | docs/specs/CC13-BUILD-SPEC.md | Assistant 0-4, 6 | Landed |
-| 14 | CC14 | cc14-texts | docs/specs/CC14-BUILD-SPEC.md | Assistant 2, 3, 5 | Building |
+| 14 | CC14 | cc14-texts | docs/specs/CC14-BUILD-SPEC.md | Assistant 2, 3, 5 | Landed |
 | 15 | CC15 | cc15-sweep | docs/specs/CC15-BUILD-SPEC.md | Assistant 2-5 | Queued |
 | 16 | CC16 | cc16-receipts-audit | docs/specs/CC16-BUILD-SPEC.md | Assistant 6 | Queued |
 | 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Queued |
@@ -199,6 +199,13 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## Landings
 
+- CC14, 2026-12-24. Merge "[Merge] CC14 (texts and missed calls)" into main. Landed on the local checks, no Actions run:
+  `sh scripts/check-all.sh` on 1e16c39, exit 0: lint, types, generated types, build, unit 456/456 at each of three clocks
+  (today, 2027-01-01, 2027-03-15), browser 101/101. The branch was 0 behind main (e0bf4f5). Only docs/ changed after the
+  tested commit. Spec checks 1 to 7 passed; evidence in docs/sessions/CC14-status.md. Migration 0012_texts lands with the
+  code: texts_threads, texts_marks, texts_people, texts_jobs, texts_alerts, texts_sends, idx_texts_sends_at, texts_calls,
+  texts_calls_done, and two columns on needs_you (only_josh, message_text). All four switches are off. No real text was
+  sent and no real message was read. Waits on Josh are listed above.
 - CC13, 2026-12-24. Merge "[Merge] CC13 (Assistant foundation)" into main. Landed on the local checks, no Actions run:
   `sh scripts/check-all.sh` on 5740532, exit 0 twice: lint, types, generated types, build, unit 337/337 at each of three
   clocks (today, 2027-01-01, 2027-03-15), browser 92/92. The branch was 0 behind main (b8f5b78). Only docs/ changed after
