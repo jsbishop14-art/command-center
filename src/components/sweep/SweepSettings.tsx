@@ -80,7 +80,7 @@ export default function SweepSettings({ view, Act, Submit }: { view: SweepSettin
         <div key={t.kind} className="secret-row" data-testid={`self-test-${t.kind}`}>
           <span className="label">
             {t.label}
-            <code className="mono subtle" style={{ display: "block", fontWeight: 400 }}>{t.command}</code>
+            <code className="mono subtle" style={{ display: "block", fontWeight: 400 }}>{t.command} [its phone number]</code>
           </span>
           <span className={t.last?.ok ? "badge-set" : t.last ? "error" : "status"} style={{ flex: "1 1 260px" }}>
             {t.last ? `${t.last.ok ? "Passed" : "Not passed"} ${whenLabel(t.last.at)}${t.last.macos ? `, macOS ${t.last.macos}` : ""}${t.last.why ? `. ${t.last.why}` : ""}` : "Not run yet"}

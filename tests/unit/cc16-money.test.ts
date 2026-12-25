@@ -192,6 +192,7 @@ describe("two separate steps", () => {
     set({ lose: ["approve_prepared_payment"] });
     await expect(press(item.id, "payment-record", "yes")).rejects.toThrow("Not certain");
     expect(runs(item.id)).toEqual(["payment-was", "payment-not"]);
+    expect(getNeedsItem(item.id)!.actions.flatMap((a) => (a.kind === "link" ? [a.href] : []))).toContain("/go/job/job-oak"); // CC19: where he looks
     await expect(recordPayment(p.id, "yes", "josh", now())).rejects.toThrow();
     expect(calls("approve_prepared_payment").length).toBe(1);
     expect(wasRecorded(p.id, true, "josh")).toContain("Recorded in EZ Binder");
@@ -372,6 +373,7 @@ describe("overdue invoices", () => {
     expect(await press(i.id, "money-draft")).toBe("The draft is in Gmail. Nothing was sent.");
     expect([stubMail().drafts.length, stubMail().sent.length, toOthers().length]).toEqual([1, 0, 0]);
     expect(runs(i.id)).toEqual([]);
+    expect(getNeedsItem(i.id)!.actions.flatMap((a) => (a.kind === "link" ? [a.href] : []))).toContain("/go/drafts/open"); // CC19
     await expect(press(i.id, "money-draft")).rejects.toThrow();
     expect(stubMail().drafts.length).toBe(1);
   });
@@ -381,6 +383,7 @@ describe("overdue invoices", () => {
     const [i] = needs().filter((x) => x.source === "overdue_invoices");
     expect(await draftReminder(i.id, "josh")).toContain("no email address");
     expect(getNeedsItem(i.id)!.draft).toContain("Invoice INV-3, $2,500.00, due Oct 15");
+    expect(getNeedsItem(i.id)!.actions.flatMap((a) => (a.kind === "link" ? [a.href] : [])).some((h) => h.startsWith("/go/"))).toBe(true); // CC19
     expect(stubMail().drafts).toEqual([]);
   });
 

@@ -78,6 +78,23 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 - D-6 A changed date also puts the new time on the work calendar, as CC15 does, and names the old event that is still
   there, with a link to that day. The app still never removes a calendar event by itself.
 - D-7 Revert on a delivery makes a new numbered item, "Delete the delivery in EZ Binder", with the link.
+- D-8 With a report switch off, confirming spam closes the item and the answer carries the link. With it on and a report
+  that fails, the item stays, titled "Report it on your iPhone", with why, the link and Try the report again.
+- D-9 Three reports in a row that do not work turn a switch off, as a changed window does at once. Either way the last pass
+  no longer counts, so the self-test has to pass again.
+- D-10 Before a window is opened, code refuses anyone Josh works with, left out, marked himself or has written to. Two
+  voicemails from one number cannot be told apart in the window, so neither is reported: the item goes to him.
+- D-11 A sender already deleted on his devices counts as done, and the app says there was nothing to report.
+- D-12 A voicemail with no caller ID shows on Missed calls and is not read by the sweep: there is nobody to match it to.
+- D-13 The app keeps who, when and how long a voicemail is. What was said and the sound stay on the Mac and are read again
+  each time. The one exception is the words quoted on a Needs you item, as for texts, deleted 30 days after it closes.
+- D-14 A voicemail with no transcript waits up to a day for one. After that it only shows on Missed calls.
+- D-15 A phone company's recording cannot play in a browser, so macOS's own afconvert makes a playable copy in a private
+  temporary folder, which is deleted at once.
+- D-16 If the call history cannot be read, voicemail still works. Only "called back" is not seen.
+- D-17 When the text summary would be over 4,000 characters it holds fewer items. Before, it was cut off mid-line.
+- D-18 The web address that plays a voicemail is the first under /api that reaches the texts code. It looks at the login
+  only and answers Josh only. The old test that said "none" now says "only this one".
 
 ## Hand steps found in the code, and where each link goes
 
@@ -105,16 +122,47 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 None.
 
+## Something that went wrong while building
+
+About 21:40 the unit tests ran once with the self-test's voicemail location not set, in tests/unit/cc14-selftest.test.ts.
+The self-test then used its normal location, Josh's real voicemail list on this Mac, and tried to open it, read only. Its
+answer was not "Ready", so the file was missing, not allowed, or in a form the app does not know. That check looks only at
+whether the file opens and at its column names. No voicemail was read, shown or kept, and nothing was changed. I did not
+look further into which of the three it was, because that would mean touching it again. Fixed at once: when a test names any
+invented place, the self-test gets no real one for the others, and a test proves it.
+
+## What only the real accounts can show, at go-live
+
+- Messages: the names of the menu item and buttons are Apple's own for macOS 27, but the window's layout was only a
+  stand-in here. The self-test decides. A conversation titled "Maybe: a name" is refused, because the number does not show.
+- Phone: the same for its voicemail list and Report Spam.
+- Voicemail: where macOS 27 keeps it and in what form comes from Apple's own framework and public notes, not from a real
+  file. If it differs, Settings says so and nothing else is affected.
+- Reporting needs the Accessibility permission for Terminal (the test) and for Command Center's node (the switch), and the
+  Mac logged in with the screen unlocked.
+- Real Gmail and calendars: Awaiting reply, note intake and Home's calendars were tested on Google's documented answers.
+  How each phone company writes a text sent to an email address may differ.
+- EZ Binder's link to an appointment: used when its answer has one. Otherwise the link opens the job.
+- Whether the iPhone makes each link in the text tappable, and that the links open once he is signed in on the phone.
+
+**For CC18:** the go-live guide has to include docs/guides/texts_setup.md steps 6 and 7: a first look at voicemail, the
+Accessibility permission, and the two self-tests on a text and a voicemail Josh names ("i will tell claude what message to
+test with"). Turn each report switch on only after its pass.
+
+## What waits on Josh
+
+- EZ Binder needs a tool to edit an appointment before Command Center can change a delivery date there itself. Until then
+  the item has a link.
+- The go-live steps above.
+
 ## Progress
 
 - Start, 2026-12-24: branch from main ebdd97d.
 - Step 1, Home's Gmail and calendars (section 5): done. cc19-google 16/16.
-- Step 2, links and changed deliveries (sections 3 and 4): done, spam and voicemail links come with their steps.
-  cc19-links 35/35, all other unit tests 780/780. Lint, build and browser tests NOT RUN yet.
+- Step 2, links and changed deliveries (sections 3 and 4): done.
+- Steps 3 and 4, reporting spam and voicemail (sections 1 and 2): done. Unit 886/886.
+- Step 5, browser tests 7/7 in tests/e2e/cc19-voicemail.e2e.ts, a test for every hand step's link, guides, CLAUDE.md, chain.
 
 ## PICK UP HERE
 
-Step 3: Report Junk. A `report` command in scripts/messages/messages.py that works the Messages window through a small
-fixed AppleScript (scripts/messages/window.applescript), src/lib/sweep/report.ts, the self-test, the switches, Settings.
-Then step 4 voicemail (section 2), step 5 permission and browser tests, docs, check-all, landing.
-Migration 0015_voicemail_links already holds the tables both steps need.
+Run `sh scripts/check-all.sh` on the branch, record the results here and in chain.md, and land.

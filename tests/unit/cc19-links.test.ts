@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../src/lib/db";
 import { addDays } from "../../src/lib/ezbinder/dates";
 import { stub } from "../../src/lib/ezconnector/stub";
+import { setSwitch } from "../../src/lib/assistant/features";
+import type { Finding } from "../../src/lib/sweep/claude";
 import { setSetting } from "../../src/lib/kanban/state";
 import { ezLink, go, linkTo, mayOpen, outside, realAddress, toPlace, withoutLinks, type Place } from "../../src/lib/links";
 import { stubMail } from "../../src/lib/mail/stub";
@@ -11,7 +13,7 @@ import { finishNeedsYou } from "../../src/lib/needs/store";
 import { findItems, getItem, listChanges } from "../../src/lib/sweep/items";
 import { revertChange, revertItem, setDeliveryPerson } from "../../src/lib/sweep/land";
 import { lastSummary, summaryWords } from "../../src/lib/sweep/summary";
-import { asks, CLIENT, HOUR, ago, K, kit, later, mail, MIN, needs, NEW, rawMail, setAnswers, setUp, SUB, sweep, tearDown, text, time, toSelf } from "./sweep-kit";
+import { asks, CALS, CLIENT, connectGoogle, event, HOUR, ago, K, kit, later, mail, MIN, needs, NEW, rawMail, setAnswers, setUp, SUB, sweep, tearDown, text, time, toSelf } from "./sweep-kit";
 
 // CC19 checks 6 and 7: the link on every hand step, and deliveries whose date changes.
 
@@ -121,6 +123,57 @@ describe("the summary carries each item's links", () => {
       expect(lines.some((l) => l.includes("p%3A5615550120"))).toBe(false); // he answers that one with its number
     }
     for (const i of needs()) expect(links(i).length, i.title).toBeGreaterThan(0);
+  });
+
+  // Every hand step the sweep leaves, and the link each must have (the table in docs/sessions/CC19-status.md).
+  const DAY_LINK = "/go/calendar/2026-12-04";
+  const at2 = (over = {}) => ({ times: [time(over)] });
+  const STEPS: [string, Partial<Finding>, RegExp[], (() => void)?][] = [
+    ["a likely spam text", { spam: true }, [/^\/go\/text\/p%3A5615550190$/]],
+    ["a change order to copy", { extra_work: "change_order", asks: "one more shelf" }, [new RegExp(`^/go/job/${JOB}$`)]],
+    ["a text with no draft", { asks: "wants something", needs_reply: true }, [/^\/texts\?t=/]],
+    ["an agreed time, calendar not allowed", at2(), [new RegExp(`^${DAY_LINK}$`)], () => connectGoogle({ kind: "calendar", slug: "josh_work" }, ["https://www.googleapis.com/auth/calendar.readonly"])],
+    ["an agreed time over another", at2(), [new RegExp(`^${DAY_LINK}$`)], () => event(CALS.work, "Dentist", "2026-12-04T14:00", "2026-12-04T15:00")],
+    ["a time that belongs to other guests too", at2(), [new RegExp(`^${DAY_LINK}$`)], () => event(CALS.work, "Site visit with all", "2026-12-04T14:00", "2026-12-04T15:00", { attendees: [{ email: "a@b.example" }, { email: "c@d.example" }] } as never)],
+    ["a cancelled time", at2({ kind: "cancellation" }), [new RegExp(`^${DAY_LINK}$`)]],
+    ["a delivery with nobody chosen", at2({ kind: "delivery", what: "Tile delivery" }), [new RegExp(`^/go/job/${JOB}$`)]],
+  ];
+  it.each(STEPS)("%s: in the item, the text and the email", async (_n, finding, wants, before) => {
+    before?.();
+    setAnswers({ Step: finding });
+    if (finding.times) mine(CLIENT, "Friday at 2?");
+    text(finding.spam ? NEW : CLIENT, finding.times ? "Step: Friday at 2 works" : "Step");
+    await sweep();
+    expect(needs().length).toBe(1);
+    const found = links();
+    for (const w of wants) expect(found.filter((l) => w.test(l)).length, `${w} in ${found}`).toBe(1);
+    for (const said of [toSelf()[0], rawMail(stubMail().sent[0]).body]) for (const l of found) expect(said.split("\n")).toContain(outside(l));
+  });
+
+  it("a likely spam voicemail, and spam hidden without asking, have theirs in both too", async () => {
+    setSwitch("voicemail", true);
+    setAnswers({ Junk: { spam: true } });
+    const v = kit.v.leave(NEW, "Junk", ago(HOUR));
+    await sweep();
+    expect(links()).toEqual([`/go/voicemail/${v}`]);
+    const both = () => [toSelf().pop()!, rawMail(stubMail().sent.slice(-1)[0]).body];
+    for (const said of both()) expect(said.split("\n")).toContain(`${PUBLIC}/go/voicemail/${v}`);
+    setSetting("sweep_auto_spam", "1");
+    text("+15615550191", "Junk");
+    await sweep();
+    expect(findItems("kind = 'spam'")[1].outcome).toContain("Report it on your iPhone");
+    for (const said of both()) expect(said.split("\n")).toContain(`${PUBLIC}/go/text/p%3A5615550191`);
+  });
+
+  it("a long text holds fewer items, never half a link", async () => {
+    setAnswers({ Long: { ...asks("w".repeat(160)), draft: "d".repeat(400), extra_work: "change_order" } });
+    for (let i = 0; i < 10; i++) text(`+156155501${30 + i}`, "Long");
+    await sweep();
+    const said = toSelf()[0];
+    expect(said.length).toBeLessThanOrEqual(4000);
+    expect(said).toMatch(/and \d+ more in Command Center/);
+    expect(said.split("\n").pop()).toContain("Reply 1 2 4 to send");
+    for (const l of said.split("\n").filter((x) => x.startsWith("https://"))) expect(words(true).split("\n")).toContain(l);
   });
 
   it("a link in a message changes no link, and is not repeated", async () => {

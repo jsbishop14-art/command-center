@@ -226,6 +226,7 @@ describe("check 2: a job receipt is one expense and no email, overhead one email
     });
     await enterJob(id, JOB, "josh", now());
     expect(getReceipt(id)!.state).toBe("entering");
+    expect(getNeedsItem(getReceipt(id)!.needsId!)!.actions.flatMap((a) => (a.kind === "link" ? [a.href] : []))).toContain("/go/job/job-oak"); // CC19
     await expect(fileOverhead(id, { again: true }, "josh")).rejects.toThrow("already handled");
     books().refuse = {};
     later(2 * MIN);
@@ -317,6 +318,7 @@ describe("check 3: the line item", () => {
     expect(await enterJob(id, JOB, "josh")).toMatchObject({ said: expect.stringContaining(says) });
     expect(getReceipt(id)!.state).toBe("check");
     expect(getNeedsItem(getReceipt(id)!.needsId!)!.title).toMatch(/^Check in EZ Binder/);
+    expect(getNeedsItem(getReceipt(id)!.needsId!)!.actions.flatMap((a) => (a.kind === "link" ? [a.href] : []))).toContain("/go/job/job-oak"); // CC19
   });
 
   it("a line that is not on the job, or none picked, is refused before anything is sent", async () => {

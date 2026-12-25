@@ -103,13 +103,21 @@ function itemLines(i: SweepItem, full: boolean): string {
 }
 
 // Put together from the items as they are now, so one he already closed in the app is not offered.
+// The text holds fewer items rather than half a one, so a link is never cut short.
 export function summaryWords(s: Summary, full: boolean): { text: string; counts: Counts } {
+  let most = TEXT_ITEMS;
+  let w = wordsWith(s, full, most);
+  while (!full && w.text.length > MOST_CHARS && most > 1) w = wordsWith(s, full, --most);
+  return w;
+}
+const MOST_CHARS = 4000;
+function wordsWith(s: Summary, full: boolean, most: number): { text: string; counts: Counts } {
   const items = findItems("summary_id = ?", s.id);
   const open = items.filter((i) => i.number !== null && needsOf(i)?.status === "open").sort((a, b) => a.number! - b.number!);
   const said = items.filter((i) => i.outcome);
   const counts: Counts = { ...s.counts, need: open.filter((i) => i.kind !== "spam").length, spam: open.filter((i) => i.kind === "spam").length };
-  const shown = full ? open : open.slice(0, TEXT_ITEMS);
-  const doneShown = full ? said : said.slice(0, 5);
+  const shown = full ? open : open.slice(0, most);
+  const doneShown = full ? said : said.slice(0, Math.min(5, most));
   const text = [
     `Command Center, ${whenLabel(s.at)}: ${countsLine(counts)}.`,
     counts.review ? `Your 60-day review list is ready. Nothing on it is done until you approve it in Command Center, Summary.` : "",
@@ -140,7 +148,7 @@ export async function sendSummaries(now: Date = new Date()): Promise<void> {
         if (nothingLeft(w.counts)) claim("text", "off");
         else {
           claim("text", "sending");
-          const state = await sendToSelf(w.text.slice(0, 4000), now, "summary");
+          const state = await sendToSelf(w.text, now, "summary");
           // Not confirmed counts as sent: he may well have it, and his answers must then count.
           claim("text", state === "failed" || state === null ? "failed" : "sent");
         }
