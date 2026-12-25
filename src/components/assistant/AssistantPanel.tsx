@@ -9,6 +9,7 @@ import Meters from "./Meters";
 import TextsSettings from "@/components/texts/TextsSettings";
 import MoneySettings from "./MoneySettings";
 import DaySettings from "./DaySettings";
+import OldChecks from "./OldChecks";
 import SweepSettings from "@/components/sweep/SweepSettings";
 
 const initial: AssistantState = {};
@@ -228,6 +229,7 @@ export default function AssistantPanel({ view }: { view: AssistantView }) {
       <SweepSettings view={view.sweeping} Act={Act} Submit={Submit} />
       <DaySettings view={view.day} Act={Act} Submit={Submit} />
       <MoneySettings view={view.money} Act={Act} Submit={Submit} />
+      <OldChecks view={view.oldChecks} Act={Act} Submit={Submit} />
 
       <h3>Pause Command Center</h3>
       <Act what="pause">

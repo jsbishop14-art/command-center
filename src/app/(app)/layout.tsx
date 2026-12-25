@@ -16,6 +16,13 @@ import { openReceiptCount } from "@/lib/receipts/view";
 
 export const dynamic = "force-dynamic";
 
+const PERSONAL = [
+  { key: "reminders", label: "Reminders", href: "/reminders" },
+  { key: "shared_lists", label: "Lists", href: "/lists" },
+  { key: "packages", label: "Packages", href: "/packages" },
+  { key: "trips", label: "Trips", href: "/trips" },
+];
+
 // A short "x ago" label for the last refresh (handoff §2 top bar). Rendered on the server; it
 // updates whenever the layout re-renders (navigation or after a refresh).
 function agoLabel(iso: string | null): string {
@@ -62,7 +69,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         bellCount={alerts.bell}
       />
       <div className="body">
-        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} texts={texts} calls={calls} summary={summary} receipts={receipts} audit={audit} day={USES_DAY_SCREEN.some(featureOn)} permits={featureOn("permits")} />
+        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} texts={texts} calls={calls} summary={summary} receipts={receipts} audit={audit} day={USES_DAY_SCREEN.some(featureOn)} permits={featureOn("permits")} personal={PERSONAL.filter((p) => featureOn(p.key))} />
         <main className="main">{children}</main>
       </div>
     </div>

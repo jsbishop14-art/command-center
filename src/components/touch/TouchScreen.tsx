@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TouchView, TouchScreen1, TrackerBar } from "@/lib/touch/view";
 import { BOARDS, type Board } from "@/lib/boards";
+import TouchLists from "./TouchLists";
 
 // The ambient touch screen (handoff §6, spec §1, mockups Ambient.dc.html / AmbientBuilds.dc.html).
-// Display only, apart from the board toggle and the swipe (spec §3). It swipes between any number of
+// Display only, apart from the board toggle, the swipe (spec §3) and adding to a shared list (CC18). It swipes between any number of
 // screens (here Today and Builds), shows page dots, returns to screen 1 after the idle time, and
 // jumps to screen 2 with a red banner the moment a *new* build alert appears. The board toggle
 // switches screen 1's data in place and never persists — a kiosk is shared, not a signed-in session.
@@ -32,6 +33,7 @@ export default function TouchScreen({
   const [screen, setScreen] = useState<number>(initialView.initialScreen - 1); // 0-based index
   const [who, setWho] = useState<Board>("josh");
   const [mounted, setMounted] = useState(false);
+  const [listing, setListing] = useState(false); // adding to a shared list (CC18)
 
   // Alert keys we have already reacted to; a key not in here is a *new* alert and jumps to screen 2.
   const seen = useRef<Set<string>>(new Set(initialView.alertKeys));
@@ -91,7 +93,10 @@ export default function TouchScreen({
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resetIdle = useCallback(() => {
     if (idleTimer.current) clearTimeout(idleTimer.current);
-    idleTimer.current = setTimeout(() => setScreen(0), idleMs);
+    idleTimer.current = setTimeout(() => {
+      setScreen(0);
+      setListing(false);
+    }, idleMs);
   }, [idleMs]);
   useEffect(() => {
     resetIdle();
@@ -129,6 +134,9 @@ export default function TouchScreen({
 
   const s1 = view.boards[who];
 
+  // Beside the screens, not inside them: a finger on the lists never swipes.
+  if (listing && view.lists) return <TouchLists onClose={() => setListing(false)} />;
+
   return (
     <div
       className="touch-root"
@@ -149,6 +157,7 @@ export default function TouchScreen({
               onChoose={chooseBoard}
               refreshedAgo={view.lastRefreshedAgo}
               syncedAgo={view.lastSyncedAgo}
+              onLists={view.lists ? () => setListing(true) : null}
             />
           </section>
           <section className="touch-pane" aria-label="Software builds" data-testid="touch-screen-2" aria-hidden={screen !== 1}>
@@ -222,6 +231,7 @@ function Screen1({
   onChoose,
   refreshedAgo,
   syncedAgo,
+  onLists,
 }: {
   clock: { time: string; date: string };
   mounted: boolean;
@@ -232,13 +242,17 @@ function Screen1({
   onChoose: (b: Board) => void;
   refreshedAgo: string;
   syncedAgo: string;
+  onLists: (() => void) | null;
 }) {
   return (
     <div className={urgent ? "touch-grid builds" : "touch-grid"}>
       <header className="touch-head">
         <Clock clock={clock} mounted={mounted} big />
         <div className="touch-head-right">
-          <Toggle who={who} onChoose={onChoose} />
+          <div className="touch-top">
+            {onLists ? <button type="button" className="touch-open-lists" data-testid="touch-open-lists" onClick={onLists}>Lists</button> : null}
+            <Toggle who={who} onChoose={onChoose} />
+          </div>
           <div className="touch-stats">
             {data.stats.map((s) => (
               <div key={s.label} className="stat">
@@ -308,7 +322,7 @@ function Screen1({
           )}
         </div>
         <div className="touch-foot">
-          <span className="dot" /> Refreshed {refreshedAgo} · last Sync {syncedAgo} · display only
+          <span className="dot" /> Refreshed {refreshedAgo} · last Sync {syncedAgo}{onLists ? "" : " · display only"}
         </div>
       </section>
     </div>

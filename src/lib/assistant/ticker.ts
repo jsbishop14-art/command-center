@@ -11,6 +11,7 @@ import { stalledTick } from "@/lib/builds/stalled";
 import { dayTick, jobsTick } from "@/lib/day/tick";
 import { followUpTick } from "@/lib/money/followups";
 import { settleStuck } from "@/lib/money/payments";
+import { checksTick } from "@/lib/personal/checks";
 import { handsTick } from "@/lib/personal/hand";
 import { packagesTick } from "@/lib/personal/packages";
 import { remindersTick } from "@/lib/personal/reminders";
@@ -40,6 +41,7 @@ export async function tick(now: Date = new Date()): Promise<void> {
     () => handsTick(now),
     () => packagesTick(now),
     () => tripsTick(now),
+    () => checksTick(now),
     () => (switchOn("payments") ? settleStuck() : null),
     () => (switchOn("needs_you") ? askForCapIfDue(now) : false),
   ];

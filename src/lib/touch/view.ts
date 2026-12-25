@@ -15,6 +15,7 @@ import type { Card } from "@/lib/kanban/types";
 import { featureOn } from "@/lib/assistant/features";
 import { briefReady, morningBrief, type Section } from "@/lib/day/briefs";
 import { countNeedsYou, listNeedsYou } from "@/lib/needs/store";
+import { upcomingTrips } from "@/lib/personal/trips";
 import { urgentNow } from "@/lib/texts/follow";
 import { openVoicemails } from "@/lib/texts/voicemail";
 import type { Role } from "@/lib/users";
@@ -29,7 +30,7 @@ import { readMeters } from "@/lib/claude/usage";
 export type TouchStat = { label: string; value: string; accent: boolean };
 export type TouchTodayRow = { id: string; time: string; title: string; sub: string; color: string };
 export type TouchDoingRow = { id: string; title: string; area: string; due: string };
-export type TouchWaitingRow = { id: string; tag: "Waiting" | "Due"; title: string; when: string };
+export type TouchWaitingRow = { id: string; tag: "Waiting" | "Due" | "Trip"; title: string; when: string };
 
 export type TouchScreen1 = {
   board: Board;
@@ -76,6 +77,7 @@ export type TouchView = {
   lastRefreshedAgo: string;
   lastSyncedAgo: string;
   idleMinutes: number;
+  lists: boolean; // the Lists button on screen 1 (CC18)
 };
 
 const WHO: Record<Board, string> = { josh: "Josh", christine: "Christine", bishops: "Bishops" };
@@ -267,7 +269,10 @@ function screen1(board: Board, now: Date, events: DayEvent[], inboxCount: number
     area: cap(c.area),
     due: c.due ? c.due.slice(0, 10) : "",
   }));
+  // Confirmed trips of the next two weeks, on every board. Where and when only: no codes, no names.
+  const trips = featureOn("trips") ? upcomingTrips(now).filter((t) => t.starts <= addDays(today, 14)) : [];
   const waiting: TouchWaitingRow[] = [
+    ...trips.map((t) => ({ id: `trip-${t.id}`, tag: "Trip" as const, title: t.title, when: t.starts })),
     ...waitingOnCards(board).map((c) => ({
       id: c.id,
       tag: "Waiting" as const,
@@ -365,5 +370,6 @@ export function touchView(now: Date = new Date(), idleMinutes: number, viewer: R
     lastRefreshedAgo: agoLabel(getLastRefreshAt(), now),
     lastSyncedAgo: agoLabel(last?.finishedAt ?? null, now),
     idleMinutes,
+    lists: featureOn("shared_lists"),
   };
 }

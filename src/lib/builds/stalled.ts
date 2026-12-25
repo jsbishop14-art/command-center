@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { isInstalled } from "@/lib/installed";
+import { setSetting } from "@/lib/kanban/state";
 import { nowEastern } from "@/lib/kanban/time";
 import { featureOn } from "@/lib/assistant/features";
 import { getDay } from "@/lib/day/settings";
@@ -28,6 +29,7 @@ export async function stalledTick(now: Date = new Date()): Promise<void> {
   if (!featureOn(BUILD_SOURCE) || !featureOn("needs_you") || now.getTime() - last < EVERY) return;
   last = now.getTime();
   const read = liveGitHub() ? await pullGitHub(now) : null;
+  if (!read || listProjects().every((p) => read.has(p.repo))) setSetting("builds_read_at", nowEastern(now)); // for Old scheduled checks
   const { stalledHours } = getDay();
   const watched = new Map(listProjects().map((p) => [p.repo, p.watch !== false]));
   const quiet = new Map<string, ProjectCard>();

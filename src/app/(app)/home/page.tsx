@@ -23,6 +23,7 @@ import { featureOn } from "@/lib/assistant/features";
 import { listNeedsYou } from "@/lib/needs/store";
 import { snoozeDefault } from "@/lib/needs/view";
 import BriefSections from "@/components/day/BriefSections";
+import HomePersonal from "@/components/personal/HomePersonal";
 import { briefReady, morningBrief } from "@/lib/day/briefs";
 import { punchCounts } from "@/lib/jobs/punch";
 import { homeSummary } from "@/lib/sweep/view";
@@ -209,6 +210,8 @@ export default function HomePage() {
           {needs.length > HOME_NEEDS ? <Link href="/needs-you">{needs.length - HOME_NEEDS} more</Link> : null}
         </section>
       ) : null}
+
+      <HomePersonal viewer={user.role} />
 
       <MoneyTiles tiles={tiles} />
 
