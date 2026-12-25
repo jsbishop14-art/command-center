@@ -17,8 +17,8 @@ const GOOGLE = path.resolve(".e2e/google.json");
 const SWEEP = path.resolve(".e2e/sweep.json");
 const HOUR = 3_600_000;
 const CLIENT = "+15615550111"; // Sample Client in the EZ Binder stand-in
-const JUNK = "+15615550190";
-const JUNK2 = "+15615550191";
+const JUNK = "+15615550197";
+const JUNK2 = "+15615550198";
 const ALL = ["ez_connector", "needs_you", "texts", "missed_calls", "voicemail", "sweep_schedule", "text_email_sweep", "text_approvals", "spam"];
 
 let m: MessagesDb;
@@ -179,7 +179,7 @@ test("josh: each item opens its own place, and spam is reported or handed to him
   const spam = row(page, "Likely spam: ");
   await expect(spam).toContainText("Report it on your iPhone");
   const [thread] = await Promise.all([page.waitForEvent("popup"), spam.locator('a[href^="/go/text/"]').click()]);
-  await expect(thread.getByRole("link", { name: "Open in Messages" })).toHaveAttribute("href", "sms:+15615550190");
+  await expect(thread.getByRole("link", { name: "Open in Messages" })).toHaveAttribute("href", "sms:+15615550197");
   await expect(thread.locator("body")).toContainText("Report Spam");
   await thread.close();
   await spam.getByTestId("needs-run-sweep-spam").click();
@@ -187,8 +187,8 @@ test("josh: each item opens its own place, and spam is reported or handed to him
 
   await open(page, "Summary", "**/summary");
   const list = page.getByTestId("spam-list");
-  await expect(list.locator(".needs-row").filter({ hasText: "0191" })).toContainText("Reported to Apple");
-  await expect(list.locator(".needs-row").filter({ hasText: "0190" }).getByRole("link", { name: "Report it on your iPhone" })).toHaveAttribute("href", "/go/text/p%3A5615550190");
+  await expect(list.locator(".needs-row").filter({ hasText: "0198" })).toContainText("Reported to Apple");
+  await expect(list.locator(".needs-row").filter({ hasText: "0197" }).getByRole("link", { name: "Report it on your iPhone" })).toHaveAttribute("href", "/go/text/p%3A5615550197");
   await openSettings(page);
   await page.getByTestId("self-test-text").scrollIntoViewIfNeeded();
   await page.screenshot({ path: ".e2e/shot-settings.png" });
@@ -222,7 +222,7 @@ test("christine: no voicemail, message link or caller anywhere, and a count on t
   await page.getByTestId("switch-report_voicemail").click();
   await expect(page.getByText("Only Josh can change this.").first()).toBeVisible();
   await expect(page.getByTestId("state-report_voicemail")).toHaveText("On");
-  for (const p of [`/api/voicemail/${voicemail}`, `/go/voicemail/${voicemail}`, "/go/text/p%3A5615550190", "/missed-calls"]) expect((await get(page, p))[0], p).toBe(404);
+  for (const p of [`/api/voicemail/${voicemail}`, `/go/voicemail/${voicemail}`, "/go/text/p%3A5615550197", "/missed-calls"]) expect((await get(page, p))[0], p).toBe(404);
 });
 
 test("signed out, or with a Claude, Duet or Shortcut token: no recording and no link", async ({ request }) => {
