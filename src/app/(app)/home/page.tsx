@@ -21,6 +21,8 @@ import NeedsItemRow from "@/components/assistant/NeedsItemRow";
 import { featureOn } from "@/lib/assistant/features";
 import { listNeedsYou } from "@/lib/needs/store";
 import { snoozeDefault } from "@/lib/needs/view";
+import { homeSummary } from "@/lib/sweep/view";
+import { mayUseTexts } from "@/lib/texts/view";
 
 export const dynamic = "force-dynamic";
 
@@ -138,6 +140,8 @@ export default function HomePage() {
 
   const needs = featureOn("needs_you") ? listNeedsYou(board, new Date(), user.role) : null;
   const until = snoozeDefault();
+  // Made from Josh's messages, so it is on his Home only.
+  const summary = mayUseTexts(user.role) && board === "josh" ? homeSummary() : null;
 
   const panels: PanelSpec[] = [
     { key: "today", title: "Today", body: <TodayPanel events={events} due={due} anyConnected={anyConnected} /> },
@@ -166,6 +170,16 @@ export default function HomePage() {
   return (
     <>
       <h1 className="sr-only">Home</h1>
+
+      {summary ? (
+        <section className="card" data-testid="home-summary">
+          <div className="gc-head">
+            <h2>Last summary</h2>
+            <Link href="/summary" className="subtle" data-testid="home-summary-open">Open</Link>
+          </div>
+          <pre className="summary-words">{summary}</pre>
+        </section>
+      ) : null}
 
       {needs ? (
         <section className="card" data-testid="home-needs">

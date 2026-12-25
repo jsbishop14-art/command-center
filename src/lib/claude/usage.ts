@@ -18,6 +18,9 @@ export const FEATURE_LABEL: Record<string, string> = {
   sync_inbox: "Sync: Inbox notes",
   sync_kanban: "Sync: Kanban updates",
   sync_schedule: "Sync: Schedule proposals",
+  text_email_sweep: "Text and email sweep",
+  draft_reply: "Draft reply",
+  prepare_it: "Prepare it",
 };
 
 export function recordCall(c: {

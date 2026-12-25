@@ -3,6 +3,7 @@ import { nowEastern } from "@/lib/kanban/time";
 import { featureOn, switchOn } from "@/lib/assistant/features";
 import { clearProblem, raiseProblem } from "@/lib/assistant/problems";
 import { addNeedsYou, forgetMessageText, settleNeedsYou } from "@/lib/needs/store";
+import { forgetHidden } from "@/lib/sweep/items";
 import { handleKey } from "./keys";
 import { askEzBinder, canAskEzBinder, Directory, refreshJobs } from "./people";
 import { judge } from "./rules";
@@ -79,7 +80,12 @@ export function mergeChats(chats: ScannedChat[], mine: string | null): Seen[] {
   return [...by.values()];
 }
 
-const g = globalThis as unknown as { __ccTextsBusy?: Promise<void>; __ccTextsLookedAt?: number };
+const g = globalThis as unknown as { __ccTextsBusy?: Promise<void>; __ccTextsLookedAt?: number; __ccSelfChat?: SelfChat };
+
+// Josh's conversation with himself, found on the way past. It is not one of his work texts: only
+// sweep/commands.ts reads it, for his answers to the summary (CC15 spec section 2).
+export type SelfChat = { guids: string[]; lastRow: number };
+export const selfChat = (): SelfChat | null => g.__ccSelfChat ?? null;
 
 // One look at a time. A second caller waits for its own fresh look, so a mark takes effect at once.
 export async function followTexts(now: Date = new Date()): Promise<void> {
@@ -99,7 +105,10 @@ async function follow(now: Date): Promise<void> {
   try {
     const chats = await scanChats(started - RECENT_DAYS * DAY, (g.__ccTextsLookedAt ?? started - DAY) - 60_000);
     const people = new Directory();
-    const found = mergeChats(chats, myKey());
+    const mine = myKey();
+    const found = mergeChats(chats, mine);
+    const own = mine ? chats.filter((c) => !c.group && handleKey(c.handle) === mine) : [];
+    g.__ccSelfChat = own.length ? { guids: own.map((c) => c.guid), lastRow: Math.max(...own.map((c) => c.lastRow)) } : undefined;
     const keep: { c: Seen; kind: ThreadKind; old: Thread | null }[] = [];
     for (const c of found) {
       let kind: ThreadKind;
@@ -149,6 +158,7 @@ async function follow(now: Date): Promise<void> {
         saveThread(base);
       }
     })();
+    forgetHidden((key) => people.person(key).standing === "hidden");
     g.__ccTextsLookedAt = started;
     clearProblem("texts:read");
   } catch (e) {
@@ -312,6 +322,7 @@ export async function matchPeople(now: Date = new Date()): Promise<void> {
 export function resetMatchForTest(): void {
   askAgainAt = 0;
   g.__ccTextsLookedAt = undefined;
+  g.__ccSelfChat = undefined;
 }
 
 // ---- The timer --------------------------------------------------------------------------------------------

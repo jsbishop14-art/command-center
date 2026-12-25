@@ -15,8 +15,9 @@ import { sampleSentThreads, sampleIntakeMessages, type SentThread, type IntakeMe
 //  - Real Google (Mac mini only, CC_LIVE_FEEDS=1 with the client id + secret set): the real OAuth
 //    and googleapis endpoints. Never exercised by tests.
 //
-// Scopes are read-only plus draft-create. There is NO send scope and NO send call anywhere: the app
-// never sends email (CLAUDE §8, spec §3, check 5).
+// Scopes: calendars are read; Josh's work calendar can also be written, for times both sides agreed
+// (CC15). His work Gmail is read, can hold drafts, and can send, but only src/lib/mail/send.ts sends,
+// and only to the two kinds of address in Settings. There is no send call in this file.
 //
 // Tokens and the client secret live only in the secret store (encrypted), never in logs, tests or
 // the repo (spec §3).
@@ -47,18 +48,23 @@ function secretName(t: Target): string {
   return "gintake_oauth";
 }
 
-// Scopes requested per target. calendar.readonly reads events; gmail.readonly reads threads and
-// messages; gmail.compose CREATES drafts (it is the draft scope — its string contains no "send").
-// The intake mailbox is read-only. No scope here is a send scope (check 5 asserts this).
+// Scopes requested per target. calendar.readonly reads events; calendar.events, on Josh's work calendar
+// only, adds and removes them. gmail.readonly reads; gmail.compose creates drafts; gmail.send, on his
+// work Gmail only, sends the summary (CC15). The intake mailbox and the other calendars are read only.
+// A connection made before CC15 lacks the new ones until Josh connects it again (hasScope).
 const CALENDAR_SCOPES = ["https://www.googleapis.com/auth/calendar.readonly"];
+export const WORK_CALENDAR = "josh_work";
+export const CALENDAR_WRITE = "https://www.googleapis.com/auth/calendar.events";
+export const MAIL_SEND = "https://www.googleapis.com/auth/gmail.send";
 const GMAIL_SCOPES = [
   "https://www.googleapis.com/auth/gmail.readonly",
   "https://www.googleapis.com/auth/gmail.compose",
+  MAIL_SEND,
 ];
 const INTAKE_SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"];
 
 export function scopesFor(t: Target): string[] {
-  if (t.kind === "calendar") return CALENDAR_SCOPES;
+  if (t.kind === "calendar") return t.slug === WORK_CALENDAR ? [...CALENDAR_SCOPES, CALENDAR_WRITE] : CALENDAR_SCOPES;
   if (t.kind === "gmail") return GMAIL_SCOPES;
   return INTAKE_SCOPES;
 }
@@ -93,6 +99,11 @@ export function deleteBundle(t: Target): void {
 
 export function hasConnection(t: Target): boolean {
   return readBundle(t) !== null;
+}
+
+// Whether Josh's sign-in for this connection included the permission.
+export function hasScope(t: Target, scope: string): boolean {
+  return (readBundle(t)?.scope ?? "").split(/\s+/).includes(scope);
 }
 
 // A token the Google side rejected (expired beyond refresh or revoked). Caught by callers to raise
@@ -294,7 +305,7 @@ export async function exchangeCode(code: string, t: Target): Promise<TokenBundle
 
 // Return a live access token for a target, refreshing (and re-storing) if expired. Raises
 // RevokedError (recorded as a Problem by the caller) if the refresh is rejected.
-async function accessTokenFor(t: Target, by: string): Promise<string> {
+export async function accessTokenFor(t: Target, by: string): Promise<string> {
   const bundle = readBundle(t);
   if (!bundle) throw new RevokedError("not connected");
   const expired = Date.parse(bundle.expiry) <= Date.now();

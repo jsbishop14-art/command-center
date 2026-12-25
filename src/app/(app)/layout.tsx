@@ -9,6 +9,7 @@ import TopBar from "@/components/TopBar";
 import Nav from "@/components/Nav";
 import { featureOn } from "@/lib/assistant/features";
 import { mayUseTexts, missedCallsCount, waitingCount } from "@/lib/texts/view";
+import { reviewList } from "@/lib/sweep/run";
 import { countNeedsYou } from "@/lib/needs/store";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const texts = mine && featureOn("texts") ? waitingCount() : null;
   const calls = mine && featureOn("missed_calls") ? missedCallsCount() : null;
 
+  const summary = mine && featureOn("text_email_sweep") ? reviewList().length : null;
+
   return (
     <div className="app-shell">
       <TopBar
@@ -53,7 +56,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         bellCount={alerts.bell}
       />
       <div className="body">
-        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} texts={texts} calls={calls} />
+        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} texts={texts} calls={calls} summary={summary} />
         <main className="main">{children}</main>
       </div>
     </div>

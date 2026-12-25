@@ -9,7 +9,12 @@ import { setSwitch } from "@/lib/assistant/features";
 import { setHeartbeatAddress } from "@/lib/assistant/heartbeat-settings";
 import { PEOPLE_LISTS, setAlertHours, setPeople, setSweepSchedule, SettingError, type PeopleSettings } from "@/lib/assistant/settings";
 import { runCheck } from "@/lib/texts/check";
-import { setMyNumber, setUrgentHours } from "@/lib/texts/settings";
+import { myKey, setMyNumber, setUrgentHours } from "@/lib/texts/settings";
+import { handleKey } from "@/lib/texts/keys";
+import { setAllowedAddress } from "@/lib/mail/send";
+import { setDeliveryPerson } from "@/lib/sweep/land";
+import { allAutoOff, setAuto } from "@/lib/sweep/learn";
+import { setAutoSpam } from "@/lib/sweep/spam";
 import { sweepNow } from "@/lib/assistant/sweep";
 import { setModel } from "@/lib/claude/models";
 import { overrideCap, setWeeklyCap } from "@/lib/claude/usage";
@@ -51,11 +56,32 @@ const DO: Record<string, (f: FormData, by: string) => string | Promise<string>> 
     return "Saved";
   },
   heartbeat: (f) => (setHeartbeatAddress(text(f, "address")) ? "Saved" : "Saved. The outage alert is off."),
-  texts: (f) => {
+  texts: (f, by) => {
     setUrgentHours(text(f, "hours"));
+    // Approvals by text are read from this number's own conversation, so only Josh sets it.
+    if (by !== "josh" && handleKey(text(f, "number")) !== myKey()) throw new SettingError("Only Josh can change his number. The waiting time was saved.");
     return setMyNumber(text(f, "number")) ? "Saved" : "Saved. With no number, the urgent alert sends no text.";
   },
   "texts-check": () => runCheck(),
+  "sweep-mail": (f, by) => {
+    onlyJosh(by);
+    setAllowedAddress("summary", text(f, "work"));
+    setAllowedAddress("receipt", text(f, "receipt"));
+    return "Saved";
+  },
+  "delivery-person": (f) => (setDeliveryPerson(text(f, "person")) ? "Saved" : "Saved. Deliveries then wait on Needs you."),
+  "auto-send": (f, by) => {
+    setAuto(text(f, "kind"), f.get("on") === "1", by);
+    return f.get("on") === "1" ? "On" : "Off";
+  },
+  "auto-send-off": (_f, by) => {
+    allAutoOff(by);
+    return "All off";
+  },
+  "auto-spam": (f, by) => {
+    setAutoSpam(f.get("on") === "1", by);
+    return f.get("on") === "1" ? "On" : "Off";
+  },
   "ez-test": async () => {
     const said = await testConnection();
     await checkTools();
@@ -73,6 +99,9 @@ const DO: Record<string, (f: FormData, by: string) => string | Promise<string>> 
   },
 };
 
+function onlyJosh(by: string): void {
+  if (by !== "josh") throw new SettingError("Only Josh can change this.");
+}
 function text(f: FormData, name: string): string {
   return String(f.get(name) ?? "");
 }

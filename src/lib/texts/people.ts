@@ -44,6 +44,7 @@ export class Directory {
   private dealJobs = new Map<number, string>();
   private leftOut: Set<string>;
   private listedWork: Set<string>;
+  private spam: Set<string>;
 
   constructor() {
     const contacts = listContacts();
@@ -56,6 +57,7 @@ export class Directory {
     for (const d of listDealRows()) if (d.jobId) this.dealJobs.set(d.id, d.jobId);
     this.leftOut = this.resolve(this.lists.leaveOut);
     this.listedWork = this.resolve(this.lists.workContacts);
+    this.spam = new Set((getDb().prepare("SELECT key FROM sweep_spam WHERE state != 'wrong'").all() as { key: string }[]).map((r) => r.key));
   }
 
   // A line in Settings may be a number, an email or a name. A name covers every number known for it.
@@ -101,7 +103,8 @@ export class Directory {
     else if (mark === "work" || known) standing = "work";
     else {
       const ten = usDigits(key);
-      standing = ten && getMark(ten)?.label === "spam" ? "hidden" : "unknown";
+      // Only somebody unknown can be hidden as likely spam (CC15 spec section 4).
+      standing = this.spam.has(key) || (ten && getMark(ten)?.label === "spam") ? "hidden" : "unknown";
     }
     const client = jobs.length > 0 && !ezFound && !contact ? this.clientJobs(key, null)[0]?.client_name : "";
     const role = ezFound

@@ -882,6 +882,112 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    id: "0013_sweep",
+    expects: [
+      { type: "table", name: "sweep_items" },
+      { type: "index", name: "idx_sweep_items_number" },
+      { type: "table", name: "sweep_seen" },
+      { type: "table", name: "sweep_summaries" },
+      { type: "table", name: "sweep_changes" },
+      { type: "table", name: "sweep_examples" },
+      { type: "table", name: "sweep_spam" },
+      { type: "table", name: "sweep_commands" },
+    ],
+    up: (db) => {
+      db.exec(`
+        -- One row per thing the sweep found in new texts and email (CC15 spec section 1). ref names the
+        -- message it came from, so running twice can never make it twice. While state is 'review' it is
+        -- only on the first run's review list; 'landed' means it was carried out. If it needs Josh it has
+        -- a Needs you item (needs_id), and that item alone says whether it is still open.
+        CREATE TABLE sweep_items (
+          id           INTEGER PRIMARY KEY,
+          ref          TEXT NOT NULL UNIQUE,
+          state        TEXT NOT NULL CHECK (state IN ('review', 'landed', 'dropped')),
+          kind         TEXT NOT NULL,
+          channel      TEXT NOT NULL CHECK (channel IN ('text', 'email')),
+          thread       TEXT NOT NULL,            -- the texts thread key, or the Gmail thread id
+          upto         TEXT NOT NULL DEFAULT '', -- the newest message it was made from
+          title        TEXT NOT NULL,
+          detail       TEXT NOT NULL DEFAULT '',
+          job          TEXT,
+          data         TEXT NOT NULL DEFAULT '{}',
+          draft        TEXT,                     -- deleted 30 days after the item closes
+          reply_kind   TEXT,
+          number       INTEGER,                  -- what Josh types to answer it
+          numbered_at  TEXT,
+          needs_id     INTEGER REFERENCES needs_you(id),
+          outcome      TEXT NOT NULL DEFAULT '', -- one line for the summary when nothing is left to do
+          summary_id   INTEGER,
+          at           TEXT NOT NULL
+        );
+        CREATE INDEX idx_sweep_items_number ON sweep_items(number);
+
+        -- How far the sweep has read: a text thread's last message, or one row per email.
+        CREATE TABLE sweep_seen (
+          channel  TEXT NOT NULL,
+          ref      TEXT NOT NULL,
+          upto     INTEGER NOT NULL DEFAULT 0,
+          at       TEXT NOT NULL,
+          PRIMARY KEY (channel, ref)
+        );
+
+        -- One row per summary. The words are put together again when it goes out, so only counts are kept.
+        CREATE TABLE sweep_summaries (
+          id           INTEGER PRIMARY KEY,
+          at           TEXT NOT NULL,
+          counts       TEXT NOT NULL,
+          text_state   TEXT NOT NULL CHECK (text_state IN ('off', 'waiting', 'sending', 'sent', 'failed')),
+          text_at      TEXT,
+          email_state  TEXT NOT NULL CHECK (email_state IN ('off', 'waiting', 'sending', 'sent', 'failed')),
+          email_at     TEXT
+        );
+
+        -- What the sweep changed by itself, for Revert: a calendar event, a card or a reminder.
+        CREATE TABLE sweep_changes (
+          id           INTEGER PRIMARY KEY,
+          item_id      INTEGER NOT NULL REFERENCES sweep_items(id),
+          kind         TEXT NOT NULL CHECK (kind IN ('calendar', 'card', 'reminder')),
+          target       TEXT NOT NULL,
+          label        TEXT NOT NULL,
+          note         TEXT NOT NULL DEFAULT '',
+          at           TEXT NOT NULL,
+          reverted_at  TEXT
+        );
+
+        -- What Josh did with each draft. The words go after 30 days; the kind and result stay.
+        CREATE TABLE sweep_examples (
+          id          INTEGER PRIMARY KEY,
+          reply_kind  TEXT NOT NULL,
+          result      TEXT NOT NULL CHECK (result IN ('kept', 'edited', 'skipped')),
+          draft       TEXT,
+          sent        TEXT,
+          at          TEXT NOT NULL
+        );
+
+        -- Numbers the sweep or Phone lookup took for spam. 'likely' and 'confirmed' are hidden; 'wrong'
+        -- means Josh said it is not spam, and it is never marked again.
+        CREATE TABLE sweep_spam (
+          key         TEXT PRIMARY KEY,
+          state       TEXT NOT NULL CHECK (state IN ('likely', 'confirmed', 'wrong')),
+          found_at    TEXT NOT NULL,
+          decided_at  TEXT,
+          decided_by  TEXT
+        );
+
+        -- Each command Josh texted himself, claimed before it is carried out so it can run only once.
+        CREATE TABLE sweep_commands (
+          guid    TEXT PRIMARY KEY,
+          at      TEXT NOT NULL,
+          result  TEXT NOT NULL DEFAULT ''
+        );
+
+        -- Words Josh can change before they are used: a draft reply, or a prepared change order. Deleted
+        -- with message_text, 30 days after the item closes.
+        ALTER TABLE needs_you ADD COLUMN draft TEXT;
+      `);
+    },
+  },
 ];
 
 // Other inbox/email settings (handoff §2, §2.1, §8.7) live in app_settings (migration 0002), a
