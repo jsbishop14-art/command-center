@@ -88,7 +88,7 @@ export const FEATURES: FeatureDef[] = [
   { key: "weekly_preview", build: "CC17", built: true, label: "Weekly preview", detail: "The week by day, overlaps and the oldest open items, in Monday's morning brief", setup: () => (switchOn("morning_brief") ? [] : ["Turn on the Morning brief"]) },
   { key: "build_status", build: "CC17", built: true, label: "Build status", detail: "An item when a software build that is not paused has pushed nothing for the hours set below", setup: () => [...needsList(), ...(liveGitHub() ? [] : ["Turn on live GitHub (CC_LIVE_GITHUB=1, see the GitHub token guide)"]), ...(getSecret("github_token") ? [] : ["Enter the GitHub token under Keys above"])] },
 
-  { key: "reminders", build: "CC18", built: false, label: "Repeating reminders", detail: "Reminders that come back on a schedule" },
+  { key: "reminders", build: "CC18", built: true, label: "Repeating reminders", detail: "Bills, birthdays, maintenance and appointments that come around. Each one is a Needs you item when it is due", setup: () => needsList() },
   { key: "shared_lists", build: "CC18", built: false, label: "Shared lists", detail: "Lists you and Christine both use" },
   { key: "packages", build: "CC18", built: false, label: "Packages", detail: "What is arriving and when" },
   { key: "trips", build: "CC18", built: false, label: "Trips", detail: "Flights, stays and times in one place" },

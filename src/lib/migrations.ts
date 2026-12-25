@@ -1302,6 +1302,155 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    id: "0017_personal",
+    expects: [
+      { type: "table", name: "reminders" },
+      { type: "table", name: "reminder_log" },
+      { type: "table", name: "lists" },
+      { type: "table", name: "list_items" },
+      { type: "index", name: "idx_list_items_list" },
+      { type: "table", name: "hand_overs" },
+      { type: "table", name: "personal_mail" },
+      { type: "table", name: "packages" },
+      { type: "table", name: "trips" },
+      { type: "table", name: "trip_parts" },
+      { type: "table", name: "old_check_days" },
+    ],
+    up: (db) => {
+      db.exec(`
+        -- Repeating reminders (CC18). Never an account number: those are refused when it is saved.
+        CREATE TABLE reminders (
+          id          INTEGER PRIMARY KEY,
+          title       TEXT NOT NULL,
+          area        TEXT NOT NULL CHECK (area IN ('business', 'personal', 'family')),
+          board       TEXT NOT NULL CHECK (board IN ('josh', 'christine', 'bishops')),
+          who         TEXT NOT NULL CHECK (who IN ('josh', 'christine', 'either')),
+          repeats     TEXT NOT NULL,              -- JSON, as in personal/repeat.ts
+          anchor      TEXT NOT NULL,              -- the date the repeats are counted from
+          due         TEXT NOT NULL,
+          lead        INTEGER NOT NULL DEFAULT 0, -- days before due that it shows
+          notes       TEXT NOT NULL DEFAULT '',
+          link        TEXT NOT NULL DEFAULT '',
+          cents       INTEGER,
+          last_done   TEXT,
+          needs_id    INTEGER,                    -- its open Needs you item
+          made_by     TEXT NOT NULL,
+          at          TEXT NOT NULL,
+          removed_at  TEXT
+        );
+        CREATE TABLE reminder_log (
+          id           INTEGER PRIMARY KEY,
+          reminder_id  INTEGER NOT NULL REFERENCES reminders(id),
+          due          TEXT NOT NULL,
+          what         TEXT NOT NULL CHECK (what IN ('done', 'skipped')),
+          by           TEXT NOT NULL,
+          at           TEXT NOT NULL
+        );
+
+        -- Shared lists. rev goes up with every change, so a screen knows which answer is newer.
+        CREATE TABLE lists (
+          id          INTEGER PRIMARY KEY,
+          name        TEXT NOT NULL,
+          rev         INTEGER NOT NULL DEFAULT 0,
+          made_by     TEXT NOT NULL,
+          at          TEXT NOT NULL,
+          removed_at  TEXT
+        );
+        CREATE TABLE list_items (
+          key         TEXT PRIMARY KEY,           -- made on the screen that added it, so sending twice adds once
+          list_id     INTEGER NOT NULL REFERENCES lists(id),
+          text        TEXT NOT NULL,
+          pos         INTEGER NOT NULL,
+          done_at     TEXT,
+          done_by     TEXT,
+          by          TEXT NOT NULL,
+          at          TEXT NOT NULL,
+          cleared_at  TEXT
+        );
+        CREATE INDEX idx_list_items_list ON list_items (list_id, cleared_at);
+        INSERT INTO lists (name, made_by, at) VALUES ('Groceries', 'app', ''), ('Household', 'app', ''), ('Errands', 'app', '');
+
+        -- A reminder, list or card given to the other person.
+        CREATE TABLE hand_overs (
+          id         INTEGER PRIMARY KEY,
+          kind       TEXT NOT NULL CHECK (kind IN ('reminder', 'list', 'card')),
+          ref        TEXT NOT NULL,
+          title      TEXT NOT NULL,
+          giver      TEXT NOT NULL CHECK (giver IN ('josh', 'christine')),
+          taker      TEXT NOT NULL CHECK (taker IN ('josh', 'christine')),
+          at         TEXT NOT NULL,
+          closed_at  TEXT,
+          result     TEXT CHECK (result IN ('done', 'skipped', 'back')),
+          seen_at    TEXT                          -- the giver pressed OK
+        );
+
+        -- Emails already looked at for packages and trips. Only their ids.
+        CREATE TABLE personal_mail (
+          what  TEXT NOT NULL CHECK (what IN ('package', 'trip')),
+          box   TEXT NOT NULL CHECK (box IN ('gmail', 'intake')),
+          id    TEXT NOT NULL,
+          at    TEXT NOT NULL,
+          PRIMARY KEY (what, box, id)
+        );
+
+        CREATE TABLE packages (
+          id            INTEGER PRIMARY KEY,
+          store         TEXT NOT NULL,
+          order_no      TEXT NOT NULL DEFAULT '',
+          carrier       TEXT NOT NULL DEFAULT '',
+          tracking      TEXT NOT NULL DEFAULT '',
+          thread        TEXT NOT NULL,             -- the email thread, when there is no number to go by
+          status        TEXT NOT NULL CHECK (status IN ('ordered', 'shipped', 'out', 'late', 'delivered', 'cancelled')),
+          expected      TEXT,
+          as_of         TEXT NOT NULL,             -- the time of the newest email about it
+          delivered_on  TEXT,
+          late_said     TEXT,                      -- the expected day an item was already made for
+          hidden_at     TEXT
+        );
+
+        CREATE TABLE trips (
+          id          INTEGER PRIMARY KEY,
+          state       TEXT NOT NULL CHECK (state IN ('suggested', 'confirmed', 'not_mine', 'cancelled')),
+          title       TEXT NOT NULL,
+          starts      TEXT NOT NULL,
+          ends        TEXT NOT NULL,
+          list_id     INTEGER REFERENCES lists(id), -- its packing list
+          at          TEXT NOT NULL,
+          decided_at  TEXT
+        );
+        -- What each booking says. Never the words of the email.
+        CREATE TABLE trip_parts (
+          id          INTEGER PRIMARY KEY,
+          trip_id     INTEGER NOT NULL REFERENCES trips(id),
+          kind        TEXT NOT NULL CHECK (kind IN ('flight', 'hotel', 'car', 'other')),
+          code        TEXT NOT NULL DEFAULT '',
+          name        TEXT NOT NULL DEFAULT '',
+          from_place  TEXT NOT NULL DEFAULT '',
+          to_place    TEXT NOT NULL DEFAULT '',
+          address     TEXT NOT NULL DEFAULT '',
+          traveler    TEXT NOT NULL DEFAULT '',
+          start_date  TEXT NOT NULL,
+          start_time  TEXT,
+          end_date    TEXT NOT NULL,
+          end_time    TEXT,
+          state       TEXT NOT NULL DEFAULT 'booked' CHECK (state IN ('booked', 'cancelled', 'removed')),
+          thread      TEXT NOT NULL,
+          mail_id     TEXT NOT NULL,
+          mail_at     TEXT NOT NULL
+        );
+
+        -- The days each replacement of an old scheduled check has run clean (Settings, Old scheduled checks).
+        CREATE TABLE old_check_days (
+          key    TEXT NOT NULL,
+          day    TEXT NOT NULL,
+          clean  INTEGER NOT NULL,
+          why    TEXT NOT NULL DEFAULT '',
+          PRIMARY KEY (key, day)
+        );
+      `);
+    },
+  },
 ];
 
 // Other inbox/email settings (handoff §2, §2.1, §8.7) live in app_settings (migration 0002), a

@@ -405,6 +405,19 @@ export interface GoogleOauthPending {
   created_at: string;
 }
 
+export interface HandOvers {
+  id: number;
+  kind: string;
+  ref: string;
+  title: string;
+  giver: string;
+  taker: string;
+  at: string;
+  closed_at?: string | null;
+  result?: string | null;
+  seen_at?: string | null;
+}
+
 export interface IntakeSeen {
   source_ref: string;
   note_id: string;
@@ -422,6 +435,27 @@ export interface KanbanSnapshots {
   fields: string;
   updated: string;
   seen_at: string;
+}
+
+export interface ListItems {
+  key: string;
+  list_id: number;
+  text: string;
+  pos: number;
+  done_at?: string | null;
+  done_by?: string | null;
+  by: string;
+  at: string;
+  cleared_at?: string | null;
+}
+
+export interface Lists {
+  id: number;
+  name: string;
+  rev: number;
+  made_by: string;
+  at: string;
+  removed_at?: string | null;
 }
 
 export interface NeedsYou {
@@ -444,6 +478,28 @@ export interface NeedsYou {
   message_text?: string | null;
   draft?: string | null;
   locked: number;
+}
+
+export interface OldCheckDays {
+  key: string;
+  day: string;
+  clean: number;
+  why: string;
+}
+
+export interface Packages {
+  id: number;
+  store: string;
+  order_no: string;
+  carrier: string;
+  tracking: string;
+  thread: string;
+  status: string;
+  expected?: string | null;
+  as_of: string;
+  delivered_on?: string | null;
+  late_said?: string | null;
+  hidden_at?: string | null;
 }
 
 export interface Payments {
@@ -479,6 +535,13 @@ export interface Permits {
   city_note: string;
   city_at?: string | null;
   city_slot: string;
+  at: string;
+}
+
+export interface PersonalMail {
+  what: string;
+  box: string;
+  id: string;
   at: string;
 }
 
@@ -544,6 +607,35 @@ export interface Receipts {
   at: string;
   filed_at?: string | null;
   filed_by?: string | null;
+}
+
+export interface ReminderLog {
+  id: number;
+  reminder_id: number;
+  due: string;
+  what: string;
+  by: string;
+  at: string;
+}
+
+export interface Reminders {
+  id: number;
+  title: string;
+  area: string;
+  board: string;
+  who: string;
+  repeats: string;
+  anchor: string;
+  due: string;
+  lead: number;
+  notes: string;
+  link: string;
+  cents?: number | null;
+  last_done?: string | null;
+  needs_id?: number | null;
+  made_by: string;
+  at: string;
+  removed_at?: string | null;
 }
 
 export interface SchemaMigrations {
@@ -760,6 +852,37 @@ export interface TextsThreads {
   reason: string;
   seen_row: number;
   dismissed_row?: number | null;
+}
+
+export interface TripParts {
+  id: number;
+  trip_id: number;
+  kind: string;
+  code: string;
+  name: string;
+  from_place: string;
+  to_place: string;
+  address: string;
+  traveler: string;
+  start_date: string;
+  start_time?: string | null;
+  end_date: string;
+  end_time?: string | null;
+  state: string;
+  thread: string;
+  mail_id: string;
+  mail_at: string;
+}
+
+export interface Trips {
+  id: number;
+  state: string;
+  title: string;
+  starts: string;
+  ends: string;
+  list_id?: number | null;
+  at: string;
+  decided_at?: string | null;
 }
 
 export interface TwilioCache {
