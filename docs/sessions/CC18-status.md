@@ -46,16 +46,74 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 ## Decided without asking
 
-None yet.
+Each can be undone, writes no real data and widens no access.
+
+- D-1. A reminder done late moves to the first date that is on or after today and after the one just done, so one that
+  falls today still counts. How early it shows must be shorter than its repeat.
+- D-2. A card, account or similar long number is refused in a reminder and in a list, with a message to use the last four.
+- D-3. Handing over has its own switch. A list or card given makes a Needs you item for the other person. A reminder
+  changes who does it. The giver's board is swapped for the taker's. Either of the two can take it back.
+- D-4. Packages: code looks every 15 minutes. The first look covers 14 days. One already late at the first look is listed
+  with no item. One item for each expected day that passes by two days. Gone from the list 3 days after it came or was
+  cancelled, or after 45 days with no email. Tracking links are built by code from the number.
+- D-5. Trips are read inside the sweep's one Claude call, never in a call of their own. The first look covers 180 days, at
+  most 15 travel emails a sweep. Code drops anything that is not in the email's own words. Only Josh is asked whether a
+  trip is his, because the emails are from his mailbox. A booking that does not plainly belong to a confirmed trip is asked
+  about. "Not mine" is remembered by its code, its thread, and its traveler and dates.
+- D-6. Card numbers are now also masked in ordinary sweep messages before Claude sees them. CC15 did not do that.
+- D-7. The touch screen shows a confirmed trip by place and day only, and has a Lists button with its own keys. It was
+  display only before.
+- D-8. Old scheduled checks are judged each evening at 9:00 PM, by whether the replacement ran with no open problem. An
+  evening when the Mac was off counts neither way. "It was wrong" starts the count again. The weekly preview also needs one
+  preview day. The crew check counts Sunday to Thursday.
+- D-9. A packing list is a normal shared list.
+- D-10. The city test in the go-live guide is 10 working days with every open permit read and right. The spec gives no number.
+- D-11. The guide says to pause an old check in Claude, not delete it, for the first month.
 
 ## Questions
 
-None.
+Q1. [CC18-ASK-1] The last safety check searches the whole repo, its history since CC13, and the logs for personal data, and
+the spec wants the result to be none. It found no keys, no real card numbers, no phone numbers and no real messages. It
+did find two email addresses of yours in this public repo: the intake mailbox (a Gmail address you gave on 2026-11-19) and
+your work address. The files have held both since CC4 and CC11. Since CC13, the intake address was in one guide that was
+edited again, and your work address is the author on 52 saved versions. CC18 adds neither. The approved mockup also has
+two names that may be a real customer and a real job, which I cannot tell. Taking them out of the files is easy. Taking
+them out of the history means rewriting the public history, which I may not do without you. Anyone who already copied the
+repo would still have them. Everything else in CC18 is done and tested. May it land?
+Options: A) Land CC18 as it is, and make the repo private as step 9 of the go-live guide. B) The same, and make the repo
+private today instead of at the end (the steps are in step 9 of docs/guides/assistant_go_live.md). C) Take the addresses out
+of the files first, then land. The history still has them until the repo is private. D) Do not land; rewrite the history
+first.
+My recommendation: B, because making it private hides the files and the history at once, and landing CC18 shows nothing new.
+
+## Spec checks
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Repeats: month ends, leap day, clock changes, after last done, skipped, done late | Pass. 21/21 in cc18-reminders.test.ts |
+| 2 | Lists: both logins at once, 390 pixels, touch screen | Pass. 14/14 in cc18-lists-hand.test.ts. In the browser, 20 items added by both at once: 0 lost. A change showed for the other in 2.9 seconds (limit 5). At 390 pixels nothing runs off the side and the add box stays under the thumb. Both logins add on the touch screen |
+| 3 | Packages and trips, changed and cancelled, Not mine never returns | Pass. 15/15 in cc18-packages.test.ts, 18/18 in cc18-trips.test.ts |
+| 4 | A fake day with every feature on | Pass. 40 of 40 features on, 5 AM to 10 PM. **2 Claude calls**, both sweeps, and 1 more when Prepare it was pressed. 0 real outside calls, 0 texts to clients, 0 EZ Binder money records. An invoice reminder costs no Claude call |
+| 5 | Every switch off | Pass. The same day: 0 outside calls, 0 Claude calls, 0 opens of Messages, calls or voicemail, 0 Google, 0 EZ Binder, 0 maps. Nothing written but the date of the daily clean-up that deletes old message words. The control with the switches on counts every one of them |
+| 6 | Search for personal data, keys and card numbers | **Not none.** 560 files, 52 saved versions since CC13, and the logs: 0 keys, 0 real card numbers, 0 phone numbers, 2 email addresses of Josh's. See Q1. The control finds a planted card, key, phone and email |
+| 7 | check-all.sh | See Progress |
+
+The three card numbers the search shows are invented: two are the public test numbers for cards, and one is a date.
 
 ## Progress
 
 - Start, 2026-12-24: branch from main 846a4e3.
+- Built: migration 0017_personal, reminders, lists, handing over, packages, trips, the old checks list, the screens, the
+  touch screen's Lists button, the go-live guide.
+- Found by looking at the screens and fixed: on a phone, a long list pushed the add box off the bottom.
+- Unit and browser counts of the full run: below.
 
 ## PICK UP HERE
 
-Read the spec. Nothing is built yet.
+Everything in the spec is built. CC18 waits on Q1 and is not merged. When Q1 has an answer:
+
+1. `git fetch origin`. If main moved, rebase onto it.
+2. If the answer is C, take the addresses out of the files (`git grep` for them; the intake one is also a default in
+   src/lib/feeds/gmail.ts, so first make sure the installed copy has it saved in Settings).
+3. If anything but docs changed since the commit tested below, run `sh scripts/check-all.sh` again.
+4. Merge with --no-ff, "[Merge] CC18 (", the commit tested, the counts, [skip ci]. Record it in chain.md and here. Stop.

@@ -17,8 +17,8 @@ installed and running (see `docs/install-mac.md`).
   stage, and recent build activity.
 - **Swipe** left or right to move between them, or tap the dots at the bottom. It returns to Today on
   its own after the idle time.
-- It is **display only**. The only things you can touch are the person toggle and the swipe. There is
-  no phone lookup here.
+- You can touch three things: the person toggle, the swipe, and **Lists**, when Shared lists is on. Lists has its own keys on
+  the screen and closes by itself after the idle time. There is no phone lookup here.
 - When a build needs you, the build budget hold starts, or an update fails, the touch screen **jumps
   to Software builds on its own** and shows a red banner saying what happened.
 
