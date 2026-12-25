@@ -180,7 +180,7 @@ describe("CC11 check 4: intake on the live path makes one note per message, no d
   });
 });
 
-describe("CC11 check 5: Awaiting reply and nudge drafts work on the live path; no send scope, no send call", () => {
+describe("CC11 check 5: Awaiting reply and nudge drafts work on the live path; sending is CC15's alone", () => {
   beforeEach(() => {
     fresh();
     process.env.CC_LIVE_FEEDS = "1";
@@ -200,23 +200,24 @@ describe("CC11 check 5: Awaiting reply and nudge drafts work on the live path; n
     expect(draftsLog().length).toBe(before + 1); // a draft was created
   });
 
-  it("no requested Gmail scope is a send scope", () => {
+  // Changed by CC15: his work Gmail may send, to the addresses lib/mail/send.ts allows. Intake still may not.
+  it("only the work Gmail asks for the send scope, and only the work calendar for changes", () => {
     const gmailScopes = scopesFor({ kind: "gmail" });
     const intakeScopes = scopesFor({ kind: "intake" });
-    for (const s of [...gmailScopes, ...intakeScopes]) {
-      expect(/\.send\b/.test(s)).toBe(false);
-      expect(s.includes("gmail.send")).toBe(false);
-    }
+    expect(gmailScopes.filter((s) => s.includes("send"))).toEqual(["https://www.googleapis.com/auth/gmail.send"]);
+    expect(intakeScopes).toEqual(["https://www.googleapis.com/auth/gmail.readonly"]);
+    const read = "https://www.googleapis.com/auth/calendar.readonly";
+    expect(scopesFor({ kind: "calendar", slug: "josh_work" })).toEqual([read, "https://www.googleapis.com/auth/calendar.events"]);
+    for (const slug of ["josh_personal", "christine"]) expect(scopesFor({ kind: "calendar", slug })).toEqual([read]);
     // The draft scope is compose (create drafts), and read is readonly.
     expect(gmailScopes).toContain("https://www.googleapis.com/auth/gmail.compose");
     expect(gmailScopes).toContain("https://www.googleapis.com/auth/gmail.readonly");
   });
 
-  it("the Google client has no Gmail send endpoint or send scope (static scan)", () => {
+  it("the Google client and gmail.ts have no Gmail send endpoint (static scan)", () => {
     const google = readFileSync(path.join(process.cwd(), "src/lib/feeds/google.ts"), "utf8");
     const gmail = readFileSync(path.join(process.cwd(), "src/lib/feeds/gmail.ts"), "utf8");
-    for (const src of [google, gmail]) {
-      expect(src).not.toMatch(/gmail\.send/);
+    for (const src of [google, gmail].map((s) => s.replace(/^\s*\/\/.*$/gm, ""))) {
       expect(src).not.toMatch(/messages\/send/);
       expect(src).not.toMatch(/drafts\/send/);
       expect(src).not.toMatch(/\/send\b/);

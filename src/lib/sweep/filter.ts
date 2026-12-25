@@ -74,7 +74,7 @@ export function newWords(body: string): string {
       /^\s*-{2,}\s*(original|forwarded) message/i.test(l) ||
       /^-- ?$/.test(l) ||
       /^_{10,}$/.test(l.trim()) ||
-      (/^\s*on .{6,200}$/i.test(l) && /wrote:\s*$/i.test(`${l} ${lines[i + 1] ?? ""}`)),
+      (/^\s*on .{6,200}$/i.test(l) && [l, `${l} ${lines[i + 1] ?? ""}`].some((x) => /wrote:\s*$/i.test(x))), // Gmail may wrap it
   );
   return (end < 0 ? lines : lines.slice(0, end)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }

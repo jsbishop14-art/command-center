@@ -31,6 +31,7 @@ import { lastSweep, latestSlot, nextSlot, sweepNow, sweepTick, SWEEP_STEPS } fro
 import { listAssistantProblems } from "../../src/lib/assistant/problems";
 import { tick } from "../../src/lib/assistant/ticker";
 import { easternWallToDate } from "../../src/lib/kanban/time";
+import { resetStubMail, stubMail } from "../../src/lib/mail/stub";
 import { stub, resetStub } from "../../src/lib/ezconnector/stub";
 import { touchView } from "../../src/lib/touch/view";
 
@@ -46,6 +47,7 @@ beforeEach(() => {
   runMigrations(getDb());
   resetHeartbeatForTest();
   resetStub();
+  resetStubMail();
   SWEEP_STEPS.length = 0;
 });
 
@@ -192,7 +194,7 @@ describe("switches and settings", () => {
   it("every feature is off at first, and a later build's cannot be turned on yet", () => {
     expect(listFeatures().filter((f) => f.on)).toEqual([]);
     for (const f of FEATURES.filter((x) => !x.built)) expect(() => setSwitch(f.key, true)).toThrow("cannot be turned on yet");
-    expect(FEATURES.filter((x) => x.built).map((f) => f.key)).toEqual(["needs_you", "token_meters", "outage_alert", "ez_connector", "sweep_schedule", "texts", "urgent_texts", "missed_calls", "send_replies"]);
+    expect(FEATURES.filter((x) => x.built).map((f) => f.key)).toEqual(["needs_you", "token_meters", "outage_alert", "ez_connector", "sweep_schedule", "texts", "urgent_texts", "missed_calls", "send_replies", "text_email_sweep", "promises", "leads", "appointments", "text_approvals", "reply_learning", "spam", "prepare_it"]);
   });
 
   it("each feature says what it still needs", () => {
@@ -200,7 +202,8 @@ describe("switches and settings", () => {
     expect(setup("outage_alert")).toEqual(["Enter the monitor's address below"]);
     setHeartbeatAddress("https://monitor.example/abc");
     expect(setup("outage_alert")).toEqual([]);
-    expect(setup("promises")).toEqual(["Arrives in CC15"]);
+    expect(setup("receipts")).toEqual(["Arrives in CC16"]);
+    expect(setup("promises")).toEqual(["Turn on the Text and email sweep"]);
   });
 
   it("with every switch off a tick does nothing at all", async () => {
@@ -210,6 +213,7 @@ describe("switches and settings", () => {
     expect(JSON.stringify(getDb().prepare("SELECT * FROM app_settings ORDER BY key").all())).toBe(before);
     expect(lastSweep()).toBeNull();
     expect(stub().requests).toEqual([]);
+    expect(stubMail().requests).toEqual([]);
   });
 
   it("alert hours default to 7:00 AM to 8:00 PM and skip quiet days", () => {

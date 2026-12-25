@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { getDb } from "@/lib/db";
 import { nowEastern } from "@/lib/kanban/time";
 import { featureOn } from "@/lib/assistant/features";
@@ -138,7 +138,7 @@ export async function sendToSelf(text: string, now: Date = new Date(), why: keyo
     raiseProblem({ key: problemKey, label: SELF[why].label, reason: `${SELF[why].what} to your own number was not sent. ${reason}`, linkHref: "/settings#texts", linkLabel: "Open Settings" });
   let id: number;
   try {
-    id = record("self", mine, text, `self-${now.getTime()}-${digestOf(text).slice(0, 12)}`, why, now);
+    id = record("self", mine, text, `self-${randomUUID()}`, why, now);
   } catch (e) {
     if (!(e instanceof SettingError)) throw e;
     problem(e.message);
