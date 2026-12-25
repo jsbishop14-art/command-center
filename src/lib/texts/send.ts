@@ -125,9 +125,10 @@ export function sendReply(input: { key: string; text: string; formId: string; by
   return { id, done: start(id, target(t), text) };
 }
 
-// A text to Josh's own number: the urgent alert, or the sweep's summary and its answer to his commands.
+// A text to Josh's own number: the urgent alert, nothing on tomorrow's schedule (CC17), or the sweep's summary and its answer to his commands.
 const SELF = {
   alert: { feature: "urgent_texts", label: "Urgent text alert", what: "The alert" },
+  crew: { feature: "crew_check", label: "Crew schedule check", what: "The text about tomorrow's schedule" },
   summary: { feature: "text_approvals", label: "Summary by text", what: "The summary or an answer to your commands" },
 } as const;
 export async function sendToSelf(text: string, now: Date = new Date(), why: keyof typeof SELF = "alert"): Promise<SendState | null> {
@@ -155,7 +156,7 @@ export async function sendToSelf(text: string, now: Date = new Date(), why: keyo
 // Attempts with no answer: the app stopped in the middle, or Messages was slow. Looks for the text in
 // Messages and says what happened. It never sends again.
 export async function resolveSends(now: Date = new Date()): Promise<void> {
-  if (!["send_replies", "urgent_texts", "text_approvals"].some(featureOn)) return;
+  if (!["send_replies", "urgent_texts", "text_approvals", "crew_check"].some(featureOn)) return;
   const rows = getDb().prepare(`SELECT ${COLUMNS} FROM texts_sends WHERE state IN ('sending', 'unsure')`).all() as SendRow[];
   for (const r of rows) {
     const age = now.getTime() - new Date(r.at).getTime();

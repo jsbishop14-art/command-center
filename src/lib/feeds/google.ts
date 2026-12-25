@@ -25,11 +25,13 @@ import { liveFeeds } from "./mode";
 export type Target =
   | { kind: "calendar"; slug: string }
   | { kind: "gmail" }
-  | { kind: "intake" };
+  | { kind: "intake" }
+  | { kind: "permits" }; // the permit tracker, a Google Sheet (CC17)
 
 export function parseTarget(s: string): Target | null {
   if (s === "gmail") return { kind: "gmail" };
   if (s === "intake") return { kind: "intake" };
+  if (s === "permits") return { kind: "permits" };
   if (s.startsWith("cal:")) return { kind: "calendar", slug: s.slice(4) };
   return null;
 }
@@ -43,6 +45,7 @@ export function targetKey(t: Target): string {
 function secretName(t: Target): string {
   if (t.kind === "calendar") return `gcal_${t.slug}`;
   if (t.kind === "gmail") return "gmail_oauth";
+  if (t.kind === "permits") return "gsheets_oauth";
   return "gintake_oauth";
 }
 
@@ -60,10 +63,13 @@ const GMAIL_SCOPES = [
   MAIL_SEND,
 ];
 const INTAKE_SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"];
+// Reading sheets, never changing one. Which sheet and tab is held to by src/lib/permits/sheet.ts.
+const PERMIT_SCOPES = ["https://www.googleapis.com/auth/spreadsheets.readonly"];
 
 export function scopesFor(t: Target): string[] {
   if (t.kind === "calendar") return t.slug === WORK_CALENDAR ? [...CALENDAR_SCOPES, CALENDAR_WRITE] : CALENDAR_SCOPES;
   if (t.kind === "gmail") return GMAIL_SCOPES;
+  if (t.kind === "permits") return PERMIT_SCOPES;
   return INTAKE_SCOPES;
 }
 
@@ -159,7 +165,8 @@ export function authorizeUrl(t: Target, state: string): string {
       response_type: "code",
       access_type: "offline",
       prompt: "consent",
-      include_granted_scopes: "true",
+      // The permit tracker's sign-in stays read only for sheets, whatever else he has allowed before.
+      ...(t.kind === "permits" ? {} : { include_granted_scopes: "true" }),
       scope,
       state,
     });
@@ -350,6 +357,7 @@ export function createGmailDraft(input: { threadId: string; to: string; body: st
 export function feedLabel(t: Target): string {
   if (t.kind === "gmail") return "Gmail";
   if (t.kind === "intake") return "Intake mailbox";
+  if (t.kind === "permits") return "Permit tracker";
   // Use the calendar's display label where it is known (calendar_feeds); fall back to the slug.
   const row = getDb().prepare("SELECT label FROM calendar_feeds WHERE slug = ?").get(t.slug) as
     | { label: string }

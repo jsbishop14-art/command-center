@@ -5,6 +5,10 @@ import { signOut, currentUser } from "@/lib/auth";
 import { setBoard, isBoard } from "@/lib/prefs";
 import { setSecret } from "@/lib/secrets";
 import { runRefresh } from "@/lib/feeds/refresh";
+import { pullGitHub } from "@/lib/builds/live";
+import { featureOn } from "@/lib/assistant/features";
+import { syncDay } from "@/lib/day/stops";
+import { USES_CALENDAR } from "@/lib/day/tick";
 import { revalidatePath } from "next/cache";
 
 export async function signOutAction(): Promise<void> {
@@ -27,6 +31,8 @@ export async function refreshAction(): Promise<void> {
   const user = currentUser();
   if (!user) return;
   await runRefresh();
+  if (USES_CALENDAR.some(featureOn)) await syncDay();
+  await pullGitHub(); // the installed copy only
   revalidatePath("/", "layout");
 }
 

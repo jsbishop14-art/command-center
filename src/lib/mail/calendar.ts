@@ -11,12 +11,13 @@ import { googleCall, GoogleError, googleReady } from "./api";
 const API = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const target = (slug: string): Target => ({ kind: "calendar", slug });
 
-export type CalEvent = { id: string; calendar: string; title: string; start: number; end: number; allDay: boolean; guests: number };
+export type CalEvent = { id: string; calendar: string; title: string; start: number; end: number; allDay: boolean; guests: number; slug: string; owner: "josh" | "christine"; place: string };
 type Raw = {
   id: string;
   status?: string;
   summary?: string;
   transparency?: string;
+  location?: string;
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
   attendees?: { self?: boolean }[];
@@ -50,7 +51,7 @@ export async function eventsBetween(from: string, to: string): Promise<CalEvent[
         .filter((e) => e.status !== "cancelled")
         .map((e) => {
           const start = at(e.start, 0);
-          return { id: e.id, calendar: f.label, title: e.summary || "Busy", start, end: at(e.end, start), allDay: !e.start?.dateTime, guests: (e.attendees ?? []).filter((a) => !a.self).length };
+          return { id: e.id, calendar: f.label, title: e.summary || "Busy", start, end: at(e.end, start), allDay: !e.start?.dateTime, guests: (e.attendees ?? []).filter((a) => !a.self).length, slug: f.slug, owner: f.owner, place: (e.location ?? "").replace(/\s+/g, " ").trim() };
         });
     }),
   );

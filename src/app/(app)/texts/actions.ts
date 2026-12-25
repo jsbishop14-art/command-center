@@ -9,6 +9,7 @@ import { nowEastern } from "@/lib/kanban/time";
 import { setMark } from "@/lib/phone/store";
 import { addToEzBinder } from "@/lib/texts/add";
 import { followCalls, followTexts, matchPeople } from "@/lib/texts/follow";
+import { addPunch } from "@/lib/jobs/punch";
 import { usDigits } from "@/lib/texts/keys";
 import { getSend, sendReply, type SendState } from "@/lib/texts/send";
 import { clearTextMark, dismissThread, dropThread, finishCall, MARKS, setTextMark, type Mark } from "@/lib/texts/store";
@@ -121,6 +122,21 @@ export async function addPersonAction(_prev: TextsState, form: FormData): Promis
     revalidatePath("/", "layout");
     return { ok };
   } catch (e) {
+    if (e instanceof SettingError || e instanceof ConnectorError) return { error: e.message };
+    throw e;
+  }
+}
+
+// Pressing Add is Josh's approval of exactly what the form says.
+export async function punchAction(_prev: TextsState, form: FormData): Promise<TextsState> {
+  const user = josh();
+  if (!user) return { error: REFUSED };
+  try {
+    const ok = await addPunch({ projectId: text(form, "job"), title: text(form, "title"), location: text(form, "location"), note: text(form, "note"), formId: text(form, "formId"), by: user.username });
+    revalidatePath("/", "layout");
+    return { ok };
+  } catch (e) {
+    revalidatePath("/", "layout"); // an item may now say what to check
     if (e instanceof SettingError || e instanceof ConnectorError) return { error: e.message };
     throw e;
   }

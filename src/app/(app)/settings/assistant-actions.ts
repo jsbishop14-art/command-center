@@ -12,6 +12,9 @@ import { runCheck } from "@/lib/texts/check";
 import { myKey, setMyNumber, setUrgentHours } from "@/lib/texts/settings";
 import { handleKey } from "@/lib/texts/keys";
 import { addAccount, forgetColumns, removeAccount } from "@/lib/audit/store";
+import { setDay } from "@/lib/day/settings";
+import { setSheet } from "@/lib/permits/sheet";
+import { forgetPermits } from "@/lib/permits/store";
 import { setEstimateDays } from "@/lib/money/followups";
 import { recheckCards } from "@/lib/receipts/find";
 import { setAllowedAddress } from "@/lib/mail/send";
@@ -102,6 +105,21 @@ const DO: Record<string, (f: FormData, by: string) => string | Promise<string>> 
   "estimate-days": (f) => {
     setEstimateDays(text(f, "days"));
     return "Saved";
+  },
+  day: (f) => {
+    const n = (name: string) => (text(f, name).trim() === "" ? NaN : Number(text(f, name)));
+    setDay({
+      crewAt: text(f, "crewAt"), crewTextAt: text(f, "crewTextAt"), logsAt: text(f, "logsAt"), morningAt: text(f, "morningAt"), base: text(f, "base"),
+      weeklyDay: n("weeklyDay"), prepMinutes: n("prepMinutes"), cushion: n("cushion"), stalledHours: n("stalledHours"),
+    });
+    return "Saved";
+  },
+  // The one sheet of his Google account the app may read.
+  "permit-sheet": (f, by) => {
+    onlyJosh(by);
+    const chosen = setSheet(text(f, "link"), text(f, "tab"));
+    forgetPermits(); // what the sheet before it said
+    return chosen ? "Saved" : "Saved. No sheet is read.";
   },
   "ez-test": async () => {
     const said = await testConnection();

@@ -1,4 +1,4 @@
-import { readChain, readFile, listCommits, branchExists } from "./github";
+import { readChain, readFile, listCommits, branchExists, CHAIN_BRANCH } from "./github";
 import type { Build, BudgetState, Project, ProjectCard, Question, QuestionOption, Stage } from "./types";
 
 // Derive the state of every tracked build from GitHub (handoff §7.1). Nothing here calls Claude or
@@ -115,8 +115,8 @@ function mergePrefix(name: string): string {
   return `[Merge] ${name} (`;
 }
 
-export function deriveBuild(repo: string, name: string, branch: string, position: number): Build {
-  const mains = listCommits(repo, "main");
+export function deriveBuild(repo: string, name: string, branch: string, position: number, working = "main"): Build {
+  const mains = listCommits(repo, working);
   const merge = mains.find((c) => c.message.startsWith(mergePrefix(name)));
   const landed = !!merge;
   const hasBranch = branch.length > 0 && branchExists(repo, branch);
@@ -163,6 +163,13 @@ function hoursSince(iso: string | null, now: Date): number | null {
   return h >= 0 ? h : null;
 }
 
+// "Paused" as a project's own state file says it (CC17): a line such as "Status: Paused" or "Paused: yes".
+export const STATE_FILES = ["docs/claude/STATE.md", "STATE.md", "docs/STATE.md"];
+export function saysPaused(content: string): boolean {
+  return content.split("\n").some((l) => /^[\s>#*_-]*(?:(?:project |build )?(?:status|state)[\s*_]*[:=][\s*_]*)?paused\b(?!\s*[*_]*\s*[:=]\s*[*_]*\s*(?:no|false|none)\b)/i.test(l));
+}
+const isPaused = (p: Project): boolean => STATE_FILES.some((f) => saysPaused(readFile(p.repo, p.branch ?? "main", f) ?? ""));
+
 export type UpdaterView = {
   live: { merge: string; at: string | null } | null;
   rolledBack: { at: string; message: string; log: string } | null;
@@ -175,7 +182,7 @@ export function deriveProject(
   updater?: UpdaterView,
 ): ProjectCard {
   const chain = readChain(project.repo);
-  const builds = chain.map((e, i) => deriveBuild(project.repo, e.name, e.branch, i + 1));
+  const builds = chain.map((e, i) => deriveBuild(project.repo, e.name, e.branch, i + 1, project.branch));
   const landedBuilds = builds.filter((b) => b.landed);
   const landedCount = landedBuilds.length;
   const totalCount = builds.length;
@@ -206,7 +213,11 @@ export function deriveProject(
 
   const lastActivityAt = current?.lastActivityAt ?? lastLandedBuild?.mergeAt ?? null;
   const activeStage = stage === "Building" || stage === "Needs Josh";
-  const sinceH = activeStage ? hoursSince(lastActivityAt, now) : null;
+  const paused = isPaused(project);
+  const lastPushAt = [project.branch ?? "main", CHAIN_BRANCH, ...chain.filter((_, i) => !builds[i].landed).map((e) => e.branch)]
+    .flatMap((b) => (b ? (listCommits(project.repo, b)[0]?.committedAt ?? []) : []))
+    .reduce<string | null>((a, b) => (!a || new Date(b) > new Date(a) ? b : a), null);
+  const sinceH = activeStage && !paused ? hoursSince(lastActivityAt, now) : null;
   const noActivityHours = sinceH !== null && sinceH >= 3 ? Math.round(sinceH) : null;
 
   const queueLabel =
@@ -223,6 +234,8 @@ export function deriveProject(
     lastLanded: lastLandedBuild ? { name: lastLandedBuild.name, at: lastLandedBuild.mergeAt } : null,
     lastActivityAt,
     noActivityHours,
+    paused,
+    lastPushAt,
     needsJosh,
     unansweredCount,
     answersSaved,

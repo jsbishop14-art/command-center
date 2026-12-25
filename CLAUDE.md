@@ -101,7 +101,7 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
 | Role or token | Can | Cannot |
 | --- | --- | --- |
 | Josh (login) | Everything | Nothing withheld |
-| Christine (login) | Sees everything except Josh's texts, calls, voicemails and what the sweep finds in his messages (the touch screen shows a voicemail count); uses the app, including Needs you and the Assistant settings | Edit kanban files directly; open Texts, Missed calls, Summary, a voicemail or a link to his messages, or see Needs you items made from them; file a receipt, decide or reconcile the audit, prepare or record a payment, draft a reminder, or change the audit's accounts; change his number, the two email addresses, or what sends or confirms by itself |
+| Christine (login) | Sees everything except Josh's texts, calls, voicemails and what the sweep finds in his messages (the touch screen shows a voicemail count); uses the app, including Needs you and the Assistant settings | Edit kanban files directly; open Texts, Missed calls, Summary, a voicemail or a link to his messages, or see Needs you items made from them; add a punch item, choose the permit tracker's sheet, file a receipt, decide or reconcile the audit, prepare or record a payment, draft a reminder, or change the audit's accounts; change his number, the two email addresses, or what sends or confirms by itself |
 | Claude token (action layer, Sync, chat) | Cards, notes, deals, schedule proposals within handoff 4.7 rule 8 | Move cards to done or discarded, change boards, rewrite card bodies, unless Josh asks in a chat for that change |
 | Duet token (action layer) | Same as Claude | Same as Claude; refused entirely when the Duet switch is off. Duet is being retired: keep the switch, off |
 | Shortcut token | POST /api/phone/lookup, PUT and DELETE /api/phone/mark, POST /api/notes | Every other route |
@@ -125,6 +125,13 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
   behind a switch that needs a passing self-test, and called reported only when proved. Nothing else ever deletes a thread or
   a voicemail. `scripts/messages/selftest` reports real things: a build runs it only on invented files.
 - Every step left to Josh carries a link from src/lib/links.ts, made only from the app's own ids, never from message text.
+- Google Sheets: only src/lib/permits/sheet.ts reads one, and only the permit tracker's one tab chosen in Settings, read only.
+  Never a per-job checklist: they hold portal passwords. City pages (src/lib/permits/city.ts): a plain read of a public page,
+  no sign-in, no form, no way around a robot check; a city that refuses is left alone.
+- The day plan, briefs, job checks and build status (src/lib/day, jobs, permits, builds) never call Claude and never move an
+  appointment. A punch item is added only from a form Josh confirmed. No brief shows his messages or money to anyone else, and
+  the touch screen's brief shows neither.
+- Never build a pattern with `new RegExp` from a template of constants holding `\\b`: the production build damages it (CC17).
 - EZ Binder appointments are added only by src/lib/ezconnector/appointments.ts. A moved delivery is one item with a link,
   never a second appointment.
 - The sweep adds to Josh's work calendar only, with no guests and no invites. It never changes an event with other guests.

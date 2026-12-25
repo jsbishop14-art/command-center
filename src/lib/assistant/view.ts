@@ -11,6 +11,10 @@ import { lastCheck, myKey, urgentHours } from "@/lib/texts/settings";
 import { sweepSettings } from "@/lib/sweep/view";
 import { listAccounts } from "@/lib/audit/store";
 import { estimateDays } from "@/lib/money/followups";
+import { getDay } from "@/lib/day/settings";
+import { googleReady } from "@/lib/mail/api";
+import { PERMIT_SHEET, sheetChoice } from "@/lib/permits/sheet";
+import { permitsReadAt } from "@/lib/permits/store";
 import { lastSweep, nextSlot } from "./sweep";
 
 // Everything the Assistant section of Settings shows.
@@ -30,6 +34,7 @@ export function assistantView(now: Date = new Date()) {
     texts: { number: myKey() ? showKey(myKey()!) : "", hours: urgentHours(), check: lastCheck(), unmatched: new Directory().unmatched() },
     sweeping: sweepSettings(now),
     money: { accounts: auditAccounts(), estimateDays: estimateDays() },
+    day: { ...getDay(), sheet: sheetChoice(), permits: googleReady(PERMIT_SHEET), permitsReadAt: permitsReadAt() },
     installed: isInstalled(),
   };
 }

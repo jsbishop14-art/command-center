@@ -5,7 +5,12 @@ import { getHeartbeatAddress } from "./heartbeat-settings";
 import { connectorStatus, blockedTools } from "@/lib/ezconnector/state";
 import { liveAI } from "@/lib/sync/mode";
 import { lastCheck, myKey } from "@/lib/texts/settings";
-import { mayWriteCalendar } from "@/lib/mail/calendar";
+import { getSecret } from "@/lib/secrets";
+import { liveGitHub } from "@/lib/builds/mode";
+import { getDay } from "@/lib/day/settings";
+import { googleReady } from "@/lib/mail/api";
+import { PERMIT_SHEET, sheetChoice } from "@/lib/permits/sheet";
+import { mayWriteCalendar, readableCalendars } from "@/lib/mail/calendar";
 import { mailReady } from "@/lib/mail/read";
 import { allowedAddress, maySendMail } from "@/lib/mail/send";
 import { REPORT_FEATURE, selfTest, TEST_COMMAND, type ReportKind } from "@/lib/sweep/self-test";
@@ -38,6 +43,7 @@ const needsMailSend = () => (!allowedAddress("summary") ? ["Enter your work addr
 const needsReceiptMail = () => (!allowedAddress("receipt") ? ["Enter the accounting receipt address below"] : maySendMail() ? [] : ["Connect Gmail again above, so overhead receipts can be forwarded"]);
 const hasAuditAccounts = () => !!getDb().prepare("SELECT 1 FROM audit_accounts WHERE removed_at IS NULL").get();
 const tested = (kind: ReportKind) => (selfTest(kind)?.ok ? [] : [`Run ${TEST_COMMAND[kind]} and a phone number in Terminal on the Mac mini`]);
+const needsAnyCalendar = () => (readableCalendars().length ? [] : ["Connect a calendar above"]);
 const needsEzb = () => (connectorStatus().state === "connected" ? [] : ["Connect EZ Binder below"]);
 
 export const FEATURES: FeatureDef[] = [
@@ -71,16 +77,16 @@ export const FEATURES: FeatureDef[] = [
   { key: "report_junk", build: "CC19", built: true, label: "Report spam in Messages", detail: "When you confirm a text as spam, presses Messages' own Delete and Report button on this Mac. Strangers only. Cannot be turned on before its self-test passed", setup: () => [...tested("text"), ...(switchOn("spam") ? [] : ["Turn on Spam by confirmation"]), ...allowed("window")] },
   { key: "report_voicemail", build: "CC19", built: true, label: "Report spam voicemail", detail: "The same for a voicemail, with the Phone app's own Report Spam button. It has its own self-test", setup: () => [...tested("voicemail"), ...(switchOn("voicemail") ? [] : ["Turn on Voicemail"]), ...allowed("window")] },
 
-  { key: "crew_check", build: "CC17", built: false, label: "Crew schedule check", detail: "Who is on the schedule and who is missing", tools: ["get_schedule", "get_project_team"] },
-  { key: "missing_logs", build: "CC17", built: false, label: "Missing daily logs", detail: "Days with clocked time and no log", tools: ["find_missing_daily_logs"] },
-  { key: "punch_items", build: "CC17", built: false, label: "Punch items", detail: "Adds punch items you approve", tools: ["list_punch_items", "add_punch_item"] },
-  { key: "permits", build: "CC17", built: false, label: "Permits", detail: "Permit and inspection reminders" },
-  { key: "day_plan", build: "CC17", built: false, label: "Day plan with drive times", detail: "Your stops with drive time for the hour" },
-  { key: "prep_brief", build: "CC17", built: false, label: "Prep brief", detail: "What to know before each meeting", tools: ["get_project", "list_daily_logs"] },
-  { key: "morning_brief", build: "CC17", built: false, label: "Morning brief", detail: "The day ahead, each morning" },
-  { key: "daily_recap", build: "CC17", built: false, label: "Daily recap", detail: "What happened today" },
-  { key: "weekly_preview", build: "CC17", built: false, label: "Weekly preview", detail: "The week ahead" },
-  { key: "build_status", build: "CC17", built: false, label: "Build status", detail: "Software builds in the briefs" },
+  { key: "crew_check", build: "CC17", built: true, label: "Crew schedule check", detail: "Sunday to Thursday afternoon: an item when nobody is on tomorrow's crew schedule in EZ Binder, and one text to you if it is still empty later", setup: () => [...needsList(), ...needsEzb(), ...(myKey() ? [] : ["Enter Josh's mobile number below for the text"]), ...allowed("automation")], tools: ["get_schedule"] },
+  { key: "missing_logs", build: "CC17", built: true, label: "Missing daily logs", detail: "Each morning, the days in the last 14 with clocked time and no daily log, by job", setup: () => [...needsList(), ...needsEzb()], tools: ["find_missing_daily_logs"] },
+  { key: "punch_items", build: "CC17", built: true, label: "Punch items", detail: "An Add punch item button beside a client's text, which adds it to EZ Binder when you confirm the form, and the open count on each job", setup: () => [...needsEzb(), ...needsTexts()], tools: ["list_punch_items", "add_punch_item"] },
+  { key: "permits", build: "CC17", built: true, label: "Permits", detail: "Reads the one permit tracker you choose. Items for a date in 7 days, a hold or an expiry in 60 days, and a Permits screen with what the city says beside it", setup: () => [...needsList(), ...(googleReady(PERMIT_SHEET) ? [] : ["Connect the permit tracker below"]), ...(sheetChoice() ? [] : ["Choose the permit tracker's sheet and tab below"])] },
+  { key: "day_plan", build: "CC17", built: true, label: "Day plan with drive times", detail: "Your stops in order with the drive in traffic, when to leave, and gaps that are too tight. It suggests and never moves an appointment", setup: () => [...needsAnyCalendar(), ...(getDay().base ? [] : ["Enter where your day starts below"])] },
+  { key: "prep_brief", build: "CC17", built: true, label: "Prep brief", detail: "Who, where, the job, last messages, open punch items, money owed, last daily log, permit stage and open promises, ready before each meeting", setup: () => [...needsList(), ...needsAnyCalendar(), ...needsEzb()], tools: ["list_punch_items", "list_daily_logs"] },
+  { key: "morning_brief", build: "CC17", built: true, label: "Morning brief", detail: "The day ahead each morning, on Home, touch screen 1 and by email to yourself", setup: () => [...needsAnyCalendar(), ...needsMailSend()] },
+  { key: "daily_recap", build: "CC17", built: true, label: "Daily recap", detail: "What was handled, what is still open and tomorrow's first items, in the last sweep summary of the day", setup: () => [...(switchOn("text_approvals") ? [] : ["Turn on Summary and approvals by text"]), ...(switchOn("sweep_schedule") ? [] : ["Turn on the Scheduled sweep"])] },
+  { key: "weekly_preview", build: "CC17", built: true, label: "Weekly preview", detail: "The week by day, overlaps and the oldest open items, in Monday's morning brief", setup: () => (switchOn("morning_brief") ? [] : ["Turn on the Morning brief"]) },
+  { key: "build_status", build: "CC17", built: true, label: "Build status", detail: "An item when a software build that is not paused has pushed nothing for the hours set below", setup: () => [...needsList(), ...(liveGitHub() ? [] : ["Turn on live GitHub (CC_LIVE_GITHUB=1, see the GitHub token guide)"]), ...(getSecret("github_token") ? [] : ["Enter the GitHub token under Keys above"])] },
 
   { key: "reminders", build: "CC18", built: false, label: "Repeating reminders", detail: "Reminders that come back on a schedule" },
   { key: "shared_lists", build: "CC18", built: false, label: "Shared lists", detail: "Lists you and Christine both use" },

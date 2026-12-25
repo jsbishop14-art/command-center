@@ -7,6 +7,8 @@ import { textsTick } from "@/lib/texts/follow";
 import { commandsTick } from "@/lib/sweep/commands";
 import { sweepUpkeep } from "@/lib/sweep/run";
 import { auditTick } from "@/lib/audit/store";
+import { stalledTick } from "@/lib/builds/stalled";
+import { dayTick, jobsTick } from "@/lib/day/tick";
 import { followUpTick } from "@/lib/money/followups";
 import { settleStuck } from "@/lib/money/payments";
 
@@ -27,6 +29,9 @@ export async function tick(now: Date = new Date()): Promise<void> {
     () => sweepUpkeep(now),
     () => auditTick(now),
     () => followUpTick(now),
+    () => jobsTick(now),
+    () => dayTick(now),
+    () => stalledTick(now),
     () => (switchOn("payments") ? settleStuck() : null),
     () => (switchOn("needs_you") ? askForCapIfDue(now) : false),
   ];

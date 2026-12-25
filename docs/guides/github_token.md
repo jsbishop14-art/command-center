@@ -1,6 +1,7 @@
 # GitHub token for the Builds screen
 
-Command Center's Builds screen reads your project repos on GitHub and writes two things back: your
+Command Center's Builds screen reads your project repos on GitHub every 15 minutes and on Refresh (since CC17). Writing back
+is not connected to the real GitHub yet, and the screen says so if you try. It is meant to write two things: your
 answers to build questions (into each build's status file and chain.md) and the build budget
 (build-control/budget.json). It uses one GitHub token, kept in the secret store. This guide is the
 one-time setup; you do it once on the Mac mini.

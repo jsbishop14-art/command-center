@@ -150,6 +150,12 @@ export interface CardSeq {
   last: number;
 }
 
+export interface CitySites {
+  host: string;
+  why: string;
+  at: string;
+}
+
 export interface ClaudeCalls {
   id: number;
   at: string;
@@ -195,6 +201,30 @@ export interface Contacts {
   deleted_at?: string | null;
 }
 
+export interface DayBriefs {
+  ref: string;
+  facts: string;
+  at: string;
+}
+
+export interface DayEvents {
+  calendar: string;
+  id: string;
+  owner: string;
+  label: string;
+  title: string;
+  place: string;
+  start_at: string;
+  end_at: string;
+  all_day: number;
+  guests: number;
+}
+
+export interface DayFlexible {
+  ref: string;
+  at: string;
+}
+
 export interface DealChanges {
   id: number;
   deal_id: number;
@@ -233,6 +263,19 @@ export interface Deals {
   last_actor?: string | null;
   last_run?: string | null;
   deleted_at?: string | null;
+}
+
+export interface DriveTimes {
+  from_addr: string;
+  to_addr: string;
+  arrive: string;
+  depart?: string | null;
+  minutes?: number | null;
+  why: string;
+  phase: string;
+  tries: number;
+  next_try?: string | null;
+  asked_at?: string | null;
 }
 
 export interface EzbEvents {
@@ -336,6 +379,25 @@ export interface FtcSyncState {
   updated_at?: string | null;
 }
 
+export interface GithubCommits {
+  id: number;
+  repo: string;
+  branch: string;
+  sha: string;
+  message: string;
+  author: string;
+  committed_at: string;
+  paths: string;
+}
+
+export interface GithubFiles {
+  repo: string;
+  branch: string;
+  path: string;
+  content: string;
+  updated_at: string;
+}
+
 export interface GoogleOauthPending {
   state: string;
   target: string;
@@ -401,6 +463,25 @@ export interface Payments {
   done_at?: string | null;
 }
 
+export interface Permits {
+  key: string;
+  client: string;
+  address: string;
+  number: string;
+  stage: string;
+  hold: string;
+  waiting_on: string;
+  next_action: string;
+  due?: string | null;
+  expires?: string | null;
+  link: string;
+  city_status: string;
+  city_note: string;
+  city_at?: string | null;
+  city_slot: string;
+  at: string;
+}
+
 export interface PhoneLookups {
   id: number;
   phone: string;
@@ -419,6 +500,12 @@ export interface PhoneMarks {
   note: string;
   user: string;
   created_at: string;
+}
+
+export interface PunchCounts {
+  project_id: string;
+  open: number;
+  at: string;
 }
 
 export interface Receipts {
@@ -559,6 +646,7 @@ export interface SweepSummaries {
   text_at?: string | null;
   email_state: string;
   email_at?: string | null;
+  recap: number;
 }
 
 export interface SyncChanges {

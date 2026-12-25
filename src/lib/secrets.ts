@@ -25,13 +25,13 @@ const DEF_BY_NAME = new Map(SECRET_DEFS.map((d) => [d.name, d] as const));
 
 // Google OAuth token bundles live in the secret store too (spec §3), but are not manual keys, so
 // they never appear in the Settings "Keys" list (listSecretStatus iterates SECRET_DEFS only). The
-// calendars use gcal_<feed slug>; Gmail uses gmail_oauth and the intake mailbox gintake_oauth. The
+// calendars use gcal_<feed slug>; Gmail uses gmail_oauth and the intake mailbox gintake_oauth and the permit tracker gsheets_oauth. The
 // connect flow sets and clears them.
 export function calendarTokenName(feedSlug: string): string {
   return `gcal_${feedSlug}`;
 }
 function isGoogleTokenName(name: string): boolean {
-  return name.startsWith("gcal_") || name === "gmail_oauth" || name === "gintake_oauth";
+  return name.startsWith("gcal_") || name === "gmail_oauth" || name === "gintake_oauth" || name === "gsheets_oauth";
 }
 
 // EZ Binder's connector (CC13): the registered client, the sign-in in progress and the tokens. Set by

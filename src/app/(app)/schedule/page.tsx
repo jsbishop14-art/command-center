@@ -6,6 +6,8 @@ import { listTasks } from "@/lib/ezbinder/store";
 import { startEzbSync } from "@/lib/ezbinder/sync";
 import ScheduleGridView from "@/components/ezbinder/ScheduleGrid";
 import ScheduleMove, { type MoveTask } from "@/components/ezbinder/ScheduleMove";
+import { punchCounts } from "@/lib/jobs/punch";
+import { go } from "@/lib/links";
 import { rejectProposalAction, syncScheduleAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +24,7 @@ export default function SchedulePage() {
   const today = todayEastern();
   const grid = scheduleGrid({ today });
   const proposals = proposalLines();
+  const punch = punchCounts().filter((j) => j.open > 0);
   const moveTasks: MoveTask[] = listTasks().map((t) => ({
     taskId: t.taskId,
     jobId: t.jobId,
@@ -56,6 +59,19 @@ export default function SchedulePage() {
         </div>
         <ScheduleGridView grid={grid} />
       </section>
+
+      {punch.length ? (
+        <section className="card" data-testid="punch-counts">
+          <h2>Open punch items</h2>
+          {punch.map((j) => (
+            <div key={j.id} className="secret-row">
+              <span className="label">{j.name}</span>
+              <span data-testid={`punch-${j.id}`}>{j.open} open</span>
+              <a href={go({ to: "job", id: j.id })} target="_blank" rel="noreferrer">Open in EZ Binder</a>
+            </div>
+          ))}
+        </section>
+      ) : null}
 
       <section className="card">
         <h2>Proposals</h2>
