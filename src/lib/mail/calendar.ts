@@ -39,8 +39,14 @@ export async function eventsBetween(from: string, to: string): Promise<CalEvent[
   });
   const lists = await Promise.all(
     readableCalendars().map(async (f) => {
-      const r = await googleCall<{ items?: Raw[] }>(target(f.slug), `${API}?${q}`);
-      return (r.items ?? [])
+      const items: Raw[] = [];
+      let page = "";
+      do {
+        const r = await googleCall<{ items?: Raw[]; nextPageToken?: string }>(target(f.slug), `${API}?${q}${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`);
+        items.push(...(r.items ?? []));
+        page = r.nextPageToken ?? "";
+      } while (page);
+      return items
         .filter((e) => e.status !== "cancelled")
         .map((e) => {
           const start = at(e.start, 0);

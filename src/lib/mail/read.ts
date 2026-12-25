@@ -4,6 +4,7 @@ import { googleCall, GoogleError, googleReady } from "./api";
 // Reading Josh's work Gmail for the sweep (CC15). Read only. Words are passed straight on and never kept.
 
 export const WORK_MAIL: Target = { kind: "gmail" };
+export const INTAKE_MAIL: Target = { kind: "intake" }; // notes sent in; the default everywhere here is his work mail
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 export type Mail = {
@@ -27,20 +28,20 @@ export type MailThread = { id: string; messages: Mail[] };
 
 export const mailReady = () => googleReady(WORK_MAIL);
 
-export async function myMailAddress(): Promise<string> {
-  return (await googleCall<{ emailAddress: string }>(WORK_MAIL, `${API}/profile`)).emailAddress.toLowerCase();
+export async function myMailAddress(box: Target = WORK_MAIL): Promise<string> {
+  return (await googleCall<{ emailAddress: string }>(box, `${API}/profile`)).emailAddress.toLowerCase();
 }
 
 const MAX_MESSAGES = 2000;
 
 // Every message since a moment, newest first, as message and thread ids. `words` narrows it as Gmail's own
 // search box would.
-export async function mailSince(sinceMs: number, words = ""): Promise<{ id: string; threadId: string }[]> {
+export async function mailSince(sinceMs: number, words = "", box: Target = WORK_MAIL): Promise<{ id: string; threadId: string }[]> {
   const out: { id: string; threadId: string }[] = [];
   let page = "";
   do {
     const q = new URLSearchParams({ q: `after:${Math.floor(sinceMs / 1000)} -in:chats -in:spam -in:trash -in:drafts${words ? ` ${words}` : ""}`, maxResults: "100", ...(page ? { pageToken: page } : {}) });
-    const r = await googleCall<{ messages?: { id: string; threadId: string }[]; nextPageToken?: string }>(WORK_MAIL, `${API}/messages?${q}`);
+    const r = await googleCall<{ messages?: { id: string; threadId: string }[]; nextPageToken?: string }>(box, `${API}/messages?${q}`);
     out.push(...(r.messages ?? []));
     page = r.nextPageToken ?? "";
   } while (page && out.length < MAX_MESSAGES);
@@ -53,9 +54,9 @@ export async function mailThread(id: string, me: string): Promise<MailThread> {
 }
 
 // One message, or null when it is no longer there.
-export async function mailMessage(id: string, me: string): Promise<Mail | null> {
+export async function mailMessage(id: string, me: string, box: Target = WORK_MAIL): Promise<Mail | null> {
   try {
-    return toMail(await googleCall<Raw>(WORK_MAIL, `${API}/messages/${encodeURIComponent(id)}?format=full`), me);
+    return toMail(await googleCall<Raw>(box, `${API}/messages/${encodeURIComponent(id)}?format=full`), me);
   } catch (e) {
     if (e instanceof GoogleError && e.status === 404) return null;
     throw e;
@@ -63,13 +64,13 @@ export async function mailMessage(id: string, me: string): Promise<Mail | null> 
 }
 
 // One attached file. It is found again by its place in the message, because Gmail gives a new id each time.
-export async function mailFile(id: string, part: string): Promise<Buffer | null> {
-  const m = await googleCall<Raw>(WORK_MAIL, `${API}/messages/${encodeURIComponent(id)}?format=full`);
+export async function mailFile(id: string, part: string, box: Target = WORK_MAIL): Promise<Buffer | null> {
+  const m = await googleCall<Raw>(box, `${API}/messages/${encodeURIComponent(id)}?format=full`);
   const find = (p: Part | undefined): Part | null => (!p ? null : p.partId === part ? p : (p.parts ?? []).map(find).find(Boolean) ?? null);
   const body = find(m.payload)?.body;
   if (body?.data) return Buffer.from(body.data, "base64url");
   if (!body?.attachmentId) return null;
-  const r = await googleCall<{ data?: string }>(WORK_MAIL, `${API}/messages/${encodeURIComponent(id)}/attachments/${encodeURIComponent(body.attachmentId)}`);
+  const r = await googleCall<{ data?: string }>(box, `${API}/messages/${encodeURIComponent(id)}/attachments/${encodeURIComponent(body.attachmentId)}`);
   return r.data ? Buffer.from(r.data, "base64url") : null;
 }
 

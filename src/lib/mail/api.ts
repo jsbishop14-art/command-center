@@ -41,6 +41,6 @@ export async function googleCall<T>(t: Target, url: string, init: { method?: str
   } catch (e) {
     if (!(e instanceof RevokedError)) throw e;
     recordFeedProblem(targetKey(t), feedLabel(t), "sign-in expired or was revoked", nowEastern());
-    throw new GoogleError(`${feedLabel(t)} needs you to sign in again.`);
+    throw new GoogleError(`${feedLabel(t)} needs you to sign in again.`, 401);
   }
 }

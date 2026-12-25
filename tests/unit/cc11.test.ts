@@ -14,11 +14,11 @@ import {
   writeBundle,
   hasConnection,
   listFeedProblems,
-  listCalendarEvents,
   __setStubRevoked,
   parseTarget,
   type Target,
 } from "../../src/lib/feeds/google";
+import { listCalendarEvents } from "../../src/lib/feeds/google-read";
 import { startConnect, finishConnect, disconnect } from "../../src/lib/feeds/connections";
 import { fetchCalendarEvents } from "../../src/lib/feeds/calendars";
 import { setFeedConnectedAt } from "../../src/lib/feeds/store";

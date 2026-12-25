@@ -1,13 +1,14 @@
+import { easternWallToDate, nowEastern } from "../kanban/time";
 import { liveFeeds } from "./mode";
 import { SAMPLE_CALENDAR } from "./samples";
-import { listCalendarEvents } from "./google";
+import { listCalendarEvents } from "./google-read";
 
 // The three Google calendars shown on Home (handoff §2 Today, §7.3). Ordinary code, no AI.
 //
 // Two paths, both deterministic in CI / build sessions / local dev:
 //  - Legacy stub path (CC_LIVE_FEEDS off, the default here): return the sample day directly. This
 //    is what CC3 shipped and what every build session and CI job uses (spec §2).
-//  - Live code path (CC_LIVE_FEEDS on): pull through the Google client (src/lib/feeds/google.ts).
+//  - Live code path (CC_LIVE_FEEDS on): pull through src/lib/feeds/google-read.ts.
 //    On the Mac mini with a real Google client that calls Google; in CI / build sessions the Google
 //    transport is the stub, so it returns the same sample day (spec §3, check 3) without any real
 //    call. A calendar that is not connected (no OAuth token stored) returns nothing.
@@ -28,8 +29,8 @@ export function sampleEvents(feed: string, dateYmd: string): FeedEvent[] {
   return rows.map((r, i) => ({
     id: `${feed}-${dateYmd}-${i}`,
     title: r.title,
-    startsAt: `${dateYmd}T${r.start}:00-05:00`,
-    endsAt: `${dateYmd}T${r.end}:00-05:00`,
+    startsAt: nowEastern(easternWallToDate(`${dateYmd}T${r.start}`)),
+    endsAt: nowEastern(easternWallToDate(`${dateYmd}T${r.end}`)),
     allDay: false,
     location: r.location ?? null,
   }));
