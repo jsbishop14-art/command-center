@@ -54,3 +54,11 @@ Mobile was "held until the build is complete". Leave room for native Mac and Win
   CC_* place variable switches the script into test mode and points every other place at /nonexistent. Fix: read the
   app's real config folder (as the installer does) and keep test mode separate from CC_DB_PATH. Workaround used
   2026-12-25: set all five variables (CC_MESSAGES_DB, CC_CALLS_DB, CC_VOICEMAIL_DB, CC_OSASCRIPT, CC_DB_PATH).
+- **Token meter is hard to find (Josh, 2026-12-25: "i dont see the meter anywhere convienent").** It shows only in
+  Settings → Assistant → Token meters and in the Sync button's panel. It read 0 correctly: `claude_calls` had no rows,
+  because no Claude-using feature had run yet. Next build: put it somewhere Josh sees every day (Home or the top bar),
+  wording and place to be settled with the interface work in section 1.
+- **Sweep's Google error hides the reason.** The sweep stopped twice on 2026-12-25 (12:00 scheduled, 16:37 Run now) with
+  "Google answered with an error (403)". `src/lib/mail/api.ts` throws away Google's answer, so the app cannot say why
+  (Gmail API not turned on in the Cloud project, or a permission left unticked at Connect). Fix: keep Google's reason and
+  show it on Problems with what to do.
