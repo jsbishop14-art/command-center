@@ -38,7 +38,7 @@ else:
     guid = "%s;-;%s" % (how, target)
     row = db.execute("SELECT ROWID FROM chat WHERE guid = ?", (guid,)).fetchone()
     chat = row[0] if row else db.execute("INSERT INTO chat (guid, style, chat_identifier, display_name) VALUES (?, 45, ?, '')", (guid, target)).lastrowid
-now = int((time.time() - 978307200) * 1e9)
+now = int((time.time() + float(os.environ.get("CC_TEST_OFFSET_MS") or 0) / 1000 - 978307200) * 1e9)
 m = db.execute(
     "INSERT INTO message (guid, text, attributedBody, handle_id, service, date, is_from_me, is_read, is_sent, error) VALUES (?, ?, NULL, 0, ?, ?, 1, 1, ?, ?)",
     ("SENT-%d" % now, words, "iMessage" if how == "chat" else how, now, 0 if bad or mode == "unsent" else 1, 22 if bad else 0),
