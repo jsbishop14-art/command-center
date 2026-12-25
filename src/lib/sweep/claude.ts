@@ -7,6 +7,8 @@ import { liveAI } from "@/lib/sync/mode";
 import { easternStamp } from "@/lib/kanban/time";
 import type { Conversation } from "./collect";
 import type { Method } from "@/lib/money/payments";
+import { maskNumbers } from "@/lib/receipts/mask";
+import { TRAVEL_RULES, TRAVEL_SCHEMA, travelInput, type Booking, type TravelMail, type TravelReply } from "@/lib/personal/travel";
 import { REPLY_KIND_KEYS, type ReplyKind } from "./kinds";
 
 // What the sweep asks Claude, in one batch, and the shape of the answer (CC15 spec section 1). Claude only
@@ -122,7 +124,7 @@ export function batchInput(list: Conversation[], jobs: string[], examples: Examp
         from: l.mine ? "me" : c.group ? l.from : "them",
         at: easternStamp(new Date(l.at)).slice(0, 16),
         ...(l.fresh ? { new: true } : {}),
-        text: clip(l.text, l.fresh ? 1500 : 400),
+        text: clip(maskNumbers(l.text), l.fresh ? 1500 : 400),
       })),
     })),
   };
@@ -146,21 +148,24 @@ export function checkReply(count: number) {
   };
 }
 
-export async function sortBatch(list: Conversation[], jobs: string[], examples: Examples, startedBy: StartedBy, now: Date): Promise<Finding[]> {
-  const input = batchInput(list, jobs, examples, now);
+// `travel` are confirmation emails for Trips (CC18). They ride in the same call, and without any the call is
+// word for word what it was before.
+export async function sortBatch(list: Conversation[], jobs: string[], examples: Examples, startedBy: StartedBy, now: Date, travel: TravelMail[] = []): Promise<{ items: Finding[]; travel: Booking[][] }> {
+  const input = { ...batchInput(list, jobs, examples, now), ...(travel.length ? { travel: travelInput(travel) } : {}) };
+  const schema = travel.length ? object({ ...SWEEP_SCHEMA.properties, travel: TRAVEL_SCHEMA }) : SWEEP_SCHEMA;
   const check = checkReply(list.length);
-  let items: Finding[];
+  let reply: { items: Finding[]; travel?: TravelReply[] };
   if (liveAI()) {
-    items = (await askClaude<{ items: Finding[] }>({ feature: "text_email_sweep", startedBy, job: "sorting", instructions: INSTRUCTIONS, input, schema: SWEEP_SCHEMA, check, timeoutMs: 10 * 60_000 })).value.items;
+    reply = (await askClaude<{ items: Finding[]; travel?: TravelReply[] }>({ feature: "text_email_sweep", startedBy, job: "sorting", instructions: travel.length ? INSTRUCTIONS + TRAVEL_RULES : INSTRUCTIONS, input, schema, check, timeoutMs: 10 * 60_000 })).value;
   } else {
     if (isInstalled()) throw new ClaudeError("off", "Live Claude is not turned on.");
-    const reply = { items: stubFindings(list) };
-    const wrong = schemaError(SWEEP_SCHEMA, reply) ?? check(reply);
+    reply = { items: stubFindings(list), ...(travel.length ? { travel: stubTravel(travel) } : {}) };
+    const wrong = schemaError(schema, reply) ?? check(reply);
     if (wrong) throw new ClaudeError("invalid", `Claude's answer was not usable (${wrong}). Nothing was changed.`);
-    items = reply.items;
   }
-  const by = new Map(items.map((i) => [i.id, i]));
-  return list.map((_, i) => by.get(`c${i + 1}`)!);
+  const by = new Map(reply.items.map((i) => [i.id, i]));
+  const trips = new Map((reply.travel ?? []).map((t) => [t.id, t.bookings]));
+  return { items: list.map((_, i) => by.get(`c${i + 1}`)!), travel: travel.map((_, i) => trips.get(`t${i + 1}`) ?? []) };
 }
 
 // ---- The two buttons -------------------------------------------------------------------------------------
@@ -230,9 +235,19 @@ export const NOTHING: Omit<Finding, "id"> = {
   draft: "",
 };
 
-function stubFindings(list: Conversation[]): Finding[] {
+// The bookings of an invented confirmation email are under "travel" in the same file, by words in it.
+const stubAnswers = (): Record<string, unknown> => {
   const file = process.env.CC_STUB_SWEEP;
-  const answers = file && fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, Partial<Finding>>) : {};
+  return file && fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>) : {};
+};
+function stubTravel(list: TravelMail[]): TravelReply[] {
+  const answers = (stubAnswers().travel ?? {}) as Record<string, Booking[]>;
+  return list.map((m, i) => ({ id: `t${i + 1}`, bookings: Object.entries(answers).find(([words]) => `${m.subject}\n${m.text}`.includes(words))?.[1] ?? [] }));
+}
+
+function stubFindings(list: Conversation[]): Finding[] {
+  const { travel: _travel, ...rest } = stubAnswers();
+  const answers = rest as Record<string, Partial<Finding>>;
   return list.map((c, i) => {
     const said = c.lines.filter((l) => l.fresh).map((l) => l.text).join("\n");
     const hit = Object.entries(answers).find(([words]) => said.includes(words));

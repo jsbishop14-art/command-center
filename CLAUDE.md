@@ -101,7 +101,7 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
 | Role or token | Can | Cannot |
 | --- | --- | --- |
 | Josh (login) | Everything | Nothing withheld |
-| Christine (login) | Sees everything except Josh's texts, calls, voicemails and what the sweep finds in his messages (the touch screen shows a voicemail count); uses the app, including Needs you and the Assistant settings | Edit kanban files directly; open Texts, Missed calls, Summary, a voicemail or a link to his messages, or see Needs you items made from them; add a punch item, choose the permit tracker's sheet, file a receipt, decide or reconcile the audit, prepare or record a payment, draft a reminder, or change the audit's accounts; change his number, the two email addresses, or what sends or confirms by itself |
+| Christine (login) | Sees everything except Josh's texts, calls, voicemails and what the sweep finds in his messages (the touch screen shows a voicemail count); uses the app, including Needs you and the Assistant settings | Edit kanban files directly; open Texts, Missed calls, Summary, a voicemail or a link to his messages, or see Needs you items made from them; add a punch item, choose the permit tracker's sheet, file a receipt, decide or reconcile the audit, prepare or record a payment, draft a reminder, say whether a trip is his, press the old scheduled checks' buttons, or change the audit's accounts; change his number, the two email addresses, or what sends or confirms by itself |
 | Claude token (action layer, Sync, chat) | Cards, notes, deals, schedule proposals within handoff 4.7 rule 8 | Move cards to done or discarded, change boards, rewrite card bodies, unless Josh asks in a chat for that change |
 | Duet token (action layer) | Same as Claude | Same as Claude; refused entirely when the Duet switch is off. Duet is being retired: keep the switch, off |
 | Shortcut token | POST /api/phone/lookup, PUT and DELETE /api/phone/mark, POST /api/notes | Every other route |
@@ -131,6 +131,10 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
 - The day plan, briefs, job checks and build status (src/lib/day, jobs, permits, builds) never call Claude and never move an
   appointment. A punch item is added only from a form Josh confirmed. No brief shows his messages or money to anyone else, and
   the touch screen's brief shows neither.
+- Personal items (src/lib/personal): a card or account number is refused in a reminder or a list. Packages are read by code
+  only. Trips are read inside the sweep's one Claude call, code keeps only what is in the email's own words, and nothing is a
+  trip until Josh says so; "Not mine" never comes back. Tracking links are built by code from the number, never copied.
+- The app cannot stop Josh's old scheduled checks in Claude. src/lib/personal/checks.ts only counts days and says when.
 - Never build a pattern with `new RegExp` from a template of constants holding `\\b`: the production build damages it (CC17).
 - EZ Binder appointments are added only by src/lib/ezconnector/appointments.ts. A moved delivery is one item with a link,
   never a second appointment.
@@ -153,6 +157,7 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
 - docs/specs/ASSISTANT-HANDOFF.md: the Assistant plan, CC13 to CC18. Its section 2 replaces older rules.
 - docs/specs/EZ-BINDER-CONNECTOR.md: how the app talks to EZ Binder's connector.
 - docs/specs/<NAME>-BUILD-SPEC.md: one spec per build.
+- docs/guides/assistant_go_live.md: the order Josh turns everything on in.
 - docs/process.md: the build process, including the build budget (section 12).
 
 Every new Josh ruling goes into the current build's status file and chain.md in the same commit.

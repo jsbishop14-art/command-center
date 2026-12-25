@@ -47,7 +47,6 @@ for (const who of ["josh", "christine"] as const) {
     await page.getByRole("button", { name: "Close" }).click();
     await openSettings(page);
     for (const f of FEATURES) await expect(page.getByTestId(`state-${f.key}`)).toHaveText("Off");
-    await expect(page.getByTestId("switch-reminders")).toHaveCount(0); // a later build's cannot be turned on
     await nav(page).getByRole("link", { name: "Touch screen" }).click();
     await expect(page.getByTestId("touch-stat-Needs you")).toHaveCount(0);
     await expect(page.getByTestId("touch-usage-dashboard")).toHaveCount(1);
@@ -111,11 +110,12 @@ for (const who of ["josh", "christine"] as const) {
     await openSettings(page);
     await expect(page.getByTestId("sweep-next")).toContainText("Not scheduled");
     await flip(page, "sweep_schedule", "On");
-    const time = who === "josh" ? "00:01" : "00:02";
+    const time = who === "josh" ? "23:57" : "23:58"; // the only time, so it is next at any hour of the day
     for (let d = 0; d < 7; d++) await page.getByTestId(`day-${d}`).check();
     await page.getByTestId("sweep-time-0").fill(time);
+    if (await page.getByTestId("sweep-time-1").count()) await page.getByTestId("sweep-time-1").fill(""); // the other login may have saved first
     await page.getByTestId("sweep-save").click();
-    await expect(page.getByTestId("sweep-next")).toContainText(`12:0${who === "josh" ? 1 : 2} AM`); // no restart
+    await expect(page.getByTestId("sweep-next")).toContainText(`11:5${who === "josh" ? 7 : 8} PM`); // no restart
     await page.getByTestId("sweep-now").click();
     await expect(page.getByTestId("sweep-last")).toContainText("Nothing to do");
     await flip(page, "sweep_schedule", "Off");

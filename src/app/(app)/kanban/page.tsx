@@ -184,7 +184,7 @@ export default function KanbanPage({
           ))}
         </div>
 
-        {selected ? <CardPanel card={selected} backHref={base({})} /> : null}
+        {selected ? <CardPanel card={selected} backHref={base({})} viewer={user.role} /> : null}
       </div>
     </>
   );

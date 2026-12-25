@@ -46,6 +46,7 @@ export default function Nav({
   audit = false,
   day = false,
   permits = false,
+  personal = [],
 }: {
   feeds: FeedStatusItem[];
   inboxCount: number;
@@ -58,6 +59,7 @@ export default function Nav({
   audit?: boolean;
   day?: boolean; // CC17: the day plan and the permits, each while its switch is on
   permits?: boolean;
+  personal?: { label: string; href: string }[]; // CC18: reminders, lists, packages and trips
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -82,7 +84,9 @@ export default function Nav({
     ...(calls === null ? [] : [{ label: "Missed calls", href: "/missed-calls", count: calls }]),
     ...(summary === null ? [] : [{ label: "Summary", href: "/summary", count: summary }]),
     ...ITEMS.slice(1).flatMap((it) =>
-      it.label === "Schedule" && permits
+      it.label === "Kanban"
+        ? [it, ...personal]
+        : it.label === "Schedule" && permits
         ? [it, { label: "Permits", href: "/permits" }]
         : it.label !== "Money"
         ? [it]

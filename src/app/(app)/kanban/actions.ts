@@ -12,6 +12,7 @@ import {
   revertChange,
   ActionError,
 } from "@/lib/kanban/actions-layer";
+import { settleHands } from "@/lib/personal/hand";
 import { getBoard } from "@/lib/prefs";
 import { BOARDS, type Board } from "@/lib/kanban/types";
 
@@ -112,6 +113,7 @@ export async function moveStageAction(formData: FormData): Promise<void> {
   const stage = String(formData.get("stage") || "");
   try {
     moveCard(who, id, stage);
+    settleHands(new Date(), who); // a card handed over is done: the giver sees it at once
   } catch {
     // ignore
   }

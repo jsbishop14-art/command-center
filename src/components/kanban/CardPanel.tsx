@@ -10,6 +10,8 @@ import {
 import BoardCheckbox from "./BoardCheckbox";
 import StageSelect from "./StageSelect";
 import RevertButton from "./RevertButton";
+import GiveButton from "@/components/personal/GiveButton";
+import type { Role } from "@/lib/users";
 
 const BOARD_LABEL: Record<string, { label: string; accent: string }> = {
   josh: { label: "Josh", accent: "#16181D" },
@@ -19,7 +21,7 @@ const BOARD_LABEL: Record<string, { label: string; accent: string }> = {
 
 // Card detail panel (handoff §3.1, mockup Kanban.dc.html): fields, Show on boards, notes, history
 // with Revert on every Claude/Duet change, Discard, and the context file path.
-export default function CardPanel({ card, backHref }: { card: Card; backHref: string }) {
+export default function CardPanel({ card, backHref, viewer }: { card: Card; backHref: string; viewer: Role }) {
   const history = getCardHistory(card.id);
   return (
     <aside className="kb-panel" aria-label="Card detail">
@@ -73,6 +75,8 @@ export default function CardPanel({ card, backHref }: { card: Card; backHref: st
           />
         ))}
       </fieldset>
+
+      {card.stage === "done" || card.stage === "discarded" ? null : <GiveButton kind="card" id={card.id} viewer={viewer} />}
 
       <form action={saveNotesAction} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <input type="hidden" name="id" value={card.id} />

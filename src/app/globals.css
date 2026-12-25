@@ -1977,3 +1977,83 @@ select:focus {
 .builds-proj-row { flex-wrap: wrap; }
 .touch-brief { font-size: clamp(16px, 1.4vw, 20px); display: flex; flex-direction: column; gap: 6px; }
 .touch-brief h3 { margin: 6px 0 0; font-size: clamp(14px, 1.1vw, 16px); color: #A9AEB8; }
+
+/* Reminders, lists, packages, trips and handing over (CC18) */
+.press { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.press a.btn, .gc-head a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.personal-row { padding: 12px 0; border-top: 1px solid rgba(22, 24, 29, 0.08); display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; overflow-wrap: anywhere; }
+.personal-main { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.personal-main .title { font-weight: 600; }
+.given { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.given-row { padding: 8px 0; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; overflow-wrap: anywhere; }
+.given-main { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; }
+.reminder-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; align-items: end; padding: 12px 0; }
+.reminder-form .wide { grid-column: 1 / -1; }
+.reminder-form .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.reminder-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; min-width: 0; }
+.reminder-form input, .reminder-form select, .reminder-form textarea { width: 100%; min-width: 0; min-height: 40px; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid rgba(22, 24, 29, 0.2); border-radius: 8px; background: rgba(255, 255, 255, 0.7); }
+.starters { margin-top: 16px; }
+.starters summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+.trip { padding: 14px 0; border-top: 1px solid rgba(22, 24, 29, 0.08); display: flex; flex-direction: column; gap: 10px; }
+.trip.asked { padding-left: 12px; border-left: 3px solid var(--accent); }
+.trip h2 { margin: 0; }
+.trip-part { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; overflow-wrap: anywhere; }
+.trip-part .kb-chip { flex: 0 0 64px; text-align: center; }
+.trip-part .personal-main { flex: 1 1 200px; }
+.trip-part.gone { color: var(--ink-mute); text-decoration: line-through; }
+.old-check { padding: 10px 0; border-top: 1px solid rgba(22, 24, 29, 0.08); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.old-check .old-main { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.old-check .secret-row { padding: 0; border: 0; }
+
+.list-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.list-tabs button { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid rgba(22, 24, 29, 0.2); background: rgba(255, 255, 255, 0.6); font: inherit; font-size: 16px; color: inherit; cursor: pointer; }
+.list-tabs button.active { background: #16181d; color: #fff; }
+.list-rows { list-style: none; margin: 0; padding: 0; }
+.list-rows li { display: flex; align-items: center; border-bottom: 1px solid rgba(22, 24, 29, 0.1); }
+.list-check { flex: 1 1 auto; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 8px 4px; border: 0; background: none; font: inherit; font-size: 18px; color: inherit; text-align: left; cursor: pointer; }
+.list-check .words { min-width: 0; overflow-wrap: anywhere; }
+.list-check .box { flex: 0 0 28px; height: 28px; border: 2px solid #5b606b; border-radius: 8px; display: grid; place-items: center; font-size: 18px; }
+.list-rows .done .words { color: var(--ink-mute); text-decoration: line-through; }
+.list-rows .done .box { background: #15803d; border-color: #15803d; color: #fff; }
+.list-move { flex: none; display: flex; gap: 4px; }
+.list-move button { width: 46px; height: 46px; border-radius: 10px; border: 1px solid rgba(22, 24, 29, 0.2); background: rgba(255, 255, 255, 0.7); font-size: 16px; color: inherit; cursor: pointer; }
+.list-move button:disabled { opacity: 0.3; }
+.list-tools { margin: 14px 0; }
+.list-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.list-add input:not([type="hidden"]) { flex: 1 1 160px; min-width: 0; height: 52px; padding: 0 14px; font: inherit; font-size: 18px; border: 1px solid rgba(22, 24, 29, 0.25); border-radius: 12px; background: #fff; }
+.list-add .btn { height: 52px; padding: 0 22px; font-size: 17px; }
+.list-add.stay { position: sticky; bottom: 0; padding: 10px 0; }
+@media (max-width: 640px) {
+  .list-tools .btn, .personal-row .btn, .trip .btn, .given-row .btn { min-height: 44px; }
+  .list-add.stay { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #e4e9f2; border-top: 1px solid rgba(22, 24, 29, 0.15); }
+  .card.lists { padding-bottom: 90px; backdrop-filter: none; -webkit-backdrop-filter: none; } /* a blur would hold the add box inside the card */
+}
+
+.waiting-row .tag.trip { background: #16331f; color: #86efac; padding: 3px 10px; border: 0; display: inline; }
+.touch-top { display: flex; align-items: center; gap: 16px; }
+.touch-open-lists { height: 58px; padding: 0 28px; border-radius: 12px; border: 0; background: #15803d; color: #fff; font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; }
+.touch-lists { position: fixed; inset: 0; box-sizing: border-box; padding: 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto minmax(0, 1fr); gap: 20px 32px; background: #111318; color: #ecedef; }
+.touch-lists header { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; }
+.touch-lists button { min-height: 60px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: inherit; font: inherit; font-size: 22px; cursor: pointer; }
+.touch-lists button:active { background: rgba(255, 255, 255, 0.25); }
+.touch-tabs { display: flex; gap: 10px; overflow-x: auto; }
+.touch-tabs button { flex: none; padding: 0 24px; }
+.touch-tabs button.active { background: #ecedef; color: #111318; }
+.touch-close { flex: none; padding: 0 32px; }
+.touch-lists ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.touch-lists li button { width: 100%; padding: 8px 16px; display: flex; align-items: center; gap: 16px; text-align: left; overflow-wrap: anywhere; }
+.touch-lists li button.done { color: #8a8f99; text-decoration: line-through; }
+.touch-lists .box { flex: 0 0 32px; height: 32px; border: 2px solid #8a8f99; border-radius: 8px; display: grid; place-items: center; }
+.touch-type { display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; min-width: 0; }
+.touch-type p { margin: 0; color: #fca5a5; font-size: 20px; }
+.touch-usual { display: flex; flex-wrap: wrap; gap: 8px; }
+.touch-usual button { padding: 0 18px; border-color: #15803d; }
+.touch-line { display: flex; gap: 10px; }
+.touch-line output { flex: 1; min-width: 0; min-height: 64px; padding: 14px 18px; border-radius: 12px; background: #ecedef; color: #111318; font-size: 26px; overflow-wrap: anywhere; }
+.touch-line output span { color: #5b606b; }
+.touch-line .add { padding: 0 36px; background: #15803d; font-weight: 600; }
+.touch-line .add:disabled { opacity: 0.4; }
+.touch-keys { display: flex; justify-content: center; gap: 8px; }
+.touch-keys button { flex: 1 1 0; min-width: 0; max-width: 90px; padding: 0; }
+.touch-keys .space { flex: 4 1 0; max-width: none; }
+.touch-keys .back { flex: 1.5 1 0; max-width: none; }

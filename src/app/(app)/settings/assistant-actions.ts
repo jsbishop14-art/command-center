@@ -13,6 +13,7 @@ import { myKey, setMyNumber, setUrgentHours } from "@/lib/texts/settings";
 import { handleKey } from "@/lib/texts/keys";
 import { addAccount, forgetColumns, removeAccount } from "@/lib/audit/store";
 import { setDay } from "@/lib/day/settings";
+import { saidWrong, setStopped } from "@/lib/personal/checks";
 import { setSheet } from "@/lib/permits/sheet";
 import { forgetPermits } from "@/lib/permits/store";
 import { setEstimateDays } from "@/lib/money/followups";
@@ -101,6 +102,14 @@ const DO: Record<string, (f: FormData, by: string) => string | Promise<string>> 
   "account-columns": (f, by) => {
     onlyJosh(by);
     return forgetColumns(Number(f.get("id")));
+  },
+  "old-wrong": (f, by) => {
+    onlyJosh(by); // they are his own scheduled checks
+    return saidWrong(text(f, "key"));
+  },
+  "old-stopped": (f, by) => {
+    onlyJosh(by);
+    return setStopped(text(f, "key"), f.get("on") === "1");
   },
   "estimate-days": (f) => {
     setEstimateDays(text(f, "days"));

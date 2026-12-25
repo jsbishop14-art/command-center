@@ -4,6 +4,7 @@ import { addressOfStop } from "@/lib/day/stops";
 import { allowedAddress } from "@/lib/mail/send";
 import type { NeedsAction } from "@/lib/needs/store";
 import { cityLink } from "@/lib/permits/sheet";
+import { trackingPage } from "@/lib/personal/tracking";
 import { getItem } from "@/lib/sweep/items";
 import { address } from "@/lib/texts/keys";
 import type { Role } from "@/lib/users";
@@ -24,14 +25,17 @@ export type Place =
   | { to: "sent" }
   | { to: "calendar"; id: string } // a day
   | { to: "permit"; id: string } // the city's public page of a permit in the tracker (CC17)
-  | { to: "map"; id: string }; // an appointment, opened in Maps with its address
+  | { to: "map"; id: string } // an appointment, opened in Maps with its address
+  | { to: "reminder"; id: number } // the web page he typed on a reminder (CC18)
+  | { to: "package"; id: number } // the carrier's own tracking page
+  | { to: "place"; id: number }; // a booking of a trip, its address opened in Maps
 
 // Made from Josh's messages or in his mailbox, so nobody else may open them.
 const ONLY_JOSH: Place["to"][] = ["text", "voicemail", "appointment", "mail", "drafts", "sent"];
 const LABEL: Record<Place["to"], string> = {
   text: "Open in Messages", voicemail: "Open the voicemail", appointment: "Open in EZ Binder", job: "Open in EZ Binder", ezbinder: "Open EZ Binder",
   mail: "Open the email", drafts: "Open Gmail drafts", sent: "Open Gmail's Sent folder", calendar: "Open the calendar",
-  permit: "Open the city's page", map: "Open in Maps",
+  permit: "Open the city's page", map: "Open in Maps", reminder: "Open the link", package: "Track it", place: "Open in Maps",
 };
 
 export const EZB_SITE = "https://ezcontractorbinder.com";
@@ -53,7 +57,7 @@ const isGroup = (key: string) => !!getDb().prepare("SELECT 1 FROM texts_threads 
 // What /go/<kind>/<id> means, or null when it is not something the app could have made.
 export function toPlace(kind: string, id: string): Place | null {
   if (kind === "text") return PERSON.test(id) || isGroup(id) ? { to: "text", id } : null;
-  if (kind === "voicemail" || kind === "appointment") return /^\d{1,12}$/.test(id) ? { to: kind, id: Number(id) } : null;
+  if (kind === "voicemail" || kind === "appointment" || kind === "reminder" || kind === "package" || kind === "place") return /^\d{1,12}$/.test(id) ? { to: kind, id: Number(id) } : null;
   if (kind === "job" || kind === "mail") return /^[\w-]{1,80}$/.test(id) ? { to: kind, id } : null;
   if (kind === "calendar") return /^\d{4}-\d{2}-\d{2}$/.test(id) ? { to: "calendar", id } : null;
   if (kind === "permit" || kind === "map") return /^[a-f0-9]{16}$/.test(id) ? { to: kind, id } : null;
@@ -95,6 +99,18 @@ export function realAddress(p: Place): string {
     case "map": {
       const to = addressOfStop(p.id);
       return to ? `https://maps.apple.com/?daddr=${encodeURIComponent(to)}&dirflg=d` : "/day";
+    }
+    case "reminder": {
+      const r = getDb().prepare("SELECT link FROM reminders WHERE id = ? AND removed_at IS NULL").get(p.id) as { link: string } | undefined;
+      return r?.link.startsWith("https://") ? r.link : "/reminders";
+    }
+    case "package": {
+      const r = getDb().prepare("SELECT carrier, tracking FROM packages WHERE id = ?").get(p.id) as { carrier: string; tracking: string } | undefined;
+      return (r && trackingPage(r.carrier, r.tracking)) || "/packages";
+    }
+    case "place": {
+      const r = getDb().prepare("SELECT address FROM trip_parts WHERE id = ?").get(p.id) as { address: string } | undefined;
+      return r?.address ? `https://maps.apple.com/?daddr=${encodeURIComponent(r.address)}` : "/trips";
     }
   }
 }
