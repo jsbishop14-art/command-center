@@ -219,6 +219,14 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## Landings
 
+- CC19, 2026-12-24. Merge "[Merge] CC19 (spam and voicemail reporting, links, real Gmail and calendars)" into main. Landed on
+  the local checks, no Actions run: `sh scripts/check-all.sh` on 5faafa2, exit 0: lint, types, generated types, build, unit
+  896/896 at each of three clocks (today, 2027-01-01, 2027-03-15), browser 125/125. The branch was 0 behind main (ebdd97d).
+  Only docs/ changed after the tested commit. Spec checks 1 to 10 passed; evidence in docs/sessions/CC19-status.md. Migration
+  0015_voicemail_links lands with the code: voicemails, spam_reports, and one column on texts_jobs (link). The three new
+  switches are off, and two of them cannot be turned on before their self-test passes on this Mac. Nothing real was reported
+  or sent. One test run tried to open the real voicemail list, read only, before that was fixed; the status file says what
+  it could and could not see. Waits on Josh are listed above.
 - CC16, 2026-12-24. Merge "[Merge] CC16 (receipts, statement audit and money follow-up)" into main. Landed on the local
   checks, no Actions run: `sh scripts/check-all.sh` on f89b90b, exit 0: lint, types, generated types, build, unit 764/764 at
   each of three clocks (today, 2027-01-01, 2027-03-15), browser 118/118. The branch was 0 behind main (7dbb58f). Only docs/

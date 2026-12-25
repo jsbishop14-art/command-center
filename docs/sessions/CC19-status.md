@@ -122,6 +122,26 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 None.
 
+## Checks (spec section 7)
+
+All on commit 5faafa2 with `sh scripts/check-all.sh`, exit 0: lint, types, generated types, build, unit 896/896 at each of three
+clocks (today, 2027-01-01, 2027-03-15), browser 125/125. The run before it, on 63b2856, had 2 browser tests fail: one used
+a number that another suite adds to the EZ Binder stand-in, the other expected the old words without the new link. Only the
+two tests changed. Everything in the tests is invented; the one exception is described in the next section.
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Report junk: unknown sender reported and proved, known refused, a failure stays hidden with the iPhone link | Passed. 9/9, who is never reported 5/5 |
+| 2 | The switch needs a passing self-test and turns off when the window changes | Passed. 4/4, and three failures in a row 1/1 |
+| 3 | The self-test acts only on the number given, only after a typed yes, and never picks | Passed. 9/9 |
+| 4 | Voicemail beside its call with transcript and link; left out, personal and spam dropped before words are read; orders do nothing | Passed. 8/8 and 6/6, with 13 transcripts that give orders |
+| 5 | Spam voicemail follows 1 to 3 with its own switch and self-test | Passed. 9/9, 4/4, 9/9 |
+| 6 | Every hand step has its link in the item, the text and the email, made only from ids | Passed. Links 15/15, summaries 12/12. Receipts, payments, reminders and people to add are never in the summary, so their link is checked on the item, in the CC14 and CC16 tests |
+| 7 | A changed delivery is one item with both times and the link, no new appointment | Passed. 12/12, and one place that adds appointments 1/1 |
+| 8 | Awaiting reply and note intake across pages | Passed. 6/6 |
+| 9 | Home calendars by id, both sides of a clock change | Passed. 10/10 |
+| 10 | Christine: no voicemail, message link or caller name | Passed. 5/5, opening links by login 5/5, browser 7/7 with every login and token |
+
 ## Something that went wrong while building
 
 About 21:40 the unit tests ran once with the self-test's voicemail location not set, in tests/unit/cc14-selftest.test.ts.
@@ -162,7 +182,8 @@ test with"). Turn each report switch on only after its pass.
 - Step 2, links and changed deliveries (sections 3 and 4): done.
 - Steps 3 and 4, reporting spam and voicemail (sections 1 and 2): done. Unit 886/886.
 - Step 5, browser tests 7/7 in tests/e2e/cc19-voicemail.e2e.ts, a test for every hand step's link, guides, CLAUDE.md, chain.
+- Landed on main 2026-12-24 with the merge commit "[Merge] CC19 (". Only docs/ changed after the tested commit 5faafa2.
 
 ## PICK UP HERE
 
-Run `sh scripts/check-all.sh` on the branch, record the results here and in chain.md, and land.
+Nothing left to build. Next in the chain is CC17, in its own session.
