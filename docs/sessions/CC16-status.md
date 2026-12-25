@@ -63,7 +63,49 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 ## Decided without asking
 
-None yet.
+Receipts
+
+- D-1. A dropped file is kept on this Mac beside the database, only until it is needed again. Receipts in Gmail are read
+  again from Gmail. If a file shows a whole card or account number, a copy with only the last four digits takes its place.
+- D-2. The receipt goes to EZ Binder inside create_expense. Photos are shrunk, and a PDF too big for that becomes a text copy.
+  start_file_upload is not used, because its shape is not in the contract.
+- D-3. The first look starts at the 1st of the current month. Looking happens with the sweep, with Sync and from Look now.
+- D-4. What code cannot read goes to Claude once, at most 20 in one batch. A value is kept only if it is in the receipt's own
+  words. With Claude off or over the cap, the blanks are Josh's to fill in.
+- D-5. No card ending counts as "Not on a business card", with File it anyway. A split payment needs every card on the list.
+  Changing the list looks at those again.
+- D-6. "Looks already entered" allows 3 days between the dates. It needs a second press.
+- D-7. If EZ Binder or Gmail never answers, the receipt waits as not certain: it is looked up or asked about, never tried again
+  by itself.
+- D-8. A refund is entered as a minus amount. How often the first suggestion was right counts only receipts with a choice.
+- D-9. Christine may press Look now and drop files. Only Josh confirms, forwards or files.
+
+Statement audit
+
+- D-10. It starts with the month the switch is turned on, so the first one opens on the next 1st. Months missed while the Mac
+  was off open at the next look.
+- D-11. The same file twice is refused. Two files that overlap count a charge once. A file for another month is refused.
+- D-12. "No activity this month" stands in for a statement. A PDF is taken only when it adds up to the cent.
+- D-13. Money coming into the bank account needs no decision. Expenses with no charge must be decided before the last account.
+- D-14. A charge marked Job goes through Receipts, with the same confirm, and settles the charge once it is entered.
+- D-15. The statement file itself is never kept. Only Josh changes the accounts.
+
+Payments and follow-up
+
+- D-16. Prepare it is only in the app. Recording is by the button, with words he can change, or by number in his own thread,
+  and only with words said after it was prepared.
+- D-17. An amount Claude read must be in the client's own words, or it is left blank for Josh.
+- D-18. A payment that is only found was made from Josh's messages, so Christine sees it once it is prepared.
+- D-19. Someone left out later: what was found goes, but a payment EZ Binder has prepared stays until he records or skips it.
+- D-20. Overdue invoices and estimates are read once a day, after alert hours start. A closed item stays away until Monday.
+- D-21. Draft reply uses fixed words, no Claude call. With no email address in EZ Binder the words are on the item to copy.
+
+Not proven here, to check at go-live (no real email, receipt, statement or EZ Binder record was touched):
+
+- The real shape of EZ Binder's answers for expenses, receivables, estimates and payments. The reader takes several names for
+  each field. An answer it cannot read is shown as such or gives an empty list, never a guess.
+- Whether create_expense has a line item field yet, and takes a minus amount. Both are checked by reading back.
+- Real bank CSV and PDF layouts, and real receipt photos. Only invented ones were used.
 
 ## Questions
 
@@ -74,6 +116,12 @@ None.
 - Start, 2026-12-24: branch from main 7dbb58f. Checked first: this Mac reads PDFs and photos with macOS's own frameworks
   (PDFKit and Vision, through osascript), so receipts are read here, free, with nothing to install.
 
+- Step 1 (70eb4c8, 04444ef): storage 0014, receipts found, matched, confirmed and filed.
+- Step 2 (a948817): statement audit, its matching and its screen.
+- Step 3: payments in two steps, overdue invoices, estimates, menu, settings, touch screen.
+- Step 4: browser tests, guide, docs. Faults found and fixed: the app did not start on a database not yet updated; a full card
+  number typed with spaces was accepted in the accounts list; taking away "No activity" left the account reconciled.
+
 ## PICK UP HERE
 
-Step 1: storage 0014, then receipts (src/lib/receipts), audit (src/lib/audit), money follow-up (src/lib/money), screens, tests.
+Run `sh scripts/check-all.sh`, fill in the checks table, land.

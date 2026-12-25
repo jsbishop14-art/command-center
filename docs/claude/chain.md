@@ -151,6 +151,9 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 - After CC13 lands: run the installer once on the Mac mini. It moves the app from port 3000 to 3100 and turns on the
   parts that work only in the installed copy (docs/guides/beside_another_build.md). Turn on no Assistant switch until the
   go-live guide (CC18).
+- Receipts, the statement audit and money follow-up (CC16): docs/guides/receipts_and_audit_setup.md, at go-live. Josh
+  enters the business card endings, the accounting address and the audit's accounts, and turns the switches on. EZ Binder's
+  own small change, a line item field on create_expense, is separate; until it is there the line goes in the description.
 - The sweep (CC15): docs/guides/sweep_setup.md, at go-live. Josh connects his work Gmail and work calendar again to grant
   sending and adding events, enters his work address and the delivery person, and turns the switches on.
 - Texts and missed calls (CC14): the Mac and iPhone steps in docs/guides/texts_setup.md, at go-live. They include macOS
