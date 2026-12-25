@@ -57,7 +57,7 @@ Mobile was "held until the build is complete". Leave room for native Mac and Win
 - **Token meter is hard to find (Josh, 2026-12-25: "i dont see the meter anywhere convienent").** It shows only in
   Settings → Assistant → Token meters and in the Sync button's panel. It read 0 correctly: `claude_calls` had no rows,
   because no Claude-using feature had run yet. Next build: put it somewhere Josh sees every day (Home or the top bar),
-  wording and place to be settled with the interface work in section 1.
+  Settled 2026-12-25: Home side column, see section 4.
 - **Sweep's Google error hides the reason.** The sweep stopped twice on 2026-12-25 (12:00 scheduled, 16:37 Run now) with
   "Google answered with an error (403)". `src/lib/mail/api.ts` throws away Google's answer, so the app cannot say why
   (Gmail API not turned on in the Cloud project, or a permission left unticked at Connect). Fix: keep Google's reason and
@@ -65,3 +65,62 @@ Mobile was "held until the build is complete". Leave room for native Mac and Win
 - **Josh's Google Cloud to-do, tabled until after the fix build (Josh, 2026-12-25: "table this until after the fix
   build and ill do all cloud.google things at the same time").** (1) Check the Gmail API is turned on, then Run now on
   the sweep. (2) Publish the consent screen with the new home and privacy pages, so sign-ins stop expiring every 7 days.
+
+## 4. New look: Home and Settings (chosen 2026-12-25)
+
+Mockups, with made-up data: docs/mockup/HomeNew.dc.html and docs/mockup/SettingsNew.dc.html. For Home and Settings they
+replace Main.dc.html as the layout to follow.
+
+### Josh's words
+
+- Josh, 2026-12-25: "settings should be broken into categories and all items that have a corresponding piece should be
+  close to each other." and "i dont like the look overall look or layout."
+- Josh, 2026-12-25, on two of the mockups: "a3 has a good feel. it feels like a modern app but the sidebar should be
+  different color so it stands out. i like how it highlights 1 item at the top to make it prominent and easy to address.
+  i like how its broken into clean tiles with a snapshot on the side column." and "a2 is nice how to shows the whole week
+  and business overview and has simple action buttons for the "needs you" section"
+- Josh, 2026-12-25, answering three questions "a / a / a": the side menu is indigo; the week of jobs goes below the Needs
+  you tiles; the combined mockup (HomeNew) is the look to build from. "make sure settings is reorganized as well."
+
+### Home, top to bottom
+
+- Dark indigo side menu, grouped: Work, Messages, Home, then Builds, Problems, Settings at the bottom.
+- One Needs you item opened up at the top with its buttons, then the next four as tiles. Every tile has one action button
+  and Later.
+- Side column: Today, Money, and Claude this week. This settles where the token meter goes (section 3).
+- Jobs this week below the tiles, by job and day, with days that have no crew marked. "Two weeks" shows the longer view.
+
+### Settings
+
+Eleven categories down the side, one shown at a time, with a search box across all of them. The separate Keys and Assistant
+sections go away: each key, number, time and address sits in the card of the feature that uses it.
+
+| Category | Cards |
+| --- | --- |
+| Accounts | EZ Binder connection, Google sign-in, Your Gmail |
+| Needs you and sweep | Needs you list, Text and email sweep (with its schedule), What the sweep looks for, Appointments and deliveries, Summary and approvals by text (with Daily recap), Reply learning (with replies that send without asking) |
+| Texts and calls | Texts screen (number, contacts, macOS check), Urgent text alert, Send approved replies, Missed calls (with Voicemail), Spam by confirmation (with both reporting switches and self-tests), Phone lookup (keys and scoring) |
+| Jobs and permits | Crew schedule check, Missing daily logs, Punch items, Permits (with its Google account and sheet) |
+| Money and receipts | Receipts (card endings, accounting address), Statement audit (accounts), Payments, Overdue invoices, Estimate follow-ups |
+| Calendar and day | Calendars (with weather zip), Day plan with drive times, Morning brief (with Weekly preview), Prep brief, Alert hours |
+| Home and family | Repeating reminders, Shared lists, Hand to the other person, Packages, Trips |
+| Inbox and Kanban | Notes by email or text, iPhone Shortcut, Nudge message, Kanban access |
+| Software builds | Projects (with the GitHub token), Build status, Build budget |
+| Claude use | Token meters (with the weekly cap), Claude models, Old scheduled checks |
+| This Mac | Updates, Touch screen, Outage alert, Pause Command Center |
+
+- Checked against main at e16fcc5: all 40 feature switches and all 11 keys have a place.
+- A switched-on feature that still needs something says so on its card, and its category shows a count.
+- Save appears on a card once something in it changes.
+
+### For the spec to keep or settle
+
+- Links into Settings (`/settings#assistant`, `#texts`, `#jobs-day`, `#audit-accounts`) must open the right category.
+- Who may see and change what stays as in CLAUDE.md section 7. The item opened up at the top of Home must never come from
+  Josh's messages when Christine is signed in or the Bishops board is showing.
+- The mockup font is Outfit, loaded from Google. The app makes no outside font call, so it needs a copy kept in the app.
+- The menu in the mockup joins some screens under one entry (for example Texts and calls). Not yet asked: whether each
+  opens one screen with tabs, or the menu keeps an entry per screen.
+- Not on the Home mockup, but on Home today: Morning brief, Last summary, Inbox notes, Awaiting reply, Kanban in progress
+  and the personal items. Not yet asked: where each one goes.
+- Not drawn yet: the other screens, the touch screen and phone sizes.
