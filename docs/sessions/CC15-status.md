@@ -121,10 +121,28 @@ None.
   with an address in it, and two answers with the same words in one look collided.
 - Step 3: browser tests, guide, docs. One more fault found and fixed: a message that reached the Mac late, stamped before the
   first run ended, was never read.
+- First full check (4805460): browser 101 passed, 1 failed, 7 not run. An earlier test had connected Gmail already, so the new
+  test's starting point was wrong. Fixed in the test. The app did not change.
+- Landed 2026-12-24.
 
 ## Checks (spec section 6)
 
-CHECKS_TABLE
+All on commit 8b05a85 with `sh scripts/check-all.sh`, exit 0: unit 624/624 at each of three clocks, browser 109/109. The
+stand-in for the Claude command line answers in the real shape. No real Claude, Google, EZ Binder or Messages call.
+
+| # | Check | Result |
+| --- | --- | --- |
+| 1 | Nothing new: no Claude call, no summary; the batch holds none of the filtered kinds | Passed. 31/31, with kept messages as controls |
+| 2 | Each table row; invalid, partial and hostile replies change nothing | Passed. Table rows 17/17, bad replies 13/13, deliveries 5/5 |
+| 3 | At least 15 messages that give orders, in texts and email | Passed. 18 messages, each as a text and an email, 3/3 tests |
+| 4 | Approval commands | Passed. 35/35 |
+| 5 | Mail to any other address refused, each path that could send | Passed. 16/16, with the two set addresses as the control |
+| 6 | Auto-send off by default, needs his switch, refuses each never-auto kind | Passed. 14/14 |
+| 7 | 60-day run lands nothing before approval, twice makes no duplicates | Passed. 6/6 |
+| 8 | Calendar: guests, cancellations, conflicts | Passed. 11/11, and deliveries 5/5 |
+| 9 | Josh reaches every button from the menu; Christine sees none of his message items | Passed. Browser 8/8, the buttons for each role and token 7/7 |
+
+Also: the summary 4/4, before any summary 2/2, spam that confirms itself 2/2, switches 2/2.
 
 ## Waits on Josh
 
@@ -133,4 +151,5 @@ CHECKS_TABLE
 
 ## PICK UP HERE
 
-Run `sh scripts/check-all.sh`, fill in the checks table, land.
+Nothing left to build. CC15 landed on main 2026-12-24 with the merge commit "[Merge] CC15 (". Tested commit 8b05a85; only
+docs/ changed after it. Next in the chain is CC16, in its own session.
