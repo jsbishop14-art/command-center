@@ -8,7 +8,7 @@ import { nowEastern, todayEastern } from "@/lib/kanban/time";
 import { AREAS, type Area } from "@/lib/kanban/types";
 import { linkTo } from "@/lib/links";
 import { addNeedsYou, closeOwnItem, getNeedsItem, removeNeedsYou, type NeedsAction } from "@/lib/needs/store";
-import { closeHand } from "./hand-log";
+import { closeHand, openHand } from "./hand-log";
 import { noNumbers } from "./numbers";
 import { firstDue, isDate, isRepeat, nextDue, repeatLabel, shortest, type Repeat } from "./repeat";
 
@@ -142,7 +142,11 @@ export function settleReminders(now: Date = new Date()): void {
 }
 
 export const describe = (r: Reminder): string =>
-  [`Due ${dayLabel(r.due)}`, repeatLabel(r.repeat), ...(r.cents ? [money(r.cents)] : []), `Who: ${WHO_LABEL[r.who]}`].join(". ") + "." + (r.notes ? ` ${r.notes}` : "");
+  [`Due ${dayLabel(r.due)}`, repeatLabel(r.repeat), ...(r.cents ? [money(r.cents)] : []), `Who: ${WHO_LABEL[r.who]}${givenBy(r.id)}`].join(". ") + "." + (r.notes ? ` ${r.notes}` : "");
+const givenBy = (id: number): string => {
+  const h = openHand("reminder", id);
+  return h ? `, given by ${h.giver === "josh" ? "Josh" : "Christine"}` : "";
+};
 
 function showDue(now: Date): void {
   if (!featureOn("reminders") || !switchOn("needs_you")) return;

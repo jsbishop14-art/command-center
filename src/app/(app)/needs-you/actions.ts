@@ -5,6 +5,7 @@ import { currentUser } from "@/lib/auth";
 import { SettingError } from "@/lib/assistant/settings";
 import { easternWallToDate } from "@/lib/kanban/time";
 import { runNeedsAction } from "@/lib/needs/actions";
+import { HAND, settleHands } from "@/lib/personal/hand";
 import { REMINDER, settleReminders } from "@/lib/personal/reminders";
 import { itemOfNeeds, skipItem } from "@/lib/sweep/items";
 import { SWEEP_SOURCE } from "@/lib/sweep/kinds";
@@ -31,6 +32,7 @@ export async function needsYouAction(_prev: NeedsState, form: FormData): Promise
       const closed = swept ? skipItem(swept, user.username) : (what === "finish" ? finishNeedsYou : skipNeedsYou)(id, user.username);
       if (!closed) return { error: "That item is already closed." };
       if (item.source === REMINDER) settleReminders(); // its next date, at once
+      if (item.source === HAND) settleHands(new Date(), user.role); // the giver sees it, and a card moves to Done
     } else if (what === "snooze") {
       snoozeNeedsYou(id, easternWallToDate(String(form.get("until") ?? "").slice(0, 16)));
     } else if (what.startsWith("run:")) {

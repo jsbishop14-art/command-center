@@ -249,6 +249,12 @@ export function openFrom(source: string): NeedsItem[] {
   return (getDb().prepare("SELECT * FROM needs_you WHERE source = ? AND status = 'open' ORDER BY id").all(source) as Row[]).map(toItem);
 }
 
+// The newest item a feature made about one thing, open or closed.
+export function lastFrom(source: string, ref: string): NeedsItem | null {
+  const r = getDb().prepare("SELECT * FROM needs_you WHERE source = ? AND source_ref = ? ORDER BY id DESC LIMIT 1").get(source, ref) as Row | undefined;
+  return r ? toItem(r) : null;
+}
+
 // Someone turned out to be private, or the feature no longer applies: the item goes, words and all.
 export function removeNeedsYou(source: string, ref: string): void {
   getDb().prepare("DELETE FROM needs_you WHERE source = ? AND source_ref = ?").run(source, ref);

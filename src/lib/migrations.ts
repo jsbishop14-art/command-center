@@ -1400,8 +1400,9 @@ export const MIGRATIONS: Migration[] = [
           order_no      TEXT NOT NULL DEFAULT '',
           carrier       TEXT NOT NULL DEFAULT '',
           tracking      TEXT NOT NULL DEFAULT '',
+          box           TEXT NOT NULL CHECK (box IN ('gmail', 'intake')),
           thread        TEXT NOT NULL,             -- the email thread, when there is no number to go by
-          status        TEXT NOT NULL CHECK (status IN ('ordered', 'shipped', 'out', 'late', 'delivered', 'cancelled')),
+          status        TEXT NOT NULL CHECK (status IN ('shipped', 'out', 'late', 'delivered', 'cancelled')),
           expected      TEXT,
           as_of         TEXT NOT NULL,             -- the time of the newest email about it
           delivered_on  TEXT,

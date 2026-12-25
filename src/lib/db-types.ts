@@ -493,6 +493,7 @@ export interface Packages {
   order_no: string;
   carrier: string;
   tracking: string;
+  box: string;
   thread: string;
   status: string;
   expected?: string | null;
