@@ -40,3 +40,10 @@ Mobile was "held until the build is complete". Leave room for native Mac and Win
   must open without the Cloudflare Access PIN (an Access bypass for those two paths; say so in the go-live guide) and
   without a Command Center sign-in. Terms of service are not required. Until this lands, Google feeds need Reconnect
   every 7 days.
+- **EZ Binder refuses Command Center's sign-in** (go-live step 4, 2026-12-25). EZ Binder answered: "This sign-in request
+  didn't come from Claude (claude.ai), so EZ Binder won't connect it." The connector contract (EZ-BINDER-CONNECTOR.md)
+  marked this "Not proven". The account used does not matter; EZ Binder checks the client. Josh: EZ Binder "is my
+  software". The fix is on the EZ Binder side: allow Command Center as a client (its registration with redirect
+  `https://command.worthpropops.com/api/auth/ezbinder/callback`), or give it its own key. EZ Binder's code is not on this
+  Mac or under jsbishop14-art on GitHub. Until then the EZ Binder connection switch stays off. The older CC6 API-key
+  client (ez_binder_api_key is set) is untested.
