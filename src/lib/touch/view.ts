@@ -15,6 +15,7 @@ import type { Card } from "@/lib/kanban/types";
 import { featureOn } from "@/lib/assistant/features";
 import { countNeedsYou, listNeedsYou } from "@/lib/needs/store";
 import { urgentNow } from "@/lib/texts/follow";
+import { openVoicemails } from "@/lib/texts/voicemail";
 import type { Role } from "@/lib/users";
 import { readMeters } from "@/lib/claude/usage";
 
@@ -223,6 +224,11 @@ function needsStat(board: Board, now: Date, viewer: Role | null): TouchStat[] {
   return featureOn("needs_you") ? [{ label: "Needs you", value: String(countNeedsYou(board, now, viewer)), accent: true }] : [];
 }
 
+// Only ever a number, whoever is signed in: who called and what they said is Josh's alone (CC19).
+function voicemailStat(board: Board, now: Date): TouchStat[] {
+  return board === "josh" && featureOn("voicemail") ? [{ label: "Voicemails", value: String(openVoicemails(now).length), accent: true }] : [];
+}
+
 // Calendar events belong to a person (owner josh | christine). Josh's board shows his events,
 // Christine's shows hers, and Bishops (the shared household view) shows all of them.
 function eventsForBoard(board: Board, events: DayEvent[]): DayEvent[] {
@@ -270,7 +276,7 @@ function screen1(board: Board, now: Date, events: DayEvent[], inboxCount: number
       when: (c.due ?? "").slice(0, 10),
     })),
   ];
-  return { board, who: WHO[board], stats: [...needsStat(board, now, viewer), ...statsFor(board, now, inboxCount, today)], today: todayRows, doing, waiting };
+  return { board, who: WHO[board], stats: [...needsStat(board, now, viewer), ...voicemailStat(board, now), ...statsFor(board, now, inboxCount, today)], today: todayRows, doing, waiting };
 }
 
 // ——— screen 2 (builds) ———

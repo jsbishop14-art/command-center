@@ -140,7 +140,7 @@ describe("answering by text (check 4)", () => {
     expect(await say("4")).toContain("Reply J4 to report it");
     expect(await say("J1")).toContain("not marked as spam");
     expect(spamState(K(NEW))).toBe("likely");
-    expect(await say("J4")).toContain("Marked spam J4. To tell Apple too, report it on your iPhone.");
+    expect(await say("J4")).toContain("Marked spam J4. Report it on your iPhone.");
     expect(spamState(K(NEW))).toBe("confirmed");
     expect(toOthers()).toEqual([]);
   });

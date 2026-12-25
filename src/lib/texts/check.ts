@@ -3,14 +3,15 @@ import { SettingError } from "@/lib/assistant/settings";
 import { checkPermissions, ScriptError } from "./script";
 import { describeCheck, saveCheck } from "./settings";
 
-// The Check button in Settings. It looks only at what is switched on, so with the switches off neither
+// The Check button in Settings. It looks only at what is switched on, so with the switches off no
 // database is opened, and it sends nothing.
 export async function runCheck(): Promise<string> {
-  const look: ("messages" | "calls")[] = [...(featureOn("texts") ? (["messages"] as const) : []), ...(featureOn("missed_calls") ? (["calls"] as const) : [])];
+  const look = [...(featureOn("texts") ? (["messages"] as const) : []), ...(featureOn("missed_calls") ? (["calls"] as const) : []), ...(featureOn("voicemail") ? (["voicemail"] as const) : [])];
   const sending = featureOn("send_replies") || featureOn("urgent_texts");
-  if (look.length === 0 && !sending) throw new SettingError("Turn on Texts, Missed calls or Send approved replies first.");
+  const pressing = featureOn("report_junk") || featureOn("report_voicemail");
+  if (look.length === 0 && !sending && !pressing) throw new SettingError("Turn on Texts, Missed calls or Send approved replies first.");
   try {
-    const list = describeCheck(await checkPermissions(look, sending), process.execPath);
+    const list = describeCheck(await checkPermissions(look, sending, pressing), process.execPath);
     saveCheck(list);
     const left = list.filter((p) => !p.ready).length;
     return left ? `${left} to fix, listed below.` : "Everything is ready.";

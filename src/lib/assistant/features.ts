@@ -8,6 +8,7 @@ import { lastCheck, myKey } from "@/lib/texts/settings";
 import { mayWriteCalendar } from "@/lib/mail/calendar";
 import { mailReady } from "@/lib/mail/read";
 import { allowedAddress, maySendMail } from "@/lib/mail/send";
+import { REPORT_FEATURE, selfTest, TEST_COMMAND, type ReportKind } from "@/lib/sweep/self-test";
 import type { ToolName } from "@/lib/ezconnector/tools";
 
 // Every Assistant feature has a switch, off when it lands (ASSISTANT-HANDOFF sections 3 and 6). With
@@ -19,7 +20,7 @@ export type FeatureDef = {
   key: string;
   label: string;
   detail: string;
-  build: "CC13" | "CC14" | "CC15" | "CC16" | "CC17" | "CC18";
+  build: "CC13" | "CC14" | "CC15" | "CC16" | "CC17" | "CC18" | "CC19";
   built: boolean;
   // What still has to be set up, in plain words. Empty = ready.
   setup?: () => string[];
@@ -36,6 +37,7 @@ const needsCalendar = () => (mayWriteCalendar() ? [] : ["Connect the Josh work c
 const needsMailSend = () => (!allowedAddress("summary") ? ["Enter your work address below for the email"] : maySendMail() ? [] : ["Connect Gmail again above, so the summary can be emailed"]);
 const needsReceiptMail = () => (!allowedAddress("receipt") ? ["Enter the accounting receipt address below"] : maySendMail() ? [] : ["Connect Gmail again above, so overhead receipts can be forwarded"]);
 const hasAuditAccounts = () => !!getDb().prepare("SELECT 1 FROM audit_accounts WHERE removed_at IS NULL").get();
+const tested = (kind: ReportKind) => (selfTest(kind)?.ok ? [] : [`Run ${TEST_COMMAND[kind]} and a phone number in Terminal on the Mac mini`]);
 const needsEzb = () => (connectorStatus().state === "connected" ? [] : ["Connect EZ Binder below"]);
 
 export const FEATURES: FeatureDef[] = [
@@ -56,7 +58,7 @@ export const FEATURES: FeatureDef[] = [
   { key: "appointments", build: "CC15", built: true, label: "Appointments and deliveries", detail: "Puts agreed times on your work calendar, and confirmed deliveries in EZ Binder too", setup: () => [...needsSweep(), ...needsCalendar(), ...needsEzb(), ...(getSetting("sweep_delivery_person") ? [] : ["Choose the delivery person below"])], tools: ["create_appointment", "get_project_team"] },
   { key: "text_approvals", build: "CC15", built: true, label: "Summary and approvals by text", detail: "A numbered summary after each sweep, by text, email and on Home, that you can answer by text", setup: () => [...needsSweep(), ...needsTexts(), ...(myKey() ? [] : ["Enter Josh's mobile number below"]), ...(switchOn("send_replies") ? [] : ["Turn on Send approved replies"]), ...allowed("automation"), ...needsMailSend()] },
   { key: "reply_learning", build: "CC15", built: true, label: "Reply learning", detail: "Drafts learn from the replies you keep and edit. Nothing sends by itself until you turn that kind on below", setup: () => needsSweep() },
-  { key: "spam", build: "CC15", built: true, label: "Spam by confirmation", detail: "Hides likely spam from new numbers and asks you to confirm. Reporting it to Apple is done on your iPhone", setup: () => [...needsSweep(), ...needsTexts()] },
+  { key: "spam", build: "CC15", built: true, label: "Spam by confirmation", detail: "Hides likely spam from new numbers and asks you to confirm. Each one has a link to report it to Apple on your iPhone", setup: () => [...needsSweep(), ...needsTexts()] },
   { key: "prepare_it", build: "CC15", built: true, label: "Change orders and bids", detail: "Flags extra work and bids, with a Prepare it button", setup: () => needsSweep() },
 
   { key: "receipts", build: "CC16", built: true, label: "Receipts", detail: "Finds receipts in work email and dropped files. Job receipts go to EZ Binder with the line item you confirm, overhead to accounting", setup: () => [...needsList(), ...needsEzb(), ...(mailReady() ? [] : ["Connect Gmail above"]), ...(getPeople().cardEndings.length ? [] : ["Enter your business card endings below"]), ...needsReceiptMail()], tools: ["list_projects", "get_project", "create_expense", "list_expenses"] },
@@ -64,6 +66,10 @@ export const FEATURES: FeatureDef[] = [
   { key: "payments", build: "CC16", built: true, label: "Payments", detail: "A client says they paid: Prepare it shows what EZ Binder would record, and a later yes from you records it", setup: () => [...needsSweep(), ...needsEzb()], tools: ["list_projects", "get_project", "prepare_payment", "approve_prepared_payment", "discard_prepared_payment"] },
   { key: "overdue_invoices", build: "CC16", built: true, label: "Overdue invoices", detail: "Past due invoices by client, oldest first, one reminder a week each, with a Draft reply button", setup: () => [...needsList(), ...needsEzb()], tools: ["list_open_receivables"] },
   { key: "estimate_followups", build: "CC16", built: true, label: "Estimate follow-ups", detail: "Sent estimates with no answer after the days set below, the same way", setup: () => [...needsList(), ...needsEzb()], tools: ["list_estimates"] },
+
+  { key: "voicemail", build: "CC19", built: true, label: "Voicemail", detail: "Shows each voicemail with its transcript beside its missed call, and the sweep reads the transcript like a text. Only Josh sees it", setup: () => [...(switchOn("missed_calls") ? [] : ["Turn on Missed calls"]), ...allowed("voicemail")] },
+  { key: "report_junk", build: "CC19", built: true, label: "Report spam in Messages", detail: "When you confirm a text as spam, presses Messages' own Delete and Report button on this Mac. Strangers only. Cannot be turned on before its self-test passed", setup: () => [...tested("text"), ...(switchOn("spam") ? [] : ["Turn on Spam by confirmation"]), ...allowed("window")] },
+  { key: "report_voicemail", build: "CC19", built: true, label: "Report spam voicemail", detail: "The same for a voicemail, with the Phone app's own Report Spam button. It has its own self-test", setup: () => [...tested("voicemail"), ...(switchOn("voicemail") ? [] : ["Turn on Voicemail"]), ...allowed("window")] },
 
   { key: "crew_check", build: "CC17", built: false, label: "Crew schedule check", detail: "Who is on the schedule and who is missing", tools: ["get_schedule", "get_project_team"] },
   { key: "missing_logs", build: "CC17", built: false, label: "Missing daily logs", detail: "Days with clocked time and no log", tools: ["find_missing_daily_logs"] },
@@ -110,6 +116,9 @@ export function featureOn(key: string): boolean {
 export function setSwitch(key: string, on: boolean, now: Date = new Date()): void {
   const f = def(key);
   if (on && !f.built) throw new SettingError(`${f.label} arrives in ${f.build}. It cannot be turned on yet.`);
+  for (const kind of ["text", "voicemail"] as const) {
+    if (on && key === REPORT_FEATURE[kind] && !selfTest(kind)?.ok) throw new SettingError(`${f.label} can be turned on after its self-test passed on this Mac: ${TEST_COMMAND[kind]}.`);
+  }
   if (on && key === "sweep_schedule" && !switchOn(key)) markSweepSince(now); // earlier times today are not "missed"
   setSetting(`assistant_on_${key}`, on ? "1" : "0");
 }

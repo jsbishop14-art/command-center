@@ -12,6 +12,7 @@ import { addNeedsYou, settleNeedsYou } from "@/lib/needs/store";
 import { canAskEzBinder, refreshJobs } from "@/lib/texts/people";
 import { showKey } from "@/lib/texts/keys";
 import { ScriptError } from "@/lib/texts/script";
+import { allVoicemails } from "@/lib/texts/voicemail";
 import { acquireSyncLock, isSyncInProgress, releaseSyncLock } from "@/lib/sync-lock";
 import { sortBatch } from "./claude";
 import { collect, FIRST_DONE, MAIL_SINCE, markSeen, MAX_BATCH, type Conversation } from "./collect";
@@ -35,7 +36,7 @@ export const firstRunDone = (): boolean => !!getSetting(FIRST_DONE);
 
 export async function sweepStep(now: Date, startedBy: StartedBy): Promise<string> {
   if (!featureOn("needs_you")) return "Turn on the Needs you list first, so there is somewhere to put what is found";
-  if (!featureOn("texts") && !mailReady()) return "Nothing to read: turn on Texts or connect Gmail";
+  if (!featureOn("texts") && !featureOn("voicemail") && !mailReady()) return "Nothing to read: turn on Texts or connect Gmail";
   const lock = !isSyncInProgress(); // holds the updater off while Claude works
   if (lock) acquireSyncLock(`sweep-${now.getTime()}`);
   try {
@@ -73,9 +74,9 @@ async function sweep(now: Date, startedBy: StartedBy): Promise<string> {
         });
         markSeen(c.seen, now);
       });
-      for (const key of from === 0 ? got.spamByLookup : []) {
-        const c = lookupSpam(key, now);
-        const item = featureOn("spam") ? saveItem(c, { kind: "spam", title: `Likely spam: ${showKey(key)}`, detail: "Phone lookup says likely telemarketer", job: null, draft: null, replyKind: null, data: { name: showKey(key), key, known: false, group: false, sure: true, payment: false, quote: "" } }, 0, now) : null;
+      for (const { key, voicemail } of from === 0 ? got.spamByLookup : []) {
+        const c = lookupSpam(key, voicemail, now);
+        const item = featureOn("spam") ? saveItem(c, { kind: "spam", title: `Likely spam${voicemail ? " voicemail" : ""}: ${showKey(key)}`, detail: "Phone lookup says likely telemarketer", job: null, draft: null, replyKind: null, data: { name: showKey(key), key, known: false, group: false, sure: true, payment: false, quote: "", ...(voicemail ? { voicemail } : {}) } }, 0, now) : null;
         if (item) items.push(item);
       }
       return items;
@@ -114,8 +115,8 @@ async function sweep(now: Date, startedBy: StartedBy): Promise<string> {
   return `Texts and email: ${asked} conversation${asked === 1 ? "" : "s"} read, ${found} item${found === 1 ? "" : "s"} found${more}`;
 }
 
-const lookupSpam = (key: string, now: Date): Conversation => ({
-  channel: "text", thread: key, key, name: showKey(key), known: false, group: false, role: "", jobs: [], subject: null, lines: [], upto: `lookup-${now.getTime()}`, seen: [],
+const lookupSpam = (key: string, voicemail: number | undefined, now: Date): Conversation => ({
+  channel: voicemail ? "voicemail" : "text", thread: voicemail ? `v:${key}` : key, key, name: showKey(key), known: false, group: false, role: "", jobs: [], subject: null, lines: [], upto: `lookup-${now.getTime()}`, seen: [],
 });
 
 // Lands it, then sends the reply by itself if, and only if, Josh switched that kind on and code finds
@@ -137,6 +138,9 @@ function settleAnswered(now: Date): void {
     const open = findItems("thread = ? AND state = 'landed'", t.key).filter((i) => isOpen(i) && new Date(i.at).getTime() < new Date(t.mine).getTime());
     if (open.length) settleThread(t.key, null, now);
   }
+  // The same for voicemails he called or texted back.
+  const answered = new Set(allVoicemails().filter((v) => v.doneAt).map((v) => v.id));
+  for (const i of findItems("thread LIKE 'v:%' AND state = 'landed'")) if (isOpen(i) && answered.has(i.data.voicemail!)) settleThread(i.thread, null, now);
 }
 
 // ---- The first run's review list ------------------------------------------------------------------------------

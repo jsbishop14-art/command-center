@@ -2,9 +2,10 @@ import { getDb } from "@/lib/db";
 import { nowEastern } from "@/lib/kanban/time";
 import { featureOn, switchOn } from "@/lib/assistant/features";
 import { linkTo } from "@/lib/links";
-import { clearProblem, raiseProblem } from "@/lib/assistant/problems";
+import { clearProblem } from "@/lib/assistant/problems";
 import { addNeedsYou, forgetMessageText, settleNeedsYou } from "@/lib/needs/store";
 import { forgetHidden } from "@/lib/sweep/items";
+import { readingFailed } from "./failed";
 import { handleKey } from "./keys";
 import { askEzBinder, canAskEzBinder, Directory, refreshJobs } from "./people";
 import { judge } from "./rules";
@@ -28,6 +29,7 @@ import {
   type Thread,
   type ThreadKind,
 } from "./store";
+import { allVoicemails, followVoicemails } from "./voicemail";
 
 // Follows Josh's texts and calls (CC14 spec sections 1 and 2). Runs on the Assistant's timer. Each
 // part checks its own switch first, so with the switch off its database is never opened. All code, no
@@ -41,20 +43,6 @@ const CALL_DAYS = 14;
 const JUDGE_LAST = 40;
 
 const eastern = (ms: number) => nowEastern(new Date(ms));
-
-// Tells Josh in plain words why reading stopped. Everything already kept stays as it was, and the
-// next look continues from the same place.
-function readingFailed(key: string, what: string, e: unknown): void {
-  if (!(e instanceof ScriptError)) throw e;
-  if (e.kind === "busy" || e.kind === "not_installed") return;
-  const reason = {
-    no_access: `macOS does not let Command Center read ${what}. Settings, Assistant, Texts and calls has the step to allow it.`,
-    missing: `${what} was not found on this Mac. Settings, Assistant, Texts and calls has the step to fix it.`,
-    changed: `macOS changed how ${what} is stored (${e.detail}), so reading is stopped. Nothing is lost. It needs a Command Center update.`,
-    failed: `${what} could not be read. It is tried again every 30 seconds.`,
-  }[e.kind];
-  raiseProblem({ key, label: "Texts and calls", reason, linkHref: "/settings#texts", linkLabel: "Open Settings" });
-}
 
 // ---- Threads -------------------------------------------------------------------------------------------
 
@@ -299,10 +287,11 @@ export function offerToAdd(): void {
 // Everyone recent he may be working with. People he keeps private are never asked about.
 let askAgainAt = 0;
 export async function matchPeople(now: Date = new Date()): Promise<void> {
-  if (!(featureOn("texts") || featureOn("missed_calls")) || !canAskEzBinder() || now.getTime() < askAgainAt) return;
+  if (!(featureOn("texts") || featureOn("missed_calls") || featureOn("voicemail")) || !canAskEzBinder() || now.getTime() < askAgainAt) return;
   const since = now.getTime() - RECENT_DAYS * DAY;
   const keys = [
     ...listMissedCalls().map((c) => c.key),
+    ...allVoicemails().flatMap((v) => (v.key ? [v.key] : [])),
     ...listThreads().filter((t) => t.kind !== "group" && new Date(t.lastAt).getTime() > since).map((t) => t.key),
   ];
   try {
@@ -331,6 +320,7 @@ export function resetMatchForTest(): void {
 export async function textsTick(now: Date = new Date()): Promise<void> {
   await followTexts(now);
   await followCalls(now);
+  await followVoicemails(now);
   await resolveSends(now);
   await urgentTexts(now);
   forgetMessageText(now);

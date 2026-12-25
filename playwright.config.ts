@@ -43,6 +43,8 @@ export default defineConfig({
       CC_CALLS_DB: path.resolve(".e2e/messages/calls.db"),
       CC_OSASCRIPT: path.resolve("tests/fixtures/fake_osascript.py"),
       CC_TEXT_WAIT_MS: "3000",
+      CC_VOICEMAIL_DB: path.resolve(".e2e/messages/voicemail.db"), // CC19
+      CC_REPORT_WAIT_MS: "2000",
       // CC15: invented Gmail, calendars and Claude answers, shared with the tests through these files.
       CC_STUB_GOOGLE: path.resolve(".e2e/google.json"),
       CC_STUB_SWEEP: path.resolve(".e2e/sweep.json"),

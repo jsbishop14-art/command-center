@@ -4,9 +4,10 @@ import path from "node:path";
 import { isInstalled } from "@/lib/installed";
 
 // The only module that starts the local script (scripts/messages/messages.py), which is the only
-// thing that opens this Mac's Messages and call history or asks Messages to send (CC14 spec
-// section 2). The real databases and the real osascript are used only by the installed copy.
-// Anywhere else the paths come from CC_MESSAGES_DB, CC_CALLS_DB and CC_OSASCRIPT, which tests point
+// thing that opens this Mac's Messages, call history and voicemail, asks Messages to send, or presses its
+// report button (CC14 spec section 2, CC19). The real databases and the real osascript are used only by the
+// installed copy. Anywhere else the paths come from CC_MESSAGES_DB, CC_CALLS_DB, CC_VOICEMAIL_DB and
+// CC_OSASCRIPT, which tests point
 // at invented files; a path inside the Mac's own Library is refused.
 
 export type ScriptErrorKind = "not_installed" | "no_access" | "missing" | "changed" | "busy" | "failed";
@@ -23,9 +24,10 @@ const HOME = () => os.homedir();
 const REAL = {
   messages: () => path.join(HOME(), "Library", "Messages", "chat.db"),
   calls: () => path.join(HOME(), "Library", "Application Support", "CallHistoryDB", "CallHistory.storedata"),
+  voicemail: () => path.join(HOME(), "Library", "Group Containers", "group.com.apple.FaceTime", "com.apple.facetimemessagestored", "Data Store", "FaceTimeMessageStore-local.sqlitedb"),
   osascript: () => "/usr/bin/osascript",
 };
-const TEST_ENV = { messages: "CC_MESSAGES_DB", calls: "CC_CALLS_DB", osascript: "CC_OSASCRIPT" } as const;
+const TEST_ENV = { messages: "CC_MESSAGES_DB", calls: "CC_CALLS_DB", voicemail: "CC_VOICEMAIL_DB", osascript: "CC_OSASCRIPT" } as const;
 
 export function pathOf(what: keyof typeof REAL): string {
   if (isInstalled()) return REAL[what]();
@@ -36,7 +38,7 @@ export function pathOf(what: keyof typeof REAL): string {
   return full;
 }
 
-type Command = "scan" | "messages" | "search" | "calls" | "check" | "send" | "confirm";
+type Command = "scan" | "messages" | "search" | "calls" | "voicemails" | "transcripts" | "recording" | "check" | "send" | "confirm" | "report";
 
 // How often each command ran, so a test can prove that nothing is opened while the switches are off.
 const g = globalThis as unknown as { __ccScriptRuns?: string[] };
@@ -119,6 +121,25 @@ export const searchMessages = (threads: ThreadRef[], q: string, sinceMs: number,
 export type Call = { id: number; handle: string; at: number; seconds: number; answered: boolean; made: boolean };
 export const readCalls = (sinceMs: number) => run<{ calls: Call[] }>("calls", { db: pathOf("calls"), since_ms: sinceMs }).then((r) => r.calls);
 
+// ---- Voicemail -------------------------------------------------------------------------------------
+
+export type Voicemail = { id: number; handle: string; at: number; seconds: number; type: string; words: boolean };
+export const readVoicemails = (sinceMs: number) => run<{ voicemails: Voicemail[] }>("voicemails", { db: pathOf("voicemail"), since_ms: sinceMs }).then((r) => r.voicemails);
+
+// What was said, by row. Asked only for people whose voicemails may be read; never written to a log.
+export const readTranscripts = (ids: number[]) =>
+  ids.length === 0 ? Promise.resolve({} as Record<string, string>) : run<{ words: Record<string, string> }>("transcripts", { db: pathOf("voicemail"), ids }).then((r) => r.words);
+
+export const readRecording = (id: number) => run<{ type: "amr" | "m4a" | "MOV"; data: string }>("recording", { db: pathOf("voicemail"), id });
+
+// ---- Reporting spam ----------------------------------------------------------------------------------
+
+export type ReportState = "reported" | "known" | "gone" | "not_this_one" | "changed" | "not_allowed" | "unproved";
+export function reportOnScreen(what: { kind: "text"; handle: string } | { kind: "voicemail"; id: number }): Promise<ReportState> {
+  const wait = isInstalled() ? 15_000 : Number(process.env.CC_REPORT_WAIT_MS || 15_000);
+  return run<{ state: ReportState }>("report", { db: pathOf(what.kind === "text" ? "messages" : "voicemail"), osascript: pathOf("osascript"), wait_ms: wait, ...what }, wait * 4 + 120_000).then((r) => r.state);
+}
+
 // ---- Sending ---------------------------------------------------------------------------------------
 
 export type SendResult = { state: "sent" | "failed" | "unsure"; reason?: string };
@@ -135,12 +156,14 @@ export const confirmText = (to: { guids: string[]; handle: string }, digest: str
 
 // ---- Permissions -----------------------------------------------------------------------------------
 
-export type CheckAnswer = { messages?: string; calls?: string; sms_seen?: boolean; automation?: string; accounts?: string[] };
-export function checkPermissions(look: ("messages" | "calls")[], sending: boolean): Promise<CheckAnswer> {
+export type CheckAnswer = { messages?: string; calls?: string; voicemail?: string; window?: string; sms_seen?: boolean; automation?: string; accounts?: string[] };
+export function checkPermissions(look: ("messages" | "calls" | "voicemail")[], sending: boolean, pressing = false): Promise<CheckAnswer> {
   return run<CheckAnswer>("check", {
     look,
     db: look.includes("messages") ? pathOf("messages") : null,
     calls_db: look.includes("calls") ? pathOf("calls") : null,
+    voicemail_db: look.includes("voicemail") ? pathOf("voicemail") : null,
     osascript: sending ? pathOf("osascript") : null,
+    window: pressing ? pathOf("osascript") : null,
   });
 }

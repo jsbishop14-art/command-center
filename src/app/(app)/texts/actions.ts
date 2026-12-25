@@ -13,6 +13,7 @@ import { usDigits } from "@/lib/texts/keys";
 import { getSend, sendReply, type SendState } from "@/lib/texts/send";
 import { clearTextMark, dismissThread, dropThread, finishCall, MARKS, setTextMark, type Mark } from "@/lib/texts/store";
 import { mayUseTexts } from "@/lib/texts/view";
+import { finishVoicemails, followVoicemails } from "@/lib/texts/voicemail";
 import type { User } from "@/lib/users";
 
 // The buttons on the Texts and Missed calls screens. Every one is Josh's alone (CC14 spec section 1).
@@ -31,6 +32,12 @@ export async function textsAction(_prev: TextsState, form: FormData): Promise<Te
   if (!josh()) return { error: REFUSED };
   const key = text(form, "key");
   const what = text(form, "do");
+  // A voicemail with no caller ID has only its own number to be known by.
+  if (what === "no-call" && /^v:\d{1,12}$/.test(key)) {
+    finishVoicemails({ id: Number(key.slice(2)) });
+    revalidatePath("/", "layout");
+    return { ok: "" };
+  }
   if (!/^[peg]:.{3,200}$/.test(key)) return { error: "That number was not found." };
   try {
     let ok = "";
@@ -39,6 +46,7 @@ export async function textsAction(_prev: TextsState, form: FormData): Promise<Te
       ok = "No reply needed";
     } else if (what === "no-call") {
       finishCall(key);
+      finishVoicemails({ key });
     } else if (what === "unmark") {
       clearTextMark(key);
       await look();
@@ -67,6 +75,7 @@ export async function textsAction(_prev: TextsState, form: FormData): Promise<Te
 async function look(): Promise<void> {
   await followTexts();
   await followCalls();
+  await followVoicemails();
 }
 
 export async function sendAction(_prev: SendView, form: FormData): Promise<SendView> {

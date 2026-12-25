@@ -7,7 +7,7 @@ import { getAlertHours, SettingError } from "@/lib/assistant/settings";
 import { changeAppointment, type Appointment } from "@/lib/ezconnector/appointments";
 import { ConnectorError, readTool } from "@/lib/ezconnector/client";
 import { SignInError } from "@/lib/ezconnector/oauth";
-import { jobPlace, linkTo } from "@/lib/links";
+import { go, jobPlace, linkTo, type Place } from "@/lib/links";
 import { GoogleError } from "@/lib/mail/api";
 import { addEvent, clashes, eventsBetween, mayWriteCalendar, openTimes, removeEvent, type CalEvent } from "@/lib/mail/calendar";
 import { addNeedsYou, finishNeedsYou, settleNeedsYou, skipNeedsYou, snoozeNeedsYou, updateNeedsYou, type NeedsAction } from "@/lib/needs/store";
@@ -16,6 +16,7 @@ import { addPayment, paymentButtons, stillNeeds } from "@/lib/money/payments";
 import { addChange, findItems, getItem, giveNumber, listChanges, needsOf, settleThread, updateItem, type Change, type SweepItem } from "./items";
 import { SWEEP_SOURCE } from "./kinds";
 import { clock, timeLabel } from "./plan";
+import { canReport, reportToApple } from "./report";
 import { autoSpamOn, confirmSpam, markLikely, ON_IPHONE } from "./spam";
 
 // Carries out one item (CC15 spec section 1, the table). Each does one thing, has Revert where it changed
@@ -26,12 +27,16 @@ const TITLE: Record<SweepItem["kind"], string> = {
   extra: "Extra work or bid", agreed: "Calendar", delivery: "Delivery", promise: "Promise", spam: "Likely spam", payment: "Payment",
 };
 
+// Where he reports it himself.
+const spamPlace = (i: SweepItem): Place => (i.data.voicemail ? { to: "voicemail", id: i.data.voicemail } : { to: "text", id: i.thread });
+const spamKind = (i: SweepItem) => (i.data.voicemail ? "voicemail" : "text");
+
 const openIt = (i: SweepItem): NeedsAction[] =>
-  i.kind === "spam" ? [] : i.channel === "email" ? [linkTo({ to: "mail", id: i.thread })] : [{ kind: "link", label: "Open the text", href: `/texts?t=${encodeURIComponent(i.thread)}` }];
+  i.kind === "spam" ? [] : i.data.voicemail ? [linkTo({ to: "voicemail", id: i.data.voicemail })] : i.channel === "email" ? [linkTo({ to: "mail", id: i.thread })] : [{ kind: "link", label: "Open the text", href: `/texts?t=${encodeURIComponent(i.thread)}` }];
 
 function buttons(i: SweepItem, draft: string | null, changed: boolean, links: NeedsAction[]): NeedsAction[] {
   if (i.kind === "payment") return [...paymentButtons(), ...openIt(i)];
-  if (i.kind === "spam") return [{ kind: "run", label: "It is spam", run: "sweep-spam" }, { kind: "run", label: "Not spam", run: "sweep-not-spam" }];
+  if (i.kind === "spam") return [{ kind: "run", label: changed ? "Try the report again" : "It is spam", run: "sweep-spam" }, { kind: "run", label: "Not spam", run: "sweep-not-spam" }, ...links];
   return [
     ...(draft && i.kind !== "extra" ? [{ kind: "run", label: "Send reply", run: "sweep-send" } as const] : []),
     ...(i.channel === "email" && ["question", "waiting", "lead", "unsure"].includes(i.kind) ? [{ kind: "run", label: "Draft reply", run: "sweep-draft" } as const] : []),
@@ -350,13 +355,42 @@ async function lead(i: SweepItem, now: Date): Promise<void> {
 
 // ---- Spam ------------------------------------------------------------------------------------------------
 
-function spam(i: SweepItem, now: Date): void {
+async function spam(i: SweepItem, now: Date): Promise<void> {
   if (!markLikely(i.data.key, now)) return done(i, "");
   if (autoSpamOn()) {
     confirmSpam(i.data.key, "app", now);
-    return done(i, `Hidden as spam: ${i.data.name}`);
+    const r = canReport(spamKind(i)) ? await reportToApple(spamKind(i), spamRef(i), i.data.key, now) : null;
+    if (r?.ok) return done(i, `Hidden as spam: ${i.data.name}. ${r.said}`);
+    if (r?.why) {
+      ask(i, now, { draft: null, title: `${ON_IPHONE.replace(/\.$/, "")}: ${i.data.name}`, detail: `It is hidden, but not reported. ${r.why}`, changed: true, links: [linkTo(spamPlace(i))] });
+      return;
+    }
+    updateItem(i.id, { data: { ...i.data, go: [go(spamPlace(i))] } });
+    return done(i, `Hidden as spam: ${i.data.name}. ${ON_IPHONE}`);
   }
-  ask(i, now, { draft: null, detail: `Hidden from Texts and Missed calls. ${ON_IPHONE}` });
+  const on = canReport(spamKind(i));
+  ask(i, now, { draft: null, detail: `Hidden from Texts and Missed calls. ${on ? "Confirm it and it is reported to Apple" : ON_IPHONE.replace(/\.$/, "")}`, links: on ? [] : [linkTo(spamPlace(i))] });
+}
+const spamRef = (i: SweepItem) => (i.data.voicemail ? String(i.data.voicemail) : i.data.key);
+
+// He says it is spam. Reported to Apple here when that switch is on and it can be proved; otherwise the step
+// is his, and the link comes with the answer. A report that did not work keeps the item open with the link.
+export async function reportSpam(i: SweepItem, by: string, now: Date): Promise<{ said: string; link: string | null }> {
+  confirmSpam(i.data.key, by, now);
+  const link = linkTo(spamPlace(i));
+  const href = go(spamPlace(i));
+  if (!canReport(spamKind(i))) {
+    finishNeedsYou(i.needsId!, by, nowEastern(now));
+    return { said: ON_IPHONE, link: href };
+  }
+  const r = await reportToApple(spamKind(i), spamRef(i), i.data.key, now);
+  if (r.ok) {
+    finishNeedsYou(i.needsId!, by, nowEastern(now));
+    return { said: `${r.said}.`, link: null };
+  }
+  const words = ON_IPHONE.replace(/\.$/, "");
+  updateNeedsYou(i.needsId!, { title: `${words}: ${i.data.name}`, detail: `It is hidden, but not reported. ${r.why}`, actions: buttons(i, null, true, [link]) });
+  return { said: `${r.why ? `${r.why}. ` : ""}${ON_IPHONE}`, link: href };
 }
 
 // ---- Revert ----------------------------------------------------------------------------------------------

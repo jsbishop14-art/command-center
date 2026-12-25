@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -113,6 +115,43 @@ export class MessagesDb {
       this.db.prepare("INSERT INTO message_attachment_join VALUES (?, ?)").run(row, a);
     }
     return guid;
+  }
+  close(): void {
+    this.db.close();
+  }
+}
+
+// A transcript the way macOS keeps it: an NSKeyedArchiver file. `segments` = the older shape, a list of pieces.
+function transcript(text: string, segments: boolean): Buffer {
+  const script = path.join(__dirname, "archive_transcript.py");
+  return execFileSync("/usr/bin/python3", ["-I", "-B", script, segments ? "segments" : "string"], { input: text });
+}
+
+export class VoicemailDb {
+  readonly db: Database.Database;
+  constructor(readonly file: string) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    for (const s of ["", "-wal", "-shm"]) fs.rmSync(file + s, { force: true });
+    this.db = new Database(file);
+    this.db.pragma("journal_mode = WAL");
+    this.db.exec("CREATE TABLE ZSTOREDMESSAGE (Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, ZFROM VARCHAR, ZDATECREATED TIMESTAMP, ZDATEDELETED TIMESTAMP, ZDURATION FLOAT, ZISREAD INTEGER, ZFILETYPE VARCHAR, ZRECORDUUID BLOB, ZTRANSCRIPT BLOB)");
+  }
+  // Leaves one voicemail and returns its row. `said` null = no transcript yet.
+  leave(who: string | null, said: string | null, at: Date | number, over: { seconds?: number; type?: string; segments?: boolean; sound?: Buffer } = {}): number {
+    const id = randomUUID().toUpperCase();
+    const type = over.type ?? "amr";
+    const row = this.db
+      .prepare("INSERT INTO ZSTOREDMESSAGE (ZFROM, ZDATECREATED, ZDURATION, ZISREAD, ZFILETYPE, ZRECORDUUID, ZTRANSCRIPT) VALUES (?, ?, ?, 0, ?, ?, ?)")
+      .run(who, Number(at) / 1000 - EPOCH, over.seconds ?? 20, type, Buffer.from(id.replace(/-/g, ""), "hex"), said === null ? null : transcript(said, !!over.segments)).lastInsertRowid;
+    if (over.sound) {
+      const dir = path.join(path.dirname(this.file), "Assets", id.slice(0, 2));
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, `${id}.${type}`), over.sound);
+    }
+    return Number(row);
+  }
+  transcribe(row: number, said: string): void {
+    this.db.prepare("UPDATE ZSTOREDMESSAGE SET ZTRANSCRIPT = ? WHERE Z_PK = ?").run(transcript(said, false), row);
   }
   close(): void {
     this.db.close();

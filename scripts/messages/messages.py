@@ -1,21 +1,26 @@
 #!/usr/bin/python3
-"""Reads this Mac's Messages and call history, read only, and sends an approved text through Messages.
+"""Reads this Mac's Messages, call history and voicemail, read only, sends an approved text through
+Messages, and reports spam with Messages' and Phone's own buttons.
 
-CC14 spec section 2. Only what macOS and Python 3 already have. Started by one module of the app
+CC14 spec section 2, CC19 spec sections 1 and 2. Only what macOS and Python 3 already have. Started by one module of the app
 (src/lib/texts/script.ts) and by scripts/messages/selftest. It listens on nothing and calls nothing
 on the network: one JSON request on standard input, one JSON answer on standard output.
 
-    messages.py scan|messages|search|calls|check|send|confirm
+    messages.py scan|messages|search|calls|voicemails|transcripts|recording|check|send|confirm|report
 
-It never writes to either database and never prints message text to standard error.
+It never writes to any of the databases and never prints message text to standard error. The only way it
+removes anything is Apple's own "Delete and Report", pressed on screen.
 """
+import base64
 import hashlib
 import json
 import os
+import plistlib
 import re
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 from urllib.parse import quote
 
@@ -34,6 +39,7 @@ MESSAGES_NEEDS = {
     "message_attachment_join": "message_id attachment_id",
 }
 CALLS_NEEDS = {"ZCALLRECORD": "Z_PK ZADDRESS ZDATE ZDURATION ZANSWERED ZORIGINATED"}
+VOICEMAIL_NEEDS = {"ZSTOREDMESSAGE": "Z_PK ZFROM ZDATECREATED ZDATEDELETED ZDURATION ZFILETYPE ZRECORDUUID ZTRANSCRIPT"}
 
 GROUP = 43  # chat.style of a group
 REACTIONS = {0: "loved", 1: "liked", 2: "disliked", 3: "laughed at", 4: "emphasized", 5: "questioned", 6: "reacted to", 7: "reacted to"}
@@ -310,6 +316,302 @@ def calls(db, req):
     return {"calls": out}
 
 
+# ---- Voicemail -------------------------------------------------------------------------------------
+
+
+def voicemails(db, req):
+    """Voicemails since a time: who, when, how long, and whether there is a transcript. None of the words."""
+    since = req.get("since_ms", 0) / 1000 - APPLE_EPOCH
+    out = []
+    for pk, who, date, seconds, kind, has in db.execute(
+        "SELECT Z_PK, ZFROM, ZDATECREATED, ZDURATION, ZFILETYPE, ZTRANSCRIPT IS NOT NULL FROM ZSTOREDMESSAGE "
+        "WHERE ZDATEDELETED IS NULL AND ZDATECREATED > ? ORDER BY Z_PK", (since,)
+    ):
+        out.append({"id": pk, "handle": who or "", "at": unix_ms(date), "seconds": int(round(seconds or 0)), "type": kind or "", "words": bool(has)})
+    return {"voicemails": out}
+
+
+def unarchive(blob):
+    """An NSKeyedArchiver file as plain lists, dicts and strings."""
+    p = plistlib.loads(bytes(blob))
+    objects = p["$objects"]
+
+    def value(v, depth):
+        if depth > 12:
+            return None
+        if isinstance(v, plistlib.UID):
+            v = objects[v.data]
+        if isinstance(v, list):
+            return [value(x, depth + 1) for x in v]
+        if not isinstance(v, dict):
+            return None if v == "$null" else v
+        if "NS.keys" in v:
+            keys = [value(k, depth + 1) for k in v["NS.keys"]]
+            return {str(k): value(x, depth + 1) for k, x in zip(keys, v["NS.objects"])}
+        if "NS.objects" in v:
+            return [value(x, depth + 1) for x in v["NS.objects"]]
+        if "NS.string" in v:
+            return v["NS.string"]
+        return {k: value(x, depth + 1) for k, x in v.items() if k != "$class"}
+
+    return value(p["$top"]["root"], 0)
+
+
+def transcript_text(blob):
+    """What was said, or "" when it cannot be read. Never a guess."""
+    try:
+        root = unarchive(blob)
+        if isinstance(root, dict):
+            said = root.get("transcriptionString")
+            if isinstance(said, dict):
+                said = said.get("NSString")
+            if isinstance(said, str) and said.strip():
+                return said.strip()
+            root = root.get("segments")
+        if isinstance(root, list):
+            return " ".join(s["text"].strip() for s in root if isinstance(s, dict) and isinstance(s.get("text"), str) and s["text"].strip())
+    except Exception:  # not a transcript this reader knows
+        pass
+    return ""
+
+
+def transcripts(db, req):
+    ids = [int(i) for i in req["ids"]][:200]
+    return {
+        "words": {
+            str(pk): transcript_text(blob)
+            for pk, blob in db.execute("SELECT Z_PK, ZTRANSCRIPT FROM ZSTOREDMESSAGE WHERE ZDATEDELETED IS NULL AND ZTRANSCRIPT IS NOT NULL AND Z_PK IN (%s)" % marks(len(ids)), ids)
+        }
+    }
+
+
+def recording(db, req):
+    """One voicemail's sound, for the Play button."""
+    r = db.execute("SELECT ZRECORDUUID, ZFILETYPE FROM ZSTOREDMESSAGE WHERE ZDATEDELETED IS NULL AND Z_PK = ?", (int(req["id"]),)).fetchone()
+    if not r or not isinstance(r[0], bytes) or len(r[0]) != 16 or r[1] not in ("amr", "m4a", "MOV"):
+        raise Stop("missing")
+    h = r[0].hex().upper()
+    name = "-".join((h[:8], h[8:12], h[12:16], h[16:20], h[20:]))
+    path = os.path.join(os.path.dirname(os.path.abspath(req["db"])), "Assets", name[:2], "%s.%s" % (name, r[1]))
+    try:
+        with open(path, "rb") as f:
+            data = f.read(40_000_001)
+    except FileNotFoundError:
+        raise Stop("missing")
+    except OSError:
+        raise Stop("no_access")
+    if len(data) > 40_000_000:
+        raise Stop("missing", "too long")
+    if r[1] != "m4a":
+        # Browsers cannot play a phone company's recording, so macOS's own converter makes it one they can. The
+        # copy lives in a private temporary folder for the moment it takes.
+        with tempfile.TemporaryDirectory() as folder:
+            copy = os.path.join(folder, "v.m4a")
+            try:
+                done = subprocess.run(["/usr/bin/afconvert", path, copy, "-f", "m4af", "-d", "aac"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+                if done.returncode == 0:
+                    with open(copy, "rb") as f:
+                        return {"type": "m4a", "data": base64.b64encode(f.read()).decode()}
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    return {"type": r[1], "data": base64.b64encode(data).decode()}
+
+
+# ---- Reporting spam ----------------------------------------------------------------------------------
+# Messages and Phone have no command for it, so their own buttons are pressed on screen, one small step at a
+# time, and every step looks before it presses. Answers:
+#   reported        it was offered, pressed, and the thread or voicemail is really gone
+#   known           Apple knows this sender, or Josh has written to them: only strangers are reported
+#   gone            it is not in Messages or Voicemail any more
+#   not_this_one    the window did not show that very sender, so nothing was pressed
+#   changed         the window is not as it was when this was built: the switch goes off
+#   not_allowed     macOS does not let this program press buttons
+#   unproved        pressed, but it could not be shown that it worked
+
+DELETE_MENU = "Delete Conversation\u2026"
+REPORT_TEXT = ("Delete and Report Spam", "Delete and Report Junk")
+REPORT_CALL_MENU = "Report Spam"
+REPORT_CALL = ("Report Spam and Delete", "Delete and Report Spam")
+PLAIN_BUTTONS = {"Delete", "Cancel"}
+
+
+class Result(Exception):
+    def __init__(self, state):
+        super().__init__(state)
+        self.state = state
+
+
+def window(req, *args):
+    said, failed = osascript(req["osascript"], "window.applescript", list(args), 20)
+    if failed in ("not_allowed", "no_screen"):
+        raise Result("not_allowed")
+    if failed:
+        raise Result("changed" if failed == "refused" else "unproved")
+    return said.rstrip("\n")
+
+
+def plain(s):
+    """A window's words without the invisible marks macOS puts around a number."""
+    return re.sub("[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", s).replace("\u00a0", " ").strip()
+
+
+def who_in(title):
+    t = plain(title)
+    return None if "@" not in t and re.search(r"[^\d\s()+.\-]", t) else norm(t)
+
+
+def look(req, app):
+    """The window's title and, when it is asking something, the buttons it offers."""
+    said = window(req, "state", app)
+    if said == "nowindow":
+        return None
+    lines = [x.split("\t", 1) for x in said.split("\n")]
+    if lines[0][0] != "title" or len(lines[0]) != 2:
+        raise Result("changed")
+    asking = any(x[0] == "asking" for x in lines)
+    return {"title": lines[0][1], "asking": asking, "buttons": [plain(x[1]) for x in lines if x[0] == "button" and len(x) == 2]}
+
+
+def until(seconds, seen):
+    """Looks until `seen` answers something, or the time is up."""
+    end = time.time() + seconds
+    while True:
+        got = seen()
+        if got or time.time() >= end:
+            return got
+        time.sleep(min(0.5, max(0.05, seconds / 20)))
+
+
+def step(said):
+    if said == "missing":
+        raise Result("changed")
+    if said != "ok":
+        raise Result("not_this_one")
+
+
+def ask_and_report(req, app, title, menu, buttons, wait, still_there):
+    """Chooses the menu item, and presses Apple's own report button, only if it is what the window offers."""
+    step(window(req, "choose", app, title, menu))
+    asking = until(wait, lambda: (lambda s: s if s and s["asking"] and s["buttons"] else None)(look(req, app)))
+    if not asking:
+        raise Result("changed")
+    offered = [b for b in buttons if b in asking["buttons"]]
+    others = set(asking["buttons"]) - set(buttons) - PLAIN_BUTTONS
+    if len(offered) != 1 or others or asking["title"] != title:
+        if "Cancel" in asking["buttons"]:
+            window(req, "press", app, asking["title"], "Cancel")
+        if asking["title"] != title:
+            raise Result("not_this_one")
+        raise Result("known" if not offered and not others and asking["buttons"] else "changed")
+    step(window(req, "press", app, title, offered[0]))
+
+    def over():
+        s = look(req, app)
+        return (s is None or not s["asking"]) and not still_there()
+
+    if not until(wait, over):
+        raise Result("unproved")
+
+
+def text_thread(db, req):
+    """The conversations with exactly this sender. Raises when they are not a stranger's."""
+    ids = []
+    for rowid, style, ident in db.execute("SELECT ROWID, style, chat_identifier FROM chat"):
+        if norm(ident) == norm(req["handle"]) and norm(ident):
+            if style == GROUP:
+                raise Result("known")
+            ids.append(rowid)
+    ids = [i for i in ids if db.execute("SELECT 1 FROM chat_message_join WHERE chat_id = ? LIMIT 1", (i,)).fetchone()]
+    if not ids:
+        raise Result("gone")
+    if db.execute("SELECT 1 FROM chat_message_join j JOIN message m ON m.ROWID = j.message_id WHERE j.chat_id IN (%s) AND m.is_from_me = 1 LIMIT 1" % marks(len(ids)), ids).fetchone():
+        raise Result("known")
+    return ids
+
+
+def report_text(req, wait):
+    key = norm(req["handle"])
+    if not key:
+        raise Result("not_this_one")
+    db = open_read_only(req["db"], MESSAGES_NEEDS)
+    text_thread(db, req)
+    db.close()
+
+    def still_there():
+        db = open_read_only(req["db"], MESSAGES_NEEDS)
+        try:
+            text_thread(db, req)
+            return True
+        except Result as r:
+            return r.state != "gone"
+        finally:
+            db.close()
+
+    address = "+1" + key[2:] if len(key) == 12 and key.startswith("p:") else key[2:]
+    window(req, "open", "sms:" + address)
+    seen = until(wait, lambda: (lambda s: s if s and who_in(s["title"]) == key else None)(look(req, "Messages")))
+    if not seen:
+        last = look(req, "Messages")
+        raise Result("changed" if last is None or plain(last["title"]) in ("", "Messages") else "not_this_one")
+    if seen["asking"]:
+        raise Result("not_this_one")  # Messages is asking him something else
+    ask_and_report(req, "Messages", seen["title"], DELETE_MENU, REPORT_TEXT, wait, still_there)
+
+
+def voicemail_row(db, req):
+    r = db.execute("SELECT ZFROM FROM ZSTOREDMESSAGE WHERE ZDATEDELETED IS NULL AND Z_PK = ?", (int(req["id"]),)).fetchone()
+    if not r:
+        raise Result("gone")
+    key = norm(r[0])
+    if not key:
+        raise Result("not_this_one")
+    same = [x for (x,) in db.execute("SELECT ZFROM FROM ZSTOREDMESSAGE WHERE ZDATEDELETED IS NULL") if norm(x) == key]
+    if len(same) != 1:
+        raise Result("not_this_one")  # two from the same number cannot be told apart in the window
+    return key
+
+
+def report_voicemail(req, wait):
+    db = open_read_only(req["db"], VOICEMAIL_NEEDS)
+    key = voicemail_row(db, req)
+    db.close()
+
+    def still_there():
+        db = open_read_only(req["db"], VOICEMAIL_NEEDS)
+        try:
+            return bool(db.execute("SELECT 1 FROM ZSTOREDMESSAGE WHERE ZDATEDELETED IS NULL AND Z_PK = ?", (int(req["id"]),)).fetchone())
+        finally:
+            db.close()
+
+    window(req, "open", "vmshow:")
+
+    def rows():
+        said = window(req, "rows", "Phone")
+        return [] if said in ("", "nowindow") else said.split("\n")
+
+    listed = until(wait, rows)
+    if not listed:
+        raise Result("changed")
+    mine = [(n, r) for n, r in enumerate(listed, 1) if any(who_in(p) == key for p in r.split(" | "))]
+    if len(mine) != 1:
+        raise Result("not_this_one")
+    step(window(req, "row", "Phone", str(mine[0][0]), mine[0][1]))
+    seen = look(req, "Phone")
+    if not seen or seen["asking"]:
+        raise Result("not_this_one")
+    ask_and_report(req, "Phone", seen["title"], REPORT_CALL_MENU, REPORT_CALL, wait, still_there)
+
+
+def report(req):
+    """Reports one stranger's text thread or one voicemail, and says only what it could prove."""
+    wait = req.get("wait_ms", 10000) / 1000
+    try:
+        (report_voicemail if req.get("kind") == "voicemail" else report_text)(req, wait)
+        return {"state": "reported"}
+    except Result as r:
+        return {"state": r.state}
+
+
 # ---- Sending ---------------------------------------------------------------------------------------
 
 
@@ -326,6 +628,8 @@ def osascript(program, script, args, timeout):
     said = r.stderr.decode("utf-8", "replace")
     if "-1743" in said:
         return None, "not_allowed"
+    if "-25211" in said or "assistive access" in said:
+        return None, "no_screen"
     if "(9001)" in said:
         return None, "no_account"
     return None, "refused"
@@ -412,10 +716,9 @@ def confirm(db, req):
 
 def check(req):
     out = {}
-    for name, needs in (("messages", MESSAGES_NEEDS), ("calls", CALLS_NEEDS)):
+    for name, needs, path in (("messages", MESSAGES_NEEDS, req.get("db")), ("calls", CALLS_NEEDS, req.get("calls_db")), ("voicemail", VOICEMAIL_NEEDS, req.get("voicemail_db"))):
         if name not in req["look"]:
             continue
-        path = req["db"] if name == "messages" else req["calls_db"]
         try:
             db = open_read_only(path, needs)
             out[name] = "ok"
@@ -432,6 +735,9 @@ def check(req):
         said, failed = osascript(req["osascript"], "check.applescript", [], 30)
         out["automation"] = failed or "ok"
         out["accounts"] = said.split() if said else []
+    if req.get("window"):
+        said, failed = osascript(req["window"], "window.applescript", ["allowed"], 30)
+        out["window"] = "ok" if (said or "").strip() == "true" else "not_allowed" if not failed or failed in ("not_allowed", "no_screen") else "failed"
     return out
 
 
@@ -441,8 +747,13 @@ def main():
         req = json.load(sys.stdin)
         if command == "check":
             answer = check(req)
+        elif command == "report":
+            answer = report(req)
         elif command == "calls":
             answer = calls(open_read_only(req.get("db"), CALLS_NEEDS), req)
+        elif command in ("voicemails", "transcripts", "recording"):
+            run = {"voicemails": voicemails, "transcripts": transcripts, "recording": recording}[command]
+            answer = run(open_read_only(req.get("db"), VOICEMAIL_NEEDS), req)
         else:
             run = {"scan": scan, "messages": messages, "search": search, "send": send, "confirm": confirm}[command]
             answer = run(open_read_only(req.get("db"), MESSAGES_NEEDS), req)

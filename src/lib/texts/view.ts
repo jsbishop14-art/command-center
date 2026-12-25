@@ -9,8 +9,9 @@ import { mergeChats } from "./follow";
 import { canAskEzBinder, Directory, type Person } from "./people";
 import { readMessages, scanChats, ScriptError, searchMessages, type Message } from "./script";
 import { lastReply } from "./send";
-import { getThread, listMarks, listMissedCalls, listThreads, type Mark, type Thread } from "./store";
+import { getThread, listMarks, listMissedCalls, listThreads, type Mark, type MissedCall, type Thread } from "./store";
 import { myKey } from "./settings";
+import { lengthLabel, openVoicemails, wordsOf, type SavedVoicemail } from "./voicemail";
 
 // What the Texts and Missed calls screens show. Josh only (CC14 spec section 1). Who may be shown is
 // decided again here, on every view, so someone just marked personal or left out is gone at once even
@@ -235,11 +236,29 @@ export type CallRow = {
   phone: string | null; // 10 digits, when it can be looked up
   lookup: string | null;
   hasThread: boolean;
+  voicemails: { id: number; at: string; length: string; words: string }[];
 };
+
+// The missed calls, each with its voicemail beside it, and voicemails whose call is not on the list.
+type Listed = MissedCall & { mails: SavedVoicemail[] };
+function listed(now: Date, people: Directory): Listed[] {
+  const calls = featureOn("missed_calls") ? listMissedCalls().filter((c) => people.person(c.key).standing === c.kind) : [];
+  const mails = openVoicemails(now);
+  const rows: Listed[] = calls.map((c) => ({ ...c, mails: mails.filter((v) => v.key === c.key) }));
+  for (const v of mails) {
+    if (calls.some((c) => c.key === v.key)) continue;
+    const row = v.key ? rows.find((r) => r.key === v.key) : undefined;
+    if (row) {
+      row.mails.push(v);
+      row.at = v.at;
+    } else rows.push({ key: v.key || `v:${v.id}`, kind: v.key && people.person(v.key).standing === "work" ? "work" : "unknown", callId: 0, at: v.at, count: 0, mails: [v] });
+  }
+  return rows.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+}
 
 export async function missedCallsView(now: Date = new Date()): Promise<CallRow[]> {
   const people = new Directory();
-  const calls = listMissedCalls().filter((c) => people.person(c.key).standing === c.kind);
+  const calls = listed(now, people);
   const textsOn = featureOn("texts");
   const threads = textsOn ? calls.map((c) => getThread(c.key)).filter((t): t is Thread => !!t) : [];
   let words: Record<string, Message[]> = {};
@@ -247,6 +266,12 @@ export async function missedCallsView(now: Date = new Date()): Promise<CallRow[]
     words = await readMessages(threads.map((t) => ({ key: t.key, guids: t.guids })), 6, []);
   } catch (e) {
     plainReason(e); // the list still shows, without the last text
+  }
+  let said: Record<string, string> = {};
+  try {
+    said = await wordsOf(calls.flatMap((c) => c.mails));
+  } catch (e) {
+    plainReason(e); // the list still shows, without what was said
   }
   const emails = sentThreads(now);
   return calls.map((c) => {
@@ -259,7 +284,7 @@ export async function missedCallsView(now: Date = new Date()): Promise<CallRow[]
       key: c.key,
       kind: c.kind,
       name: c.kind === "unknown" ? "Unknown" : who.name,
-      number: showKey(c.key),
+      number: c.key.startsWith("v:") ? "No caller ID" : showKey(c.key),
       at: c.at,
       count: c.count,
       job: who.jobs.map((j) => j.name).join(", "),
@@ -268,11 +293,11 @@ export async function missedCallsView(now: Date = new Date()): Promise<CallRow[]
       phone,
       lookup: mark ? `Marked ${mark.label}` : found ? [VERDICT_LABEL[found.verdict as Verdict], String(found.detail.callerName ?? "")].filter(Boolean).join(" · ") : null,
       hasThread: textsOn && !!getThread(c.key),
+      voicemails: c.mails.map((v) => ({ id: v.id, at: v.at, length: lengthLabel(v.seconds), words: said[v.id] ?? "" })),
     };
   });
 }
 
 export function missedCallsCount(): number {
-  const people = new Directory();
-  return listMissedCalls().filter((c) => people.person(c.key).standing === c.kind).length;
+  return listed(new Date(), new Directory()).length;
 }

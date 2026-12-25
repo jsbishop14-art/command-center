@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { CallsDb, MessagesDb } from "../fixtures/messages-db";
+import { CallsDb, MessagesDb, VoicemailDb } from "../fixtures/messages-db";
 import { useTempDb } from "./helpers";
 import { getDb } from "../../src/lib/db";
 import { runMigrations } from "../../src/lib/migrations";
@@ -22,10 +22,11 @@ beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "cc14-self-"));
   const dbFile = useTempDb();
   runMigrations(getDb());
-  env = { ...process.env, CC_DB_PATH: dbFile, CC_MESSAGES_DB: path.join(dir, "chat.db"), CC_CALLS_DB: path.join(dir, "calls.db"), CC_OSASCRIPT: path.join(REPO, "tests/fixtures/fake_osascript.py"), CC_TEXT_WAIT_MS: "1500" };
+  env = { ...process.env, CC_DB_PATH: dbFile, CC_MESSAGES_DB: path.join(dir, "chat.db"), CC_CALLS_DB: path.join(dir, "calls.db"), CC_VOICEMAIL_DB: path.join(dir, "voicemail.db"), CC_OSASCRIPT: path.join(REPO, "tests/fixtures/fake_osascript.py"), CC_TEXT_WAIT_MS: "1500" };
   const m = new MessagesDb(env.CC_MESSAGES_DB!);
   for (let i = 0; i < 7; i++) m.say(m.chat(`+1561555012${i}`, i ? "iMessage" : "SMS"), { text: "private words", at: Date.now() - i * 3_600_000 });
   new CallsDb(env.CC_CALLS_DB!);
+  new VoicemailDb(env.CC_VOICEMAIL_DB!);
 });
 
 describe("selftest", () => {
@@ -33,7 +34,7 @@ describe("selftest", () => {
     const r = run();
     expect(r.stderr).toBe("");
     expect(r.status).toBe(0);
-    expect(r.stdout.match(/Ready/g)!.length).toBe(5);
+    expect(r.stdout.match(/Ready/g)!.length).toBe(6);
     expect(r.stdout.split("Newest threads:")[1].match(/\d\d:\d\d [AP]M/g)!.length).toBe(5);
     expect(r.stdout).not.toMatch(/private|555/);
     expect(asked()).not.toContain("send.applescript");
@@ -55,6 +56,14 @@ describe("selftest", () => {
     const bad = run("--send-to-me");
     expect(bad.status).toBe(1);
     expect(bad.stdout).toContain("Not confirmed");
+  });
+
+  it("a test that names one invented place never gets a real one for the others", () => {
+    for (const k of ["CC_CALLS_DB", "CC_VOICEMAIL_DB", "CC_OSASCRIPT", "CC_DB_PATH"]) delete env[k];
+    const r = run();
+    expect(r.status).toBe(1);
+    expect(r.stdout.match(/Ready/g)!.length).toBe(2); // the invented Messages, and the text forwarding seen in it
+    expect(fs.readFileSync(path.join(REPO, "scripts/messages/selftest"), "utf8").match(/LIBRARY, /g)!.length).toBe((fs.readFileSync(path.join(REPO, "scripts/messages/selftest"), "utf8").match(/= place\(.*LIBRARY, /g) ?? []).length);
   });
 
   it("says what to fix when macOS does not allow it", () => {

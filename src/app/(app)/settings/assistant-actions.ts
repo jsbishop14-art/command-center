@@ -30,8 +30,9 @@ import { disconnect, SignInError } from "@/lib/ezconnector/oauth";
 export type AssistantState = { ok?: string; error?: string };
 
 const DO: Record<string, (f: FormData, by: string) => string | Promise<string>> = {
-  switch: (f) => {
+  switch: (f, by) => {
     const on = f.get("on") === "1";
+    if (text(f, "key").startsWith("report_")) onlyJosh(by); // it presses buttons in his Messages
     setSwitch(text(f, "key"), on);
     return on ? "On" : "Off";
   },

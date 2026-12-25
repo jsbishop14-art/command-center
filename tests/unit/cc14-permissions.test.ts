@@ -50,11 +50,13 @@ describe("who may use the buttons", () => {
     expect(listMarks().map((m) => [m.key, m.mark])).toEqual([[key, "work"]]);
   });
 
-  it("Claude, Duet and Shortcut tokens: no address under /api reaches the texts code", () => {
+  it("Claude, Duet and Shortcut tokens: the only address under /api that reaches the texts code is the voicemail player, by login", () => {
     const files: string[] = [];
     const walk = (d: string) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.join(d, e.name))));
     walk(path.resolve(__dirname, "../../src/app/api"));
     expect(files.length).toBeGreaterThan(5); // the control
-    for (const f of files) expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/lib\/texts|texts\/actions/);
+    const reach = files.filter((f) => /lib\/texts|texts\/actions/.test(fs.readFileSync(f, "utf8")));
+    expect(reach.map((f) => path.relative(path.resolve(__dirname, "../../src/app/api"), f))).toEqual(["voicemail/[id]/route.ts"]); // CC19; its own answers are in cc19-voicemail.test.ts
+    expect(fs.readFileSync(reach[0], "utf8")).not.toMatch(/[Tt]oken\(|authorize/);
   });
 });

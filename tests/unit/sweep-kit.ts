@@ -21,7 +21,7 @@ import { sweepStep } from "../../src/lib/sweep/run";
 import { followTexts, resetMatchForTest, textsTick } from "../../src/lib/texts/follow";
 import { resetSendsForTest } from "../../src/lib/texts/send";
 import { setMyNumber } from "../../src/lib/texts/settings";
-import { MessagesDb } from "../fixtures/messages-db";
+import { MessagesDb, VoicemailDb } from "../fixtures/messages-db";
 
 // Everything the CC15 tests share: invented texts, mail and calendars, a stand-in for the Claude command
 // line, and a clock that stands still until a test moves it. All invented.
@@ -38,7 +38,7 @@ export const NEW = "+15615550190"; // nobody knows this number
 export const K = (n: string) => `p:${n.slice(2)}`;
 export const E = (s: string) => new Date(`${s}:00-05:00`);
 
-export const kit = { dir: "", m: null as unknown as MessagesDb, answers: {} as Record<string, unknown> };
+export const kit = { dir: "", m: null as unknown as MessagesDb, v: null as unknown as VoicemailDb, answers: {} as Record<string, unknown> };
 export const now = () => new Date();
 export const ago = (ms: number) => Date.now() - ms;
 export function moveTo(d: Date): void {
@@ -67,7 +67,10 @@ export async function setUp(over: { firstDone?: boolean; google?: boolean } = {}
   process.env.CC_CALLS_DB = path.join(dir, "calls.db");
   process.env.CC_OSASCRIPT = path.join(REPO, "tests/fixtures/fake_osascript.py");
   process.env.CC_TEXT_WAIT_MS = "1500";
+  process.env.CC_VOICEMAIL_DB = path.join(dir, "voicemail.db");
+  process.env.CC_REPORT_WAIT_MS = "400";
   kit.m = new MessagesDb(process.env.CC_MESSAGES_DB);
+  kit.v = new VoicemailDb(process.env.CC_VOICEMAIL_DB);
   const bin = path.join(dir, "claude");
   fs.writeFileSync(bin, `#!/bin/sh\nexec /usr/bin/python3 "${path.join(REPO, "tests/fixtures/fake_claude_sweep.py")}" "${dir}" "$@"\n`, { mode: 0o755 });
   process.env.CC_CLAUDE_BIN = bin;
@@ -92,6 +95,7 @@ export async function setUp(over: { firstDone?: boolean; google?: boolean } = {}
 }
 export function tearDown(): void {
   kit.m.close();
+  kit.v.close();
   vi.useRealTimers();
   vi.restoreAllMocks();
   for (const k of ["CC_LIVE_AI", "CC_CLAUDE_BIN", "CC_TEST_OFFSET_MS"]) delete process.env[k];
