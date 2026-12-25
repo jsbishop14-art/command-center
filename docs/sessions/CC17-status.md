@@ -110,8 +110,11 @@ None.
 - c16790b: job checks, permits, day plan, briefs, build status (code).
 - Screens (Day, Permits, prep brief, Home and touch brief, punch form, settings) and unit tests: unit 1017/1017, types and
   lint pass. Browser tests followed: 8/8.
-- Guide, CLAUDE.md and chain.md updated. Next: the full check.
+- Guide, CLAUDE.md and chain.md updated. 
+- Full check on 17fc7f4, exit 0: unit 1017/1017 at each of three clocks, browser 133/133. The run before it, on 9bf088c, had 2
+  browser failures: one old test took Missing daily logs for a later build's feature. Corrected.
+- Landed on main 2026-12-24 with the merge commit "[Merge] CC17 (". Only docs/ changed after the tested commit 17fc7f4.
 
 ## PICK UP HERE
 
-Run sh scripts/check-all.sh, then land.
+Nothing left to build. Next in the chain is CC18, in its own session.

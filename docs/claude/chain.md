@@ -21,7 +21,7 @@
 | 15 | CC15 | cc15-sweep | docs/specs/CC15-BUILD-SPEC.md | Assistant 2-5 | Landed |
 | 16 | CC16 | cc16-receipts-audit | docs/specs/CC16-BUILD-SPEC.md | Assistant 6 | Landed |
 | 19 | CC19, built between CC16 and CC17 | cc19-spam-voicemail-links | docs/specs/CC19-BUILD-SPEC.md | Assistant 2, 3, 5 | Landed |
-| 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Building |
+| 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Landed |
 | 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Queued |
 
 CC13 to CC18 follow docs/specs/ASSISTANT-HANDOFF.md, run on the Mac mini in their own clone, back to back, each
@@ -222,6 +222,13 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## Landings
 
+- CC17, 2026-12-24. Merge "[Merge] CC17 (jobs and the day)" into main. Landed on the local checks, no Actions run:
+  `sh scripts/check-all.sh` on 17fc7f4, exit 0: lint, types, generated types, build, unit 1017/1017 at each of three clocks
+  (today, 2027-01-01, 2027-03-15), browser 133/133. The branch was 0 behind main (a545682). Only docs/ changed after the
+  tested commit. Spec checks 1 to 7 passed; evidence in docs/sessions/CC17-status.md. Migration 0016_jobs_day lands with the
+  code: punch_counts, permits, city_sites, day_events, day_flexible, drive_times, day_briefs, github_files, github_commits,
+  and one column on sweep_summaries (recap). All ten switches are off. No real outside call was made except the maps helper,
+  asked about public landmarks, which the spec allows. Waits on Josh are listed above.
 - CC19, 2026-12-24. Merge "[Merge] CC19 (spam and voicemail reporting, links, real Gmail and calendars)" into main. Landed on
   the local checks, no Actions run: `sh scripts/check-all.sh` on 5faafa2, exit 0: lint, types, generated types, build, unit
   896/896 at each of three clocks (today, 2027-01-01, 2027-03-15), browser 125/125. The branch was 0 behind main (ebdd97d).
