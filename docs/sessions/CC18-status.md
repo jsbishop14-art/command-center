@@ -111,6 +111,10 @@ The three card numbers the search shows are invented: two are the public test nu
 - Full run 2 on 8beb119, from 00:03: unit 1102/1102 at each clock, browser 142 passed, 2 failed. Both are one CC13 test that
   set a sweep for 12:01 AM and expected it next; it was 12:06 AM. It also failed at any hour before 5 PM. The test now sets
   one late time only.
+- Full run 3 on 6e95fe0: unit 1102/1102 at each clock, browser 117 passed, 10 failed, 17 not run. One cause: the clean-up
+  of a CC15 test deletes the test kanban folder while the app may be writing a card, and it stopped halfway, so every later
+  test had no cards. The four tests with that clean-up now try again. Shown apart from the app: with another program
+  writing all the time, 49 of 150 deletes failed without the retry and 1 with it.
 
 ## PICK UP HERE
 

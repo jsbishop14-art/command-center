@@ -39,7 +39,7 @@ function restore() {
     }
   })();
   db.pragma("foreign_keys = ON");
-  fs.rmSync(KANBAN, { recursive: true, force: true });
+  fs.rmSync(KANBAN, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); // the app may be writing a card
   fs.cpSync(KEEP, KANBAN, { recursive: true, preserveTimestamps: true });
   for (const f of [KEEP, GOOGLE, SWEEP]) fs.rmSync(f, { recursive: true, force: true });
 }
