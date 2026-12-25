@@ -47,3 +47,10 @@ Mobile was "held until the build is complete". Leave room for native Mac and Win
   `https://command.worthpropops.com/api/auth/ezbinder/callback`), or give it its own key. EZ Binder's code is not on this
   Mac or under jsbishop14-art on GitHub. Until then the EZ Binder connection switch stays off. The older CC6 API-key
   client (ez_binder_api_key is set) is untested.
+- **scripts/messages/selftest looks for the wrong database.** It defaults APP_DB to
+  `~/Library/Application Support/CommandCenter/cc.db`; this Mac's install uses `~/.commandcenter/cc.db`
+  (CC_CONFIG_DIR). So `--send-to-me` said "enter your mobile number" although `texts_my_number` is saved, and
+  `--report-junk` / `--report-voicemail` would have the same problem. Setting CC_DB_PATH alone does not help: any one
+  CC_* place variable switches the script into test mode and points every other place at /nonexistent. Fix: read the
+  app's real config folder (as the installer does) and keep test mode separate from CC_DB_PATH. Workaround used
+  2026-12-25: set all five variables (CC_MESSAGES_DB, CC_CALLS_DB, CC_VOICEMAIL_DB, CC_OSASCRIPT, CC_DB_PATH).
