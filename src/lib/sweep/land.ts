@@ -10,6 +10,7 @@ import { GoogleError } from "@/lib/mail/api";
 import { addEvent, clashes, eventsBetween, mayWriteCalendar, openTimes, removeEvent, type CalEvent } from "@/lib/mail/calendar";
 import { addNeedsYou, finishNeedsYou, settleNeedsYou, skipNeedsYou, snoozeNeedsYou, updateNeedsYou, type NeedsAction } from "@/lib/needs/store";
 import { showKey } from "@/lib/texts/keys";
+import { addPayment, paymentButtons, stillNeeds } from "@/lib/money/payments";
 import { addChange, giveNumber, listChanges, settleThread, updateItem, type SweepItem } from "./items";
 import { SWEEP_SOURCE } from "./kinds";
 import { clock, timeLabel } from "./plan";
@@ -20,12 +21,13 @@ import { autoSpamOn, confirmSpam, markLikely, ON_IPHONE } from "./spam";
 
 const TITLE: Record<SweepItem["kind"], string> = {
   question: "Needs a reply", waiting: "Time offered", lead: "New lead", unsure: "Not sure", cancel: "Cancelled",
-  extra: "Extra work or bid", agreed: "Calendar", delivery: "Delivery", promise: "Promise", spam: "Likely spam",
+  extra: "Extra work or bid", agreed: "Calendar", delivery: "Delivery", promise: "Promise", spam: "Likely spam", payment: "Payment",
 };
 
 const openText = (i: SweepItem): NeedsAction[] => (i.channel === "text" && i.kind !== "spam" ? [{ kind: "link", label: "Open the text", href: `/texts?t=${encodeURIComponent(i.thread)}` }] : []);
 
 function buttons(i: SweepItem, draft: string | null, changed: boolean): NeedsAction[] {
+  if (i.kind === "payment") return [...paymentButtons(), ...openText(i)];
   if (i.kind === "spam") return [{ kind: "run", label: "It is spam", run: "sweep-spam" }, { kind: "run", label: "Not spam", run: "sweep-not-spam" }];
   return [
     ...(draft && i.kind !== "extra" ? [{ kind: "run", label: "Send reply", run: "sweep-send" } as const] : []),
@@ -49,6 +51,7 @@ function ask(i: SweepItem, now: Date, over: { title?: string; detail?: string; d
       detail: [over.detail, i.detail].filter(Boolean).join(". "),
       job: i.job,
       onlyJosh: true,
+      locked: i.kind === "payment", // Skip it also lets go of what EZ Binder has prepared
       messageText: i.data.quote || null,
       draft: draft ?? null,
       actions: buttons(i, draft ?? null, over.changed ?? false),
@@ -92,6 +95,9 @@ export async function land(i: SweepItem, now: Date): Promise<void> {
       return;
     case "extra":
       ask(i, now, { draft: null });
+      return;
+    case "payment":
+      ask(i, now, { draft: null, detail: stillNeeds(addPayment(i)) || "Press Prepare it to see what EZ Binder will record. Nothing is recorded yet" });
   }
 }
 

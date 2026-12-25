@@ -14,6 +14,7 @@ export type StubMessage = {
   body: string;
   headers?: Record<string, string>;
   labels?: string[];
+  files?: { name: string; type: string; data: string }[]; // data in base64
 };
 export type StubEvent = {
   id: string;
@@ -64,8 +65,9 @@ function asGmail(m: StubMessage) {
       mimeType: "multipart/alternative",
       headers: Object.entries(headers).map(([name, value]) => ({ name, value })),
       parts: [
-        { mimeType: "text/plain", body: { data: b64(m.body) } },
-        { mimeType: "text/html", body: { data: b64(`<p>${m.body}</p>`) } },
+        { partId: "0", mimeType: "text/plain", body: { data: b64(m.body) } },
+        { partId: "1", mimeType: "text/html", body: { data: b64(`<p>${m.body}</p>`) } },
+        ...(m.files ?? []).map((f, i) => ({ partId: String(i + 2), filename: f.name, mimeType: f.type, body: { attachmentId: `${m.id}-${i}`, size: Buffer.from(f.data, "base64").length } })),
       ],
     },
   };
@@ -101,9 +103,19 @@ function answer(s: StubState, target: string, u: URL, method: string, body: Reco
     const list = s.messages.filter((m) => m.threadId === decodeURIComponent(thread[1])).sort((a, b) => a.at - b.at);
     return list.length ? json({ id: thread[1], messages: list.map(asGmail) }) : json({}, 404);
   }
+  const file = /^GET users\/me\/messages\/([^/]+)\/attachments\/.+-(\d+)$/.exec(at);
+  if (file) {
+    const f = s.messages.find((m) => m.id === file[1])?.files?.[Number(file[2])];
+    return f ? json({ data: Buffer.from(f.data, "base64").toString("base64url") }) : json({}, 404);
+  }
+  const message = /^GET users\/me\/messages\/([^/]+)$/.exec(at);
+  if (message) {
+    const m = s.messages.find((x) => x.id === message[1]);
+    return m ? json(asGmail(m)) : json({}, 404);
+  }
   if (at === "POST users/me/drafts") {
-    const m = body.message as { raw: string; threadId: string };
-    s.drafts.push({ threadId: m.threadId, raw: Buffer.from(m.raw, "base64url").toString("utf8") });
+    const m = body.message as { raw: string; threadId?: string };
+    s.drafts.push({ threadId: m.threadId ?? "", raw: Buffer.from(m.raw, "base64url").toString("utf8") });
     return json({ id: `draft-${s.drafts.length}` });
   }
   if (at === "POST users/me/messages/send") {

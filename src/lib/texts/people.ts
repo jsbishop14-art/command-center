@@ -7,6 +7,7 @@ import { listContacts, listDealRows } from "@/lib/deals/store";
 import type { Contact } from "@/lib/deals/types";
 import { listJobs } from "@/lib/ezbinder/store";
 import { readTool } from "@/lib/ezconnector/client";
+import { addressOf, linesIn, records, str, type Loose } from "@/lib/ezconnector/answer";
 import { connectorStatus } from "@/lib/ezconnector/state";
 import { getMark } from "@/lib/phone/store";
 import { address, handleKey, showKey, usDigits } from "./keys";
@@ -155,13 +156,6 @@ const FOUND_FOR_DAYS = 7;
 const NOT_FOUND_FOR_DAYS = 1;
 const ASK_AT_ONCE = 10;
 
-type Loose = Record<string, unknown>;
-const str = (v: unknown) => (typeof v === "string" ? v : "");
-function records(answer: unknown): Loose[] {
-  if (Array.isArray(answer)) return answer as Loose[];
-  for (const v of Object.values((answer ?? {}) as Loose)) if (Array.isArray(v)) return v as Loose[];
-  return [];
-}
 // Every number and email written anywhere on the record, as keys.
 function keysOn(r: unknown): string[] {
   if (!r || typeof r !== "object") return [];
@@ -230,6 +224,9 @@ export async function refreshJobs(now: Date = new Date()): Promise<boolean> {
       clientId: client ? str(client.id) || null : str(project.client_id) || null,
       clientName: client ? nameOf(client) || str(client.company_name) : str(project.client) || str(project.client_name),
       keys: JSON.stringify(keysOn(client)),
+      number: String(p.project_number ?? project.project_number ?? ""),
+      address: addressOf(project) || addressOf(p),
+      lines: JSON.stringify(linesIn(answer)),
       at: nowEastern(now),
     });
   }
@@ -237,7 +234,7 @@ export async function refreshJobs(now: Date = new Date()): Promise<boolean> {
   const db = getDb();
   db.transaction(() => {
     db.prepare("DELETE FROM texts_jobs").run();
-    const add = db.prepare("INSERT INTO texts_jobs (project_id, name, client_id, client_name, client_keys, checked_at) VALUES (@id, @name, @clientId, @clientName, @keys, @at)");
+    const add = db.prepare("INSERT INTO texts_jobs (project_id, name, client_id, client_name, client_keys, number, address, lines, checked_at) VALUES (@id, @name, @clientId, @clientName, @keys, @number, @address, @lines, @at)");
     for (const r of rows) add.run(r);
     setSetting(JOBS_CHECKED, todayEastern(now));
   })();

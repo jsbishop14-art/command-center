@@ -11,6 +11,7 @@ import { featureOn } from "@/lib/assistant/features";
 import { mayUseTexts, missedCallsCount, waitingCount } from "@/lib/texts/view";
 import { reviewList } from "@/lib/sweep/run";
 import { countNeedsYou } from "@/lib/needs/store";
+import { openReceiptCount } from "@/lib/receipts/view";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const summary = mine && featureOn("text_email_sweep") ? reviewList().length : null;
 
+  // Money: both logins see these two (CC16).
+  const receipts = featureOn("receipts") ? openReceiptCount() : null;
+  const audit = featureOn("statement_audit");
+
   return (
     <div className="app-shell">
       <TopBar
@@ -56,7 +61,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         bellCount={alerts.bell}
       />
       <div className="body">
-        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} texts={texts} calls={calls} summary={summary} />
+        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} texts={texts} calls={calls} summary={summary} receipts={receipts} audit={audit} />
         <main className="main">{children}</main>
       </div>
     </div>

@@ -24,6 +24,7 @@ export async function needsYouAction(_prev: NeedsState, form: FormData): Promise
   try {
     let ok = "";
     if (what === "finish" || what === "skip") {
+      if (item.locked) return { error: "This one is closed with its own buttons." };
       // Skipping one of the sweep's drafts also teaches it that the draft was not wanted.
       const swept = what === "skip" && item.source === SWEEP_SOURCE ? itemOfNeeds(id) : null;
       const closed = swept ? skipItem(swept, user.username) : (what === "finish" ? finishNeedsYou : skipNeedsYou)(id, user.username);

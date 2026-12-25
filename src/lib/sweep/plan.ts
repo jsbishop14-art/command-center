@@ -4,13 +4,15 @@ import { featureOn } from "@/lib/assistant/features";
 import type { Conversation, Line } from "./collect";
 import type { Finding } from "./claude";
 import type { ReplyKind } from "./kinds";
+import type { Method } from "@/lib/money/payments";
+import { money } from "@/lib/receipts/words";
 
 // From Claude's description of a conversation to what is done about it (CC15 spec section 1, the table).
 // Code decides, and checks what it can against the messages themselves: a time is "agreed" only when both
 // sides wrote and the hour is in their words, a job only when it is theirs or named. Anything that does
 // not hold up becomes a Not sure item instead.
 
-export type ItemKind = "question" | "waiting" | "lead" | "unsure" | "cancel" | "extra" | "agreed" | "delivery" | "promise" | "spam";
+export type ItemKind = "question" | "waiting" | "lead" | "unsure" | "cancel" | "extra" | "agreed" | "delivery" | "promise" | "spam" | "payment";
 
 export type ItemData = {
   name: string;
@@ -27,6 +29,8 @@ export type ItemData = {
   place?: string | null;
   projectId?: string | null;
   extra?: "change_order" | "sub_bid";
+  cents?: number | null; // a payment they say they made
+  method?: Method | null;
   neverAuto?: string | null; // why this reply may not send by itself
 };
 export type Plan = { kind: ItemKind; title: string; detail: string; job: string | null; data: ItemData; draft: string | null; replyKind: ReplyKind | null };
@@ -71,6 +75,12 @@ export function businessDaysAfter(date: string, n: number): string {
     if (!isWeekend(d)) left--;
   }
   return d;
+}
+
+// The amount Claude read must be in their own words: 5000 as "5,000", "$5000.00" or "5k".
+export function amountWasSaid(lines: Line[], cents: number): boolean {
+  const said = lines.filter((l) => !l.mine).flatMap((l) => [...l.text.replace(/(\d),(?=\d{3})/g, "$1").matchAll(/(?<![\d.])(\d+(?:\.\d{1,2})?)\s*(k\b)?/gi)]);
+  return said.some((m) => Math.round(Number(m[1]) * (m[2] ? 1000 : 1) * 100) === cents);
 }
 
 const dayName = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -134,6 +144,17 @@ export function plan(c: Conversation, f: Finding, jobs: JobRef[], now: Date): Pl
       const said = todayEastern(new Date(c.lines.filter((l) => l.mine && l.fresh).pop()!.at));
       const date = p.date ?? businessDaysAfter(said, 2);
       out.push(make("promise", `You told ${c.name}: ${p.what}`, {}, { what: p.what, date }));
+    }
+  }
+
+  if (featureOn("payments")) {
+    for (const p of f.payments) {
+      if (!newTheirs.length) continue; // only what they said themselves
+      const cents = p.amount !== null && p.amount > 0 ? Math.round(p.amount * 100) : null;
+      const sure = cents !== null && amountWasSaid(c.lines, cents) ? cents : null;
+      const method = p.method === "unknown" ? null : p.method;
+      const date = p.date && p.date <= today && p.date > addDays(today, -60) ? p.date : undefined;
+      out.push(make("payment", `${c.name} says they paid${sure === null ? "" : ` ${money(sure)}`}`, {}, { cents: sure, method, date, projectId: job?.id ?? null }));
     }
   }
 

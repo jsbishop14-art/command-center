@@ -32,6 +32,75 @@ export interface AssistantRuns {
   result: string;
 }
 
+export interface AuditAccounts {
+  id: number;
+  name: string;
+  kind: string;
+  parent_id?: number | null;
+  last4: string;
+  mapping?: string | null;
+  removed_at?: string | null;
+}
+
+export interface AuditDone {
+  month: string;
+  account_id: number;
+  at: string;
+  by: string;
+}
+
+export interface AuditExpenses {
+  id: string;
+  date: string;
+  supplier: string;
+  cents: number;
+  project_id: string;
+  project: string;
+  ok_by?: string | null;
+  ok_note: string;
+}
+
+export interface AuditFiles {
+  id: number;
+  month: string;
+  account_id: number;
+  name: string;
+  hash: string;
+  opening?: number | null;
+  closing?: number | null;
+  at: string;
+  removed_at?: string | null;
+}
+
+export interface AuditLinks {
+  row_id: number;
+  kind: string;
+  ref: string;
+}
+
+export interface AuditMonths {
+  month: string;
+  opened_at: string;
+  expenses_at?: string | null;
+  done_at?: string | null;
+  summary?: string | null;
+}
+
+export interface AuditRows {
+  id: number;
+  file_id: number;
+  account_id: number;
+  date: string;
+  text: string;
+  key: string;
+  cents: number;
+  state: string;
+  mark?: string | null;
+  note: string;
+  by?: string | null;
+  receipt_id?: number | null;
+}
+
 export interface AwaitingDismissed {
   thread_id: string;
   at: string;
@@ -312,6 +381,24 @@ export interface NeedsYou {
   only_josh: number;
   message_text?: string | null;
   draft?: string | null;
+  locked: number;
+}
+
+export interface Payments {
+  id: number;
+  item_id?: number | null;
+  client: string;
+  project_id?: string | null;
+  project_name: string;
+  cents?: number | null;
+  method?: string | null;
+  paid_on?: string | null;
+  state: string;
+  prepared_id?: string | null;
+  prepared_at?: string | null;
+  read_back: string;
+  said: string;
+  done_at?: string | null;
 }
 
 export interface PhoneLookups {
@@ -332,6 +419,44 @@ export interface PhoneMarks {
   note: string;
   user: string;
   created_at: string;
+}
+
+export interface Receipts {
+  id: number;
+  ref: string;
+  source: string;
+  mail_id?: string | null;
+  part_id?: string | null;
+  file?: string | null;
+  file_name: string;
+  kind: string;
+  supplier: string;
+  supplier_key: string;
+  date?: string | null;
+  cents?: number | null;
+  tax_cents?: number | null;
+  items: string;
+  po: string;
+  cards: string;
+  business: number;
+  state: string;
+  filed_as?: string | null;
+  project_id?: string | null;
+  project_name: string;
+  likely: string;
+  line_id?: string | null;
+  line_name: string;
+  lines: string;
+  line_count: number;
+  first_line?: string | null;
+  expense_id?: string | null;
+  mailed_at?: string | null;
+  needs_id?: number | null;
+  asked_line: number;
+  note: string;
+  at: string;
+  filed_at?: string | null;
+  filed_by?: string | null;
 }
 
 export interface SchemaMigrations {
@@ -488,6 +613,9 @@ export interface TextsJobs {
   client_name: string;
   client_keys: string;
   checked_at: string;
+  number: string;
+  address: string;
+  lines: string;
 }
 
 export interface TextsMarks {

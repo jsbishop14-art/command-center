@@ -42,6 +42,8 @@ export default function Nav({
   texts = null,
   calls = null,
   summary = null,
+  receipts = null,
+  audit = false,
 }: {
   feeds: FeedStatusItem[];
   inboxCount: number;
@@ -50,12 +52,14 @@ export default function Nav({
   texts?: number | null; // null = no such entry: switched off, or not Josh
   calls?: number | null;
   summary?: number | null; // what waits on the first run's review list
+  receipts?: number | null; // null = switched off
+  audit?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   // The menu is kept as you move between screens, so its count would go stale. While Needs you is on,
   // refresh it on every move and once a minute: items can arrive with nobody pressing anything.
-  const live = needsYou !== null || texts !== null || calls !== null || summary !== null;
+  const live = needsYou !== null || texts !== null || calls !== null || summary !== null || receipts !== null;
   const shownFor = useRef(pathname);
   useEffect(() => {
     if (!live) return;
@@ -72,7 +76,15 @@ export default function Nav({
     ...(texts === null ? [] : [{ label: "Texts", href: "/texts", count: texts }]),
     ...(calls === null ? [] : [{ label: "Missed calls", href: "/missed-calls", count: calls }]),
     ...(summary === null ? [] : [{ label: "Summary", href: "/summary", count: summary }]),
-    ...ITEMS.slice(1),
+    ...ITEMS.slice(1).flatMap((it) =>
+      it.label !== "Money"
+        ? [it]
+        : [
+            it,
+            ...(receipts === null ? [] : [{ label: "Receipts", href: "/receipts", count: receipts }]),
+            ...(audit ? [{ label: "Statement audit", href: "/audit" }] : []),
+          ],
+    ),
   ];
   const items = all.map((it) =>
     it.label === "Inbox"

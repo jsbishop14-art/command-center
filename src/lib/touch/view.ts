@@ -13,7 +13,7 @@ import type { ProjectCard, BuildsAlerts } from "@/lib/builds/types";
 import { BOARDS, type Board } from "@/lib/boards";
 import type { Card } from "@/lib/kanban/types";
 import { featureOn } from "@/lib/assistant/features";
-import { countNeedsYou } from "@/lib/needs/store";
+import { countNeedsYou, listNeedsYou } from "@/lib/needs/store";
 import { urgentNow } from "@/lib/texts/follow";
 import type { Role } from "@/lib/users";
 import { readMeters } from "@/lib/claude/usage";
@@ -231,7 +231,10 @@ function eventsForBoard(board: Board, events: DayEvent[]): DayEvent[] {
 }
 
 function screen1(board: Board, now: Date, events: DayEvent[], inboxCount: number, today: string, viewer: Role | null): TouchScreen1 {
+  // What is pinned cannot be put off, so it stays on top here too (CC16: the monthly statement audit).
+  const pinned = featureOn("needs_you") ? listNeedsYou(board, now, viewer).filter((i) => i.pinned) : [];
   const todayRows: TouchTodayRow[] = [
+    ...pinned.map((i) => ({ id: `needs-${i.id}`, time: "Pinned", title: i.title, sub: i.sourceLabel, color: "#DC2626" })),
     ...eventsForBoard(board, events).map((e) => ({
       id: e.id,
       time: e.allDay ? "All day" : timeOfDay(e.startsAt),

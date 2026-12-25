@@ -12,10 +12,11 @@ import type { Role } from "@/lib/users";
 // Josh's texts are his (CC14 spec section 1), so an item about one is onlyJosh. Every reader below
 // takes the viewer and leaves those out unless the viewer is Josh; leaving the viewer out hides them.
 
-// A button on an item. `link` opens a page in the app; `run` calls a handler in needs/actions.ts.
+// A button on an item. `link` opens a page in the app; `run` calls a handler in needs/actions.ts. With
+// `josh`, only Josh is shown it and only he can press it: entries, payments and drafts (CC16).
 export type NeedsAction =
-  | { kind: "link"; label: string; href: string }
-  | { kind: "run"; label: string; run: string };
+  | { kind: "link"; label: string; href: string; josh?: true }
+  | { kind: "run"; label: string; run: string; josh?: true };
 
 export type NeedsItem = {
   id: number;
@@ -27,7 +28,8 @@ export type NeedsItem = {
   board: Board;
   job: string | null;
   actions: NeedsAction[];
-  pinned: boolean;
+  pinned: boolean; // no Snooze
+  locked: boolean; // no Done and no Skip: only its own buttons, or the feature, close it
   status: "open" | "finished" | "skipped";
   arrivedAt: string;
   snoozedUntil: string | null;
@@ -48,6 +50,7 @@ export type NewNeedsItem = {
   job?: string | null;
   actions?: NeedsAction[];
   pinned?: boolean;
+  locked?: boolean;
   onlyJosh?: boolean;
   messageText?: string | null; // the words of a text or email; deleted 30 days after the item closes
   draft?: string | null; // deleted with messageText
@@ -65,6 +68,7 @@ type Row = {
   job: string | null;
   actions: string;
   pinned: number;
+  locked: number;
   status: string;
   arrived_at: string;
   snoozed_until: string | null;
@@ -87,6 +91,7 @@ function toItem(r: Row): NeedsItem {
     job: r.job,
     actions: JSON.parse(r.actions) as NeedsAction[],
     pinned: r.pinned === 1,
+    locked: r.locked === 1,
     status: r.status as NeedsItem["status"],
     arrivedAt: r.arrived_at,
     snoozedUntil: r.snoozed_until,
@@ -110,8 +115,8 @@ export function addNeedsYou(n: NewNeedsItem): { item: NeedsItem; created: boolea
   }
   const res = getDb()
     .prepare(
-      `INSERT INTO needs_you (source, source_label, source_ref, title, detail, board, job, actions, pinned, only_josh, message_text, draft, arrived_at)
-       VALUES (@source, @label, @ref, @title, @detail, @board, @job, @actions, @pinned, @onlyJosh, @messageText, @draft, @at)
+      `INSERT INTO needs_you (source, source_label, source_ref, title, detail, board, job, actions, pinned, locked, only_josh, message_text, draft, arrived_at)
+       VALUES (@source, @label, @ref, @title, @detail, @board, @job, @actions, @pinned, @locked, @onlyJosh, @messageText, @draft, @at)
        ON CONFLICT(source, source_ref) WHERE status = 'open' DO NOTHING`,
     )
     .run({
@@ -124,6 +129,7 @@ export function addNeedsYou(n: NewNeedsItem): { item: NeedsItem; created: boolea
       job: n.job ?? null,
       actions: JSON.stringify(n.actions ?? []),
       pinned: n.pinned ? 1 : 0,
+      locked: n.locked ? 1 : 0,
       onlyJosh: n.onlyJosh ? 1 : 0,
       messageText: n.messageText ?? null,
       draft: n.draft ?? null,
@@ -136,13 +142,13 @@ export function addNeedsYou(n: NewNeedsItem): { item: NeedsItem; created: boolea
 }
 
 // The feature that added an open item changes what it says or offers. Its place in the list stays.
-export function updateNeedsYou(id: number, c: { detail?: string; actions?: NeedsAction[]; messageText?: string | null; draft?: string | null }): void {
+export function updateNeedsYou(id: number, c: { title?: string; detail?: string; job?: string | null; locked?: boolean; actions?: NeedsAction[]; messageText?: string | null; draft?: string | null }): void {
   const item = getNeedsItem(id);
   if (!item || item.status !== "open") return;
   if ((c.actions ?? []).some((a) => a.kind === "link" && !/^\/(?!\/)/.test(a.href))) throw new Error("A Needs you link must be a page in the app.");
   getDb()
-    .prepare("UPDATE needs_you SET detail = ?, actions = ?, message_text = ?, draft = ? WHERE id = ?")
-    .run(c.detail ?? item.detail, JSON.stringify(c.actions ?? item.actions), c.messageText === undefined ? item.messageText : c.messageText, c.draft === undefined ? item.draft : c.draft, id);
+    .prepare("UPDATE needs_you SET title = ?, job = ?, locked = ?, detail = ?, actions = ?, message_text = ?, draft = ? WHERE id = ?")
+    .run(c.title ?? item.title, c.job === undefined ? item.job : c.job, (c.locked ?? item.locked) ? 1 : 0, c.detail ?? item.detail, JSON.stringify(c.actions ?? item.actions), c.messageText === undefined ? item.messageText : c.messageText, c.draft === undefined ? item.draft : c.draft, id);
 }
 
 export function getNeedsItem(id: number): NeedsItem | null {
@@ -164,7 +170,8 @@ function openItems(board: Board, viewer: Role | null): NeedsItem[] {
       .all(board) as Row[]
   )
     .map(toItem)
-    .filter((i) => maySee(i, viewer));
+    .filter((i) => maySee(i, viewer))
+    .map((i) => (viewer === "josh" ? i : { ...i, actions: i.actions.filter((a) => !a.josh) }));
 }
 
 // What needs attention now: pinned first, then oldest first. A snoozed item is back at its time.
@@ -197,11 +204,11 @@ export function searchHistory(board: Board, query = "", viewer: Role | null = nu
   ).map(toItem);
 }
 
-function close(id: number, status: "finished" | "skipped", by: string, at: string): boolean {
+function close(id: number, status: "finished" | "skipped", by: string, at: string, own = false): boolean {
   return (
     getDb()
       .prepare(
-        "UPDATE needs_you SET status = ?, closed_at = ?, closed_by = ?, snoozed_until = NULL WHERE id = ? AND status = 'open'",
+        `UPDATE needs_you SET status = ?, closed_at = ?, closed_by = ?, snoozed_until = NULL WHERE id = ? AND status = 'open'${own ? "" : " AND locked = 0"}`,
       )
       .run(status, at, by, id).changes === 1
   );
@@ -213,6 +220,11 @@ export function finishNeedsYou(id: number, by: string, at: string = nowEastern()
 
 export function skipNeedsYou(id: number, by: string, at: string = nowEastern()): boolean {
   return close(id, "skipped", by, at);
+}
+
+// The feature that made the item closes it, locked or not, once Josh pressed one of its own buttons.
+export function closeOwnItem(id: number, status: "finished" | "skipped", by: string, at: string = nowEastern()): boolean {
+  return close(id, status, by, at, true);
 }
 
 export function snoozeNeedsYou(id: number, until: Date, now: Date = new Date()): void {
@@ -229,7 +241,12 @@ export function settleNeedsYou(source: string, ref: string, at: string = nowEast
   const r = getDb()
     .prepare("SELECT id FROM needs_you WHERE source = ? AND source_ref = ? AND status = 'open'")
     .get(source, ref) as { id: number } | undefined;
-  if (r) close(r.id, "finished", "app", at);
+  if (r) close(r.id, "finished", "app", at, true);
+}
+
+// The open items one feature has, oldest first.
+export function openFrom(source: string): NeedsItem[] {
+  return (getDb().prepare("SELECT * FROM needs_you WHERE source = ? AND status = 'open' ORDER BY id").all(source) as Row[]).map(toItem);
 }
 
 // Someone turned out to be private, or the feature no longer applies: the item goes, words and all.

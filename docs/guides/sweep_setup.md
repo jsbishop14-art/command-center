@@ -18,7 +18,7 @@ an item on Needs you.
 
 - **Your work address.** The summary goes here. Command Center can email this address and the accounting address, and no
   other. Everything else is a Gmail draft that you send.
-- **Accounting receipt address.** Used by the next build. You can leave it empty.
+- **Accounting receipt address.** Overhead receipts you confirm go here (docs/guides/receipts_and_audit_setup.md). You can leave it empty.
 - **Delivery person.** The name exactly as on the job's team in EZ Binder.
 - **Your mobile number**, under Texts and calls. Only you can change it, because your answers are read from it.
 

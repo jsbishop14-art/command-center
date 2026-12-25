@@ -31,7 +31,7 @@ export default function SweepSettings({ view, Act, Submit }: { view: SweepSettin
         <label>Accounting receipt address <input type="email" name="receipt" defaultValue={view.receipt} data-testid="mail-receipt" /></label>
         <Submit testid="mail-save">Save</Submit>
       </Act>
-      <p className="subtle">Command Center can email these two addresses and no other. Receipts start with a later build. Everything else is a Gmail draft you send yourself.</p>
+      <p className="subtle">Command Center can email these two addresses and no other. A receipt goes to accounting only when you confirm it as Overhead. Everything else is a Gmail draft you send yourself.</p>
       <Connection
         testid="mail-permission" target="gmail" state={view.mail} label="Gmail: send the summary" ready="Ready"
         again="Your Gmail was connected before Command Center could send the summary. Connect it again and allow sending."

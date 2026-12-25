@@ -173,10 +173,14 @@ describe("only the installed copy reaches the real thing", () => {
     expect(scriptRuns().length).toBe(n);
   });
 
-  it("one module starts the script, and nothing else names osascript or the real databases", () => {
+  it("one module starts the script and names the real databases; the receipt reader is the only other user of osascript", () => {
     const files = (fs.readdirSync(path.join(REPO, "src"), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
     const named = files.filter((f) => /messages\.py|osascript"|chat\.db"|CallHistory\.storedata/.test(fs.readFileSync(path.join(REPO, "src", f), "utf8").replace(/\/\/[^\n]*/g, "")));
-    expect(named).toEqual([path.join("lib", "texts", "script.ts")]);
+    expect(named.sort()).toEqual([path.join("lib", "receipts", "reader.ts"), path.join("lib", "texts", "script.ts")]);
+    // CC16's reader runs one fixed file that only reads the picture or PDF it is given. It never opens Messages.
+    const reader = fs.readFileSync(path.join(REPO, "src/lib/receipts/reader.ts"), "utf8");
+    expect(reader).not.toMatch(/messages|chat\.db|CallHistory/i);
+    expect(reader).not.toMatch(/osascript"[^\n]*"-e"/);
   });
 
   it("the fixed AppleScripts take values as arguments and are never built from text", () => {

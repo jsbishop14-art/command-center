@@ -11,6 +11,7 @@ export class GoogleError extends Error {
   constructor(
     message: string,
     readonly status = 0,
+    readonly unsure = false, // it was asked and never answered, so it may have been done
   ) {
     super(message);
   }
@@ -31,7 +32,7 @@ export async function googleCall<T>(t: Target, url: string, init: { method?: str
     try {
       res = liveGoogle() ? await fetch(url, { ...req, signal: AbortSignal.timeout(30_000) }) : await stubGoogle(targetKey(t), url, req);
     } catch {
-      throw new GoogleError("Google did not answer.");
+      throw new GoogleError("Google did not answer.", 0, true);
     }
     if (res.status === 401) throw new RevokedError("sign-in turned down");
     if (!res.ok) throw new GoogleError(`Google answered with an error (${res.status}).`, res.status);

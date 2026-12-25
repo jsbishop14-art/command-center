@@ -5,12 +5,13 @@ import { moneyTiles, jobMoney } from "@/lib/ezbinder/view";
 import { listJobs, getArSummary } from "@/lib/ezbinder/store";
 import { startEzbSync } from "@/lib/ezbinder/sync";
 import MoneyTiles from "@/components/ezbinder/MoneyTiles";
+import FollowUps from "@/components/money/FollowUps";
 
 export const dynamic = "force-dynamic";
 
 // The Money screen (handoff §2 money tiles, left menu "Money"). Shows the four A/R tiles to the cent
-// and the billed/paid per GC job, all from the EZ Binder cache. Read-only: the app never edits EZ
-// Binder money records (CLAUDE §8, spec §3). No AI.
+// and the billed/paid per GC job, all from the EZ Binder cache, and the money follow-up (CC16). The only
+// EZ Binder money records the app writes are ones Josh approved one by one (CLAUDE §8). No AI.
 
 const PHASE_LABEL: Record<string, string> = {
   active: "Active",
@@ -36,6 +37,8 @@ export default function MoneyPage() {
       </div>
 
       <MoneyTiles tiles={tiles} />
+
+      <FollowUps viewer={user.role} />
 
       <section className="card">
         <h2>GC jobs · billed / paid</h2>
@@ -64,7 +67,7 @@ export default function MoneyPage() {
           </table>
         )}
         <p className="subtle small">
-          Read-only. The app never edits EZ Binder money records and makes no QuickBooks calls.
+          Nothing changes in EZ Binder unless Josh approves that one item. No QuickBooks.
         </p>
       </section>
     </>

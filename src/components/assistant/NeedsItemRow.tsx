@@ -19,7 +19,7 @@ function Btn({ value, children, kind = "ghost", testid }: { value: string; child
 }
 
 // One Needs you item: title, source, job, when it arrived, its own buttons, then finish, skip and
-// snooze. A pinned item has no snooze. All text is shown as plain text.
+// snooze. A pinned item has no snooze, a locked one no finish or skip. All text is shown as plain text.
 export default function NeedsItemRow({ item, snoozeDefault }: { item: NeedsItem; snoozeDefault: string }) {
   const [state, action] = useFormState(needsYouAction, initial);
   const [snoozing, setSnoozing] = useState(false);
@@ -80,8 +80,12 @@ export default function NeedsItemRow({ item, snoozeDefault }: { item: NeedsItem;
             </Link>
           ),
         )}
-        <Btn value="finish" testid="needs-finish">Done</Btn>
-        <Btn value="skip" testid="needs-skip">Skip</Btn>
+        {item.locked ? null : (
+          <>
+            <Btn value="finish" testid="needs-finish">Done</Btn>
+            <Btn value="skip" testid="needs-skip">Skip</Btn>
+          </>
+        )}
         {item.pinned ? null : (
           <button className="btn ghost" type="button" aria-expanded={snoozing} data-testid="needs-snooze" onClick={() => setSnoozing((v) => !v)}>
             Snooze

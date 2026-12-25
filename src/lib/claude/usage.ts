@@ -21,6 +21,8 @@ export const FEATURE_LABEL: Record<string, string> = {
   text_email_sweep: "Text and email sweep",
   draft_reply: "Draft reply",
   prepare_it: "Prepare it",
+  receipt_read: "Receipts: reading",
+  receipt_line: "Receipts: line item",
 };
 
 export function recordCall(c: {

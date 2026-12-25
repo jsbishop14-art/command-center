@@ -292,8 +292,11 @@ describe("only one module starts Claude (check 7)", () => {
   it("only Sync and the sweep ask it, and only the Sync button starts Sync", () => {
     const uses = (re: RegExp) => files.filter((f) => re.test(code(f))).map(rel).sort();
     // A later build's sweep step or button adds its own file here, on purpose.
-    expect(uses(/\baskClaude\b/)).toEqual(["src/lib/claude/run.ts", "src/lib/sweep/claude.ts", "src/lib/sync/claude.ts"]);
-    expect(uses(/sync\/claude["']|from "\.\/claude"/).filter((f) => !f.startsWith("src/lib/sweep/"))).toEqual(["src/lib/sync/engine.ts"]);
+    expect(uses(/\baskClaude\b/)).toEqual(["src/lib/claude/run.ts", "src/lib/receipts/claude.ts", "src/lib/sweep/claude.ts", "src/lib/sync/claude.ts"]);
+    expect(uses(/sync\/claude["']|from "\.\/claude"/).filter((f) => !/^src\/lib\/(sweep|receipts)\//.test(f))).toEqual(["src/lib/sync/engine.ts"]);
+    // CC16: looking for receipts asks (in the sweep, with Sync, or from Look now), and so does Josh picking a job
+    // whose line item code cannot tell.
+    expect(uses(/\b(readByClaude|lineByClaude)\b/)).toEqual(["src/lib/receipts/claude.ts", "src/lib/receipts/enter.ts", "src/lib/receipts/find.ts"]);
     // CC15: the sweep asks once per run, and two buttons Josh presses ask for words.
     expect(uses(/\bsortBatch\b/)).toEqual(["src/lib/sweep/claude.ts", "src/lib/sweep/run.ts"]);
     expect(uses(/\b(writeEmailReply|writeExtraWork)\b/)).toEqual(["src/lib/sweep/claude.ts", "src/lib/sweep/replies.ts"]);
