@@ -163,6 +163,9 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 - EZ Binder needs a tool to edit an appointment before Command Center can change a delivery's date there (Josh, 2026-12-24:
   "delivery dates change all the time. claude should be able to change that"). That is a change in EZ Binder. When it exists,
   only src/lib/ezconnector/appointments.ts has to use it. Until then the item has a link and he changes it himself.
+- The jobs and the day (CC17): docs/guides/jobs_and_day_setup.md, at go-live. Josh turns on the Google Sheets API, connects
+  the permit tracker and picks its tab, enters where his day starts, and turns the switches on. Writing build answers and the
+  budget to the real GitHub is still not wired; reading is.
 - Spam and voicemail (CC19): docs/guides/texts_setup.md steps 6 and 7, at go-live. Josh gives the Accessibility permission,
   looks at his voicemails once, and runs the two self-tests on a text and a voicemail he names. Nothing real was read or
   reported while building. What only his accounts can show is listed in docs/sessions/CC19-status.md.

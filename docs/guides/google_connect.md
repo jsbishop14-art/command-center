@@ -108,6 +108,10 @@ An expired or revoked sign-in shows on the **Problems** screen (reached from the
 feed name and a **Reconnect** button. Click it and sign in again; the feed resumes. This is the
 weekly event described in Step 3 if you left the consent screen in Testing.
 
+## The permit tracker
+
+It has its own sign-in and needs the Google Sheets API turned on: docs/guides/jobs_and_day_setup.md section 3.
+
 ## Disconnecting
 
 **Disconnect** on any calendar, Gmail or the intake mailbox removes its stored token from the Mac

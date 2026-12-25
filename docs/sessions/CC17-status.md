@@ -71,6 +71,34 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 - D-11. A punch item starts from a client's message on Texts. The photo itself cannot be sent to EZ Binder, so Josh types
   what it shows. If EZ Binder does not confirm, one item asks him to look there first.
 - D-12. The city's own site is asked at 7 AM and 1 PM, the tracker every two hours from 6 AM to 8 PM.
+- D-13. Christine may change the times and the starting address; only Josh may choose the tracker's sheet or add a punch item.
+
+## Checks (spec section 4)
+
+1. Schedule check: tests/unit/cc17-jobs.test.ts. Entries, none, holiday, tasks only, set after the item, unreachable (said
+   once). PASS.
+2. Permits: tests/unit/cc17-permits.test.ts. A checklist's id and another tab are refused before Google is asked; each date
+   makes one item; city page read, changed layout, and blocked four ways. PASS.
+3. Drive times: tests/unit/cc17-day.test.ts with a stand-in helper: normal, slow, limited, no route, bad address, and the time
+   asked for is the departure time. The real helper was compiled on this Mac (swiftc -O) and asked about public landmarks only:
+   Lincoln Memorial to Washington Monument 3 min, to Union Station 11 min at 8 AM and 13 min at midnight. PASS.
+4. Day plan: same file. Tight, impossible, no address, two calendars, a stop that can move. PASS.
+5. Briefs with every source missing in turn, and no Claude call (every file read, and a day of the timers run). PASS.
+6. Builds: tests/unit/cc17-builds.test.ts. Quiet, paused and active. PASS.
+7. Both logins from the menu: tests/e2e/cc17-jobs-day.e2e.ts, 8/8, at night and with the clock at midday. Every login and
+   token: tests/unit/cc17-permissions.test.ts. PASS.
+
+Found on the way: the production build damaged a pattern in the punch form, so the room was never found in the built app
+although the unit test passed. The browser test caught it. The other patterns in the built app were checked and are whole.
+
+## What only the real accounts can show, at go-live
+
+- The tracker's real headings, and whether each city's page can be read.
+- The exact shape of EZ Binder's answers for the schedule, missing logs, daily logs and punch items. Several likely shapes are
+  read; a schedule that cannot be read says so and is never taken for "nobody".
+- The read of the real GitHub, which was tested on GitHub's documented answers.
+
+**For CC18:** the go-live guide has to include docs/guides/jobs_and_day_setup.md.
 
 ## Questions
 
@@ -81,8 +109,9 @@ None.
 - Start, 2026-12-24: branch from main a545682.
 - c16790b: job checks, permits, day plan, briefs, build status (code).
 - Screens (Day, Permits, prep brief, Home and touch brief, punch form, settings) and unit tests: unit 1017/1017, types and
-  lint pass. Browser tests NOT RUN yet.
+  lint pass. Browser tests followed: 8/8.
+- Guide, CLAUDE.md and chain.md updated. Next: the full check.
 
 ## PICK UP HERE
 
-Browser tests (tests/e2e/cc17-jobs-day.e2e.ts), then the guide, CLAUDE.md, chain.md, check-all and the landing.
+Run sh scripts/check-all.sh, then land.
