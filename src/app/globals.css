@@ -1965,3 +1965,15 @@ select:focus {
   .main { padding: 16px; }
   .main code.mono { overflow-wrap: anywhere; }
 }
+
+/* The day, permits and briefs (CC17) */
+.brief-part { padding: 8px 0; overflow-wrap: anywhere; }
+.brief-part h3 { margin: 0 0 4px; font-size: 14px; }
+.brief-part ul { margin: 0; padding-left: 18px; }
+.brief-part a { color: inherit; }
+.stop { padding: 12px 0; border-top: 1px solid rgba(22, 24, 29, 0.08); display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.stop .title { font-weight: 600; }
+.builds-paused { background: #fdba74; color: #16181d; }
+.builds-proj-row { flex-wrap: wrap; }
+.touch-brief { font-size: clamp(16px, 1.4vw, 20px); display: flex; flex-direction: column; gap: 6px; }
+.touch-brief h3 { margin: 6px 0 0; font-size: clamp(14px, 1.1vw, 16px); color: #A9AEB8; }

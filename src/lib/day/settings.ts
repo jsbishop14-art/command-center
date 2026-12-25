@@ -52,6 +52,9 @@ export function setDay(change: Partial<DaySettings>): DaySettings {
   return next;
 }
 
+// The Day screen is in the menu while any of these is on.
+export const USES_DAY_SCREEN = ["day_plan", "prep_brief", "morning_brief"];
+
 // "15:30" -> "3:30 PM"
 export const clock = (t: string): string => {
   const h = Number(t.slice(0, 2));

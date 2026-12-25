@@ -155,6 +155,7 @@ export default function BuildsPage() {
                   >
                     {c.stage}
                   </span>
+                  {c.paused ? <span className="builds-stage builds-paused" data-testid={`build-paused-${c.repo}`}>Paused</span> : null}
                   <span style={{ flex: 1 }} />
                   <span className="mono subtle" data-testid={`build-queue-${c.repo}`}>{c.queueLabel}</span>
                 </div>
@@ -187,7 +188,7 @@ export default function BuildsPage() {
 
                 <div className="builds-card-foot">
                   <span className="subtle">
-                    Last activity <span className="mono">{fmtTime(c.lastActivityAt)}</span>
+                    Last push <span className="mono">{fmtTime(c.lastPushAt ?? c.lastActivityAt)}</span>
                     {c.noActivityHours !== null ? (
                       <span className="builds-amber" data-testid={`build-noactivity-${c.repo}`}> · No activity for {c.noActivityHours} h</span>
                     ) : null}

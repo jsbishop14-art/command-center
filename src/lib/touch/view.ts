@@ -13,6 +13,7 @@ import type { ProjectCard, BuildsAlerts } from "@/lib/builds/types";
 import { BOARDS, type Board } from "@/lib/boards";
 import type { Card } from "@/lib/kanban/types";
 import { featureOn } from "@/lib/assistant/features";
+import { briefReady, morningBrief, type Section } from "@/lib/day/briefs";
 import { countNeedsYou, listNeedsYou } from "@/lib/needs/store";
 import { urgentNow } from "@/lib/texts/follow";
 import { openVoicemails } from "@/lib/texts/voicemail";
@@ -37,6 +38,7 @@ export type TouchScreen1 = {
   today: TouchTodayRow[];
   doing: TouchDoingRow[];
   waiting: TouchWaitingRow[];
+  brief: Section[]; // the morning brief, with nothing from messages and no money (CC17)
 };
 
 export type TrackerBar = "done" | "current" | "needs" | "todo";
@@ -239,9 +241,12 @@ function eventsForBoard(board: Board, events: DayEvent[]): DayEvent[] {
 function screen1(board: Board, now: Date, events: DayEvent[], inboxCount: number, today: string, viewer: Role | null): TouchScreen1 {
   // What is pinned cannot be put off, so it stays on top here too (CC16: the monthly statement audit).
   const pinned = featureOn("needs_you") ? listNeedsYou(board, now, viewer).filter((i) => i.pinned) : [];
+  // Made for nobody in particular: whoever walks past can read this screen.
+  const brief = board !== "bishops" && briefReady(now) ? morningBrief(board, null, now).filter((s) => s.key !== "due") : [];
+  const planned = brief.some((s) => s.key === "today"); // the brief has the same appointments with their drives
   const todayRows: TouchTodayRow[] = [
     ...pinned.map((i) => ({ id: `needs-${i.id}`, time: "Pinned", title: i.title, sub: i.sourceLabel, color: "#DC2626" })),
-    ...eventsForBoard(board, events).map((e) => ({
+    ...(planned ? [] : eventsForBoard(board, events)).map((e) => ({
       id: e.id,
       time: e.allDay ? "All day" : timeOfDay(e.startsAt),
       title: e.title,
@@ -276,7 +281,7 @@ function screen1(board: Board, now: Date, events: DayEvent[], inboxCount: number
       when: (c.due ?? "").slice(0, 10),
     })),
   ];
-  return { board, who: WHO[board], stats: [...needsStat(board, now, viewer), ...voicemailStat(board, now), ...statsFor(board, now, inboxCount, today)], today: todayRows, doing, waiting };
+  return { board, who: WHO[board], stats: [...needsStat(board, now, viewer), ...voicemailStat(board, now), ...statsFor(board, now, inboxCount, today)], today: todayRows, doing, waiting, brief };
 }
 
 // ——— screen 2 (builds) ———
@@ -312,7 +317,7 @@ function usageBars(now: Date, budgetPct: number | null, hold: boolean): TouchUsa
 function projectRows(projects: ProjectCard[]): TouchProjectRow[] {
   return projects.map((c) => {
     const pos = c.current?.position ?? c.landedCount;
-    const state = c.stage.startsWith("Queued") ? "Queued" : c.stage;
+    const state = c.paused ? "Paused" : c.stage.startsWith("Queued") ? "Queued" : c.stage;
     return {
       repo: c.repo,
       name: c.name,

@@ -19,11 +19,13 @@ export async function saveBuildProjectsAction(
   if (!currentUser()) return { ok: false };
   const names = formData.getAll("name").map(String);
   const repos = formData.getAll("repo").map(String);
+  const branches = formData.getAll("branch").map(String);
+  const watch = formData.getAll("watch").map(String);
   const projects: Project[] = [];
   for (let i = 0; i < names.length; i++) {
     const name = (names[i] ?? "").trim();
     const repo = (repos[i] ?? "").trim();
-    if (name && repo) projects.push({ name, repo });
+    if (name && repo) projects.push({ name, repo, branch: branches[i] ?? "", ...(watch[i] === "no" ? { watch: false as const } : {}) });
   }
   setProjects(projects);
   revalidatePath("/settings");

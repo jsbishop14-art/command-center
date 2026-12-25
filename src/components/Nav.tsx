@@ -44,6 +44,8 @@ export default function Nav({
   summary = null,
   receipts = null,
   audit = false,
+  day = false,
+  permits = false,
 }: {
   feeds: FeedStatusItem[];
   inboxCount: number;
@@ -54,6 +56,8 @@ export default function Nav({
   summary?: number | null; // what waits on the first run's review list
   receipts?: number | null; // null = switched off
   audit?: boolean;
+  day?: boolean; // CC17: the day plan and the permits, each while its switch is on
+  permits?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -73,11 +77,14 @@ export default function Nav({
   const all: Item[] = [
     ITEMS[0],
     ...(needsYou === null ? [] : [{ label: "Needs you", href: "/needs-you", count: needsYou }]),
+    ...(day ? [{ label: "Day", href: "/day" }] : []),
     ...(texts === null ? [] : [{ label: "Texts", href: "/texts", count: texts }]),
     ...(calls === null ? [] : [{ label: "Missed calls", href: "/missed-calls", count: calls }]),
     ...(summary === null ? [] : [{ label: "Summary", href: "/summary", count: summary }]),
     ...ITEMS.slice(1).flatMap((it) =>
-      it.label !== "Money"
+      it.label === "Schedule" && permits
+        ? [it, { label: "Permits", href: "/permits" }]
+        : it.label !== "Money"
         ? [it]
         : [
             it,

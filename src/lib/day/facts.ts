@@ -5,12 +5,13 @@ import { featureOn } from "@/lib/assistant/features";
 import { ConnectorError, readTool } from "@/lib/ezconnector/client";
 import { day, records, text } from "@/lib/ezconnector/answer";
 import { SignInError } from "@/lib/ezconnector/oauth";
+import { jobNamed } from "@/lib/jobs/named";
 import { countPunch } from "@/lib/jobs/punch";
 import { listDue } from "@/lib/money/followups";
 import { addNeedsYou, openFrom, settleNeedsYou } from "@/lib/needs/store";
 import { listPermits, type Permit } from "@/lib/permits/store";
 import { maskNumbers } from "@/lib/receipts/mask";
-import { clearJob, money, rankJobs, type JobText } from "@/lib/receipts/words";
+import { money, rankJobs, type JobText } from "@/lib/receipts/words";
 import { findItems, isOpen } from "@/lib/sweep/items";
 import { handleKey } from "@/lib/texts/keys";
 import { Directory } from "@/lib/texts/people";
@@ -108,7 +109,7 @@ export async function prepBrief(ref: string, viewer: Role, now: Date = new Date(
   const saved = savedFacts(ref);
   const facts = saved?.facts ?? (await gather(stop, now));
   const mine = mayUseTexts(viewer) && stop.owner === "josh";
-  const near = (words: string) => !!job && clearJob(rankJobs(words, [job])) !== null;
+  const near = (words: string) => !!job && jobNamed(words, [job]) !== null;
   return {
     stop, job,
     who: [...new Set([job?.client ?? "", ...people.map((p) => p.name)].filter(Boolean))],

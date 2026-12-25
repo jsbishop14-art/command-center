@@ -345,13 +345,13 @@ describe("where email may go (check 5)", () => {
     await expect(mailOut("summary", "josh@work.example")).rejects.toThrow("Connect Gmail again");
   });
 
-  it("only one file asks Gmail to send, and only the summary and a confirmed overhead receipt use it", () => {
+  it("only one file asks Gmail to send, and only the summary, the morning brief to himself and a confirmed overhead receipt use it", () => {
     const files: string[] = [];
     const walk = (d: string) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.join(d, e.name))));
     walk(path.resolve(__dirname, "../../src"));
     const uses = (re: RegExp) => files.filter((f) => re.test(fs.readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, ""))).map((f) => f.slice(f.indexOf("src/"))).sort();
     expect(uses(/messages\/send|drafts\/send|nodemailer|smtp/i)).toEqual(["src/lib/mail/send.ts", "src/lib/mail/stub.ts"]);
-    expect(uses(/\bsendMail\b/)).toEqual(["src/lib/mail/send.ts", "src/lib/receipts/enter.ts", "src/lib/sweep/summary.ts"]);
+    expect(uses(/\bsendMail\b/)).toEqual(["src/lib/day/briefs.ts", "src/lib/mail/send.ts", "src/lib/receipts/enter.ts", "src/lib/sweep/summary.ts"]);
   });
 });
 

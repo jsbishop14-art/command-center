@@ -204,6 +204,15 @@ function Clock({ clock, mounted, big }: { clock: { time: string; date: string };
   );
 }
 
+function BriefPart({ s }: { s: TouchScreen1["brief"][number] }) {
+  return (
+    <div className="touch-brief" data-testid={`touch-brief-${s.key}`}>
+      {s.key === "today" ? null : <h3>{s.title}</h3>}
+      {s.lines.map((l, i) => <div key={i}>{l.text}</div>)}
+    </div>
+  );
+}
+
 function Screen1({
   clock,
   mounted,
@@ -248,7 +257,8 @@ function Screen1({
       <section className="touch-card">
         <h2>Today · {data.who}</h2>
         <div className="touch-list" data-testid="touch-today">
-          {data.today.length === 0 ? (
+          {data.brief.filter((s) => s.key === "today").map((s) => <BriefPart key={s.key} s={s} />)}
+          {data.today.length === 0 && data.brief.length === 0 ? (
             <p className="touch-empty">Nothing on the calendars or due today.</p>
           ) : (
             data.today.map((t) => (
@@ -259,6 +269,7 @@ function Screen1({
               </div>
             ))
           )}
+          {data.brief.filter((s) => s.key !== "today").map((s) => <BriefPart key={s.key} s={s} />)}
         </div>
       </section>
 

@@ -22,6 +22,9 @@ import NeedsItemRow from "@/components/assistant/NeedsItemRow";
 import { featureOn } from "@/lib/assistant/features";
 import { listNeedsYou } from "@/lib/needs/store";
 import { snoozeDefault } from "@/lib/needs/view";
+import BriefSections from "@/components/day/BriefSections";
+import { briefReady, morningBrief } from "@/lib/day/briefs";
+import { punchCounts } from "@/lib/jobs/punch";
 import { homeSummary } from "@/lib/sweep/view";
 import { mayUseTexts } from "@/lib/texts/view";
 
@@ -144,6 +147,8 @@ export default function HomePage() {
   // Made from Josh's messages, so it is on his Home only.
   const summary = mayUseTexts(user.role) && board === "josh" ? homeSummary() : null;
 
+  const brief = briefReady() ? morningBrief(board === "bishops" ? user.role : board, user.role) : null;
+
   const panels: PanelSpec[] = [
     { key: "today", title: "Today", body: <TodayPanel events={events} due={due} anyConnected={anyConnected} /> },
     {
@@ -171,6 +176,13 @@ export default function HomePage() {
   return (
     <>
       <h1 className="sr-only">Home</h1>
+
+      {brief && brief.length ? (
+        <section className="card" data-testid="home-brief">
+          <h2>Morning brief</h2>
+          <BriefSections sections={brief} />
+        </section>
+      ) : null}
 
       {summary ? (
         <section className="card" data-testid="home-summary">
@@ -202,7 +214,7 @@ export default function HomePage() {
 
       <HomePanels panels={panels} initialOrder={layout.order} initialCollapsed={layout.collapsed} />
 
-      <ProjectsGrid cards={projects} />
+      <ProjectsGrid cards={projects} punch={Object.fromEntries(punchCounts().map((j) => [j.name.toLowerCase(), j.open]))} />
 
       <section className="card gc-schedule">
         <div className="gc-head">

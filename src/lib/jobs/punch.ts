@@ -9,7 +9,7 @@ import { SignInError } from "@/lib/ezconnector/oauth";
 import { jobPlace, linkTo } from "@/lib/links";
 import { addNeedsYou, closeOwnItem, updateNeedsYou } from "@/lib/needs/store";
 import { openJobs } from "@/lib/receipts/item";
-import { clearJob, rankJobs } from "@/lib/receipts/words";
+import { jobNamed } from "./named";
 
 // Punch items (CC17 spec section 1). The form is filled in by code from the client's own words; Josh's press
 // of Add is his approval of what it says. Nothing is written to EZ Binder any other way.
@@ -37,7 +37,7 @@ export type PunchForm = { jobs: { id: string; name: string }[]; job: string; tit
 export function punchForm(words: string, known: string[]): PunchForm {
   const jobs = openJobs();
   const theirs = jobs.filter((j) => known.some((k) => k.toLowerCase() === j.name.toLowerCase()));
-  const job = theirs.length === 1 ? theirs[0].id : (clearJob(rankJobs(words, theirs.length ? theirs : jobs))?.id ?? "");
+  const job = theirs.length === 1 ? theirs[0].id : (jobNamed(words, theirs.length ? theirs : jobs)?.id ?? "");
   return { jobs: jobs.map(({ id, name }) => ({ id, name })), job, ...punchFrom(words) };
 }
 

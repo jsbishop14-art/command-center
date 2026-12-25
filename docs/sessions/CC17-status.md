@@ -46,6 +46,32 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 ## Decided without asking
 
+- D-1. The spec has no section 0, so the RESUME block quotes the handoff's section 1 instead.
+- D-2. The Builds screen's real GitHub read had never been wired (the installed copy showed the stand-in's data). CC17
+  adds a read-only read, every 15 minutes and on Refresh, into its own tables. Writing answers and the budget to GitHub
+  is still not wired, and the screen says so in plain words when it is tried.
+- D-3. A project's build list (scripts/run_chain.py) is read as text and never run. "Paused" is looked for in
+  docs/claude/STATE.md, STATE.md and docs/STATE.md on the project's working branch. No quiet item when all is landed, when
+  it waits on Josh, when the budget holds it, or when it could not be read.
+- D-4. The permit tracker has its own Google sign-in, read only, made by Josh at go-live. Headings are read first and then
+  only the named columns; a heading that names a password or a login is never read. A link to a Google file is never
+  treated as a city page, so a checklist cannot be opened that way either.
+- D-5. City pages: robots.txt is asked first and obeyed; a site that turns the read down, checks for robots or wants a
+  sign-in is marked "Not available" and is not asked again until somebody presses Try again.
+- D-6. The maps helper is shipped as source and built on the Mac mini on first use, into the app's data folder. It needs
+  Apple's Command Line Tools; without them a Problem says so.
+- D-7. Which stops can move is marked on the Day screen, only in this app. Another order is suggested when it saves 10
+  minutes or more, for up to 5 stops with an address. All-day entries are listed and not driven.
+- D-8. Prep brief: what EZ Binder says is read an hour before and kept; messages, money and promises are read when Josh
+  opens the page and are never kept or shown to anyone else. The item goes when the meeting starts.
+- D-9. The touch screen's brief has no message items and no money, whoever is signed in. Christine's brief has her items
+  and the shared ones, and no permits, money or messages.
+- D-10. The morning brief is not emailed after noon (the Mac was off). The recap goes out with the last sweep of the day
+  even when nothing else is new.
+- D-11. A punch item starts from a client's message on Texts. The photo itself cannot be sent to EZ Binder, so Josh types
+  what it shows. If EZ Binder does not confirm, one item asks him to look there first.
+- D-12. The city's own site is asked at 7 AM and 1 PM, the tracker every two hours from 6 AM to 8 PM.
+
 ## Questions
 
 None.
@@ -53,7 +79,10 @@ None.
 ## Progress
 
 - Start, 2026-12-24: branch from main a545682.
+- c16790b: job checks, permits, day plan, briefs, build status (code).
+- Screens (Day, Permits, prep brief, Home and touch brief, punch form, settings) and unit tests: unit 1017/1017, types and
+  lint pass. Browser tests NOT RUN yet.
 
 ## PICK UP HERE
 
-Step 1.
+Browser tests (tests/e2e/cc17-jobs-day.e2e.ts), then the guide, CLAUDE.md, chain.md, check-all and the landing.

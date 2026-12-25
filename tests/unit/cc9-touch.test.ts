@@ -55,6 +55,8 @@ function card(over: Partial<ProjectCard>): ProjectCard {
     lastLanded: null,
     lastActivityAt: null,
     noActivityHours: null,
+    paused: false,
+    lastPushAt: null,
     needsJosh: false,
     unansweredCount: 0,
     answersSaved: false,

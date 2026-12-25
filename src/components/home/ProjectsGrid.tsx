@@ -8,7 +8,7 @@ import { PROJECT_FILTERS, type ProjectCard, type ProjectFilter } from "@/lib/dea
 // Personal · Family. Each card shows group, source, name, status, Now, Next, Due, Money. The cards
 // are already board-scoped on the server; filtering by group is client-side. Deal cards link to the
 // deal panel. Personal/Family projects arrive with a later build, so that filter can be empty here.
-export default function ProjectsGrid({ cards }: { cards: ProjectCard[] }) {
+export default function ProjectsGrid({ cards, punch = {} }: { cards: ProjectCard[]; punch?: Record<string, number> }) {
   const [filter, setFilter] = useState<ProjectFilter>("all");
   const shown = filter === "all" ? cards : cards.filter((c) => c.filter === filter);
 
@@ -20,7 +20,7 @@ export default function ProjectsGrid({ cards }: { cards: ProjectCard[] }) {
           <span className="src mono subtle">{c.source}</span>
         </div>
         <div className="name">{c.name}</div>
-        <div className="status subtle">{c.status}</div>
+        <div className="status subtle">{c.status}{c.filter === "gc" && punch[c.name.toLowerCase()] ? ` · ${punch[c.name.toLowerCase()]} open punch` : ""}</div>
         <div className="proj-meta">
           <div><span className="k">Now</span><span className="v">{c.now}</span></div>
           <div><span className="k">Next</span><span className="v">{c.next}</span></div>

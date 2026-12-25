@@ -35,9 +35,11 @@ export type StubState = {
   requests: string[]; // method and path of every call
   fail: string | null; // answer 500 to any path holding this
   page: number; // the most Google gives at once
+  sheets: Record<string, Record<string, string[][]>>; // by sheet id, then tab; a cell may hold a =HYPERLINK (CC17)
+  reads: string[]; // sheet id and range of every sheet read
 };
 
-const empty = (): StubState => ({ address: "josh@work.example", messages: [], events: {}, sent: [], drafts: [], requests: [], fail: null, page: 100 });
+const empty = (): StubState => ({ address: "josh@work.example", messages: [], events: {}, sent: [], drafts: [], requests: [], fail: null, page: 100, sheets: {}, reads: [] });
 const g = globalThis as unknown as { __ccGoogleStub?: StubState };
 
 export function stubMail(): StubState {
@@ -87,8 +89,27 @@ export async function stubGoogle(target: string, url: string, init: RequestInit)
   return res;
 }
 
+const column = (letters: string) => [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+function sheet(s: StubState, target: string, u: URL): Response {
+  const id = /^\/v4\/spreadsheets\/([^/]+)\/values:batchGet$/.exec(u.pathname)?.[1] ?? "";
+  if (target !== "permits" || !s.sheets[id]) return json({}, 404);
+  const formulas = u.searchParams.get("valueRenderOption") === "FORMULA";
+  const valueRanges: { values?: string[][] }[] = [];
+  for (const range of u.searchParams.getAll("ranges")) {
+    s.reads.push(`${id} ${range}`);
+    const m = /^'(.+)'!([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(range);
+    const tab = m && s.sheets[id][m[1].replace(/''/g, "'")];
+    if (!m || !tab) return json({}, 400);
+    const values = tab.slice(Number(m[3]) - 1, Number(m[5])).map((row) => row.slice(column(m[2]), column(m[4]) + 1).map((c) => (formulas ? c : (/^=HYPERLINK\("[^"]*","([^"]*)"\)$/.exec(c)?.[1] ?? c))));
+    while (values.length && values[values.length - 1].every((c) => !c)) values.pop(); // Google leaves empty rows at the end out
+    valueRanges.push(values.length ? { values } : {});
+  }
+  return json({ valueRanges });
+}
+
 function answer(s: StubState, target: string, u: URL, method: string, body: Record<string, unknown>): Response {
   if (s.fail && u.pathname.includes(s.fail)) return json({}, 500);
+  if (u.hostname === "sheets.googleapis.com") return sheet(s, target, u);
   const at = `${method} ${u.pathname.replace(/^\/(gmail|calendar)\/v\d\//, "")}`;
   const box = s.messages.filter((m) => (m.box ?? "gmail") === target);
   // One page of a list, the way Google cuts it: the list itself is left out when there is nothing in it.

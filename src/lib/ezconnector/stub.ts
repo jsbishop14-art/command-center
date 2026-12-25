@@ -45,8 +45,13 @@ export type Books = {
   lose: string[]; // tools that do the work and then do not answer
   wrong: Fields | null; // what a new expense is saved as instead
   log: { name: string; args: Fields }[];
+  // The jobs and the day (CC17).
+  schedule: { entries: Fields[]; tasks: Fields[]; company_holidays: Fields[] };
+  missingLogs: Fields[];
+  logs: Fields[];
+  punch: Fields[];
 };
-const noBooks = (): Books => ({ projects: null, lineField: false, expenses: [], receivables: null, estimates: null, prepared: [], recorded: [], refuse: {}, lose: [], wrong: null, log: [] });
+const noBooks = (): Books => ({ projects: null, lineField: false, expenses: [], receivables: null, estimates: null, prepared: [], recorded: [], refuse: {}, lose: [], wrong: null, log: [], schedule: { entries: [], tasks: [], company_holidays: [] }, missingLogs: [], logs: [], punch: [] });
 const gb = globalThis as unknown as { __ccEzBooks?: Books };
 export function books(): Books {
   const file = process.env.CC_STUB_EZB;
@@ -87,6 +92,15 @@ function moneyTool(b: Books, name: string, a: Fields): unknown {
     const [p] = b.prepared.splice(i, 1);
     if (name === "approve_prepared_payment") b.recorded.push({ ...p, person_said: a.person_said });
     return { ok: true };
+  }
+  if (name === "get_schedule") return b.schedule;
+  if (name === "find_missing_daily_logs") return { missing: b.missingLogs };
+  if (name === "list_daily_logs") return { daily_logs: b.logs.filter((l) => !a.project_id || l.project_id === a.project_id) };
+  if (name === "list_punch_items") return { punch_items: b.punch.filter((p) => p.project_id === a.project_id) };
+  if (name === "add_punch_item") {
+    const made: Fields = { id: newId(), status: "open", ...a };
+    b.punch.push(made);
+    return { punch_item: made };
   }
   return undefined;
 }

@@ -5,7 +5,8 @@ import { nowEastern, todayEastern } from "@/lib/kanban/time";
 import { addDays } from "@/lib/ezbinder/dates";
 import { GoogleError } from "@/lib/mail/api";
 import { eventsBetween, readableCalendars } from "@/lib/mail/calendar";
-import { clearJob, rankJobs, type JobText } from "@/lib/receipts/words";
+import { jobNamed } from "@/lib/jobs/named";
+import { type JobText } from "@/lib/receipts/words";
 
 // The coming week's appointments from the connected calendars, and where each one is (CC17 spec section 2).
 // Read only: no appointment is ever moved or changed from here.
@@ -65,11 +66,10 @@ type Row = { calendar: string; id: string; owner: Owner; label: string; title: s
 function toStop(r: Row, jobs: JobText[], flexible: Set<string>): Stop {
   const ref = refOf(r.calendar, r.id);
   const online = !isAddress(r.place) && ONLINE.test(r.place || r.title);
-  const job = clearJob(rankJobs(`${r.title} ${r.place}`, jobs)) ?? clearJob(rankJobs(r.title, jobs)) ?? (r.place ? clearJob(rankJobs(r.place, jobs)) : null);
-  const site = jobs.find((j) => j.id === job?.id);
+  const job = jobNamed(`${r.title} ${r.place}`, jobs) ?? jobNamed(r.title, jobs) ?? (r.place ? jobNamed(r.place, jobs) : null);
   return {
     ref, owner: r.owner, label: r.label, title: r.title, date: r.start_at.slice(0, 10), start: r.start_at, end: r.end_at, allDay: r.all_day === 1, guests: r.guests, place: r.place, online,
-    address: online ? "" : isAddress(r.place) ? r.place : !r.place || site ? (site && isAddress(site.address) ? site.address : "") : "",
+    address: online ? "" : isAddress(r.place) ? r.place : job && isAddress(job.address) ? job.address : "",
     jobId: job?.id ?? null, jobName: job?.name ?? "", flexible: flexible.has(ref),
   };
 }

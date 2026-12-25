@@ -7,6 +7,8 @@ import { nowEastern } from "@/lib/kanban/time";
 import { hiddenList, groupsView, mayUseTexts, textsView, threadView, type Row, type ThreadView } from "@/lib/texts/view";
 import { whenLabel } from "@/lib/when";
 import AddPerson from "@/components/texts/AddPerson";
+import PunchForm from "@/components/texts/PunchForm";
+import { punchForm } from "@/lib/jobs/punch";
 import SendBox from "@/components/texts/SendBox";
 import TextsButton from "@/components/texts/TextsButton";
 
@@ -22,7 +24,7 @@ export default async function TextsPage({ searchParams }: { searchParams: Record
   const one = (k: string) => (typeof searchParams[k] === "string" ? (searchParams[k] as string) : "");
   if (one("t")) {
     const view = await threadView(one("t"));
-    return view ? <OneThread v={view} /> : <Gone />;
+    return view ? <OneThread v={view} punch={one("punch")} /> : <Gone />;
   }
   if (one("show") === "groups") return <Groups />;
   const q = one("q");
@@ -162,8 +164,10 @@ function Gone() {
   );
 }
 
-function OneThread({ v }: { v: ThreadView }) {
+function OneThread({ v, punch }: { v: ThreadView; punch: string }) {
   const { row, who } = v;
+  const canPunch = featureOn("punch_items");
+  const from = canPunch && punch ? v.bubbles.find((b) => !b.mine && String(b.row) === punch) : undefined;
   return (
     <>
       <div className="card">
@@ -187,6 +191,14 @@ function OneThread({ v }: { v: ThreadView }) {
           <AddPerson k={row.key} />
         </div>
       ) : null}
+      {from ? (
+        <div className="card" id="punch">
+          <h2>Add punch item</h2>
+          <p className="subtle">From their message{from.text ? <>: &ldquo;{from.text.slice(0, 300)}&rdquo;</> : <>. A photo cannot be sent to EZ Binder from here, so say what it shows.</>}</p>
+          <PunchForm form={punchForm(from.text, (who?.jobs ?? []).map((j) => j.name))} formId={randomUUID()} />
+          <Link href={open(row.key)}>Close</Link>
+        </div>
+      ) : null}
       <div className="card">
         {v.problem ? <p className="error" role="alert">{v.problem}</p> : null}
         <ol className="bubbles" data-testid="bubbles">
@@ -196,6 +208,7 @@ function OneThread({ v }: { v: ThreadView }) {
               {b.text ? <span className="said">{b.text}</span> : null}
               {b.files.map((f, i) => <span key={i} className="subtle">Attachment: {[f.name, f.type].filter(Boolean).join(", ") || "file"}</span>)}
               <span className="subtle">{[whenLabel(nowEastern(new Date(b.at))), b.note, ...b.reactions].filter(Boolean).join(" · ")}</span>
+              {canPunch && !b.mine && (b.text || b.files.length) ? <Link className="subtle" href={`${open(row.key)}&punch=${b.row}#punch`} data-testid="punch-open">Add punch item</Link> : null}
             </li>
           ))}
         </ol>

@@ -41,7 +41,7 @@ export default function BuildsSettingsPanel({
   return (
     <div className="builds-settings">
       <form action={saveProjects}>
-        <div className="subtle" style={{ marginBottom: 8 }}>Tracked projects. Each is a name and its GitHub repo.</div>
+        <div className="subtle" style={{ marginBottom: 8 }}>Tracked projects. Each is a name, its GitHub repo and the branch its finished work goes to (empty = main).</div>
         <div className="builds-proj-rows">
           {rows.map((r, i) => (
             <div key={i} className="builds-proj-row">
@@ -59,6 +59,24 @@ export default function BuildsSettingsPanel({
                 data-testid={`proj-repo-${i}`}
                 onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, repo: e.target.value } : x)))}
               />
+              <input
+                name="branch"
+                placeholder="main"
+                aria-label="Main working branch"
+                defaultValue={r.branch ?? ""}
+                data-testid={`proj-branch-${i}`}
+                onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, branch: e.target.value } : x)))}
+              />
+              <select
+                name="watch"
+                aria-label="When it goes quiet"
+                value={r.watch === false ? "no" : "yes"}
+                data-testid={`proj-watch-${i}`}
+                onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, watch: e.target.value === "no" ? false : undefined } : x)))}
+              >
+                <option value="yes">Tell me when quiet</option>
+                <option value="no">Never tell me</option>
+              </select>
               <button
                 type="button"
                 className="btn ghost"

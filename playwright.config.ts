@@ -49,6 +49,9 @@ export default defineConfig({
       CC_STUB_GOOGLE: path.resolve(".e2e/google.json"),
       CC_STUB_SWEEP: path.resolve(".e2e/sweep.json"),
       CC_STUB_EZB: path.resolve(".e2e/ezb.json"), // CC16: EZ Binder's money side
+      // CC17: invented city pages, and a stand-in for the Mac's maps helper.
+      CC_STUB_CITY: path.resolve(".e2e/city.json"),
+      CC_DRIVE_HELPER: path.resolve("tests/fixtures/fake_drive.py"),
       NODE_ENV: "production",
     },
   },

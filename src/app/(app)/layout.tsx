@@ -11,6 +11,7 @@ import { featureOn } from "@/lib/assistant/features";
 import { mayUseTexts, missedCallsCount, waitingCount } from "@/lib/texts/view";
 import { reviewList } from "@/lib/sweep/run";
 import { countNeedsYou } from "@/lib/needs/store";
+import { USES_DAY_SCREEN } from "@/lib/day/settings";
 import { openReceiptCount } from "@/lib/receipts/view";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +62,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         bellCount={alerts.bell}
       />
       <div className="body">
-        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} texts={texts} calls={calls} summary={summary} receipts={receipts} audit={audit} />
+        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} texts={texts} calls={calls} summary={summary} receipts={receipts} audit={audit} day={USES_DAY_SCREEN.some(featureOn)} permits={featureOn("permits")} />
         <main className="main">{children}</main>
       </div>
     </div>
