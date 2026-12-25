@@ -86,6 +86,8 @@ of the files first, then land. The history still has them until the repo is priv
 first.
 My recommendation: B, because making it private hides the files and the history at once, and landing CC18 shows nothing new.
 Josh, 2026-12-25 00:56 Eastern (verbatim, through the Mac chat session): "land now and after testing turn the repo private. i dont want to pay for hours when testing and revising"
+Read as A: land now. The repo stays public while Josh tests and revises, then he makes it private with step 9 of the go-live
+guide. The build session did not change the repo's visibility.
 
 ## Spec checks
 
@@ -96,7 +98,7 @@ Josh, 2026-12-25 00:56 Eastern (verbatim, through the Mac chat session): "land n
 | 3 | Packages and trips, changed and cancelled, Not mine never returns | Pass. 15/15 in cc18-packages.test.ts, 18/18 in cc18-trips.test.ts |
 | 4 | A fake day with every feature on | Pass. 40 of 40 features on, 5 AM to 10 PM. **2 Claude calls**, both sweeps, and 1 more when Prepare it was pressed. 0 real outside calls, 0 texts to clients, 0 EZ Binder money records. An invoice reminder costs no Claude call |
 | 5 | Every switch off | Pass. The same day: 0 outside calls, 0 Claude calls, 0 opens of Messages, calls or voicemail, 0 Google, 0 EZ Binder, 0 maps. Nothing written but the date of the daily clean-up that deletes old message words. The control with the switches on counts every one of them |
-| 6 | Search for personal data, keys and card numbers | **Not none.** Every tracked file, every saved version since CC13, and the logs: 0 keys, 0 real card numbers, 0 phone numbers, 2 email addresses of Josh's. See Q1. The control finds a planted card, key, phone and email |
+| 6 | Search for personal data, keys and card numbers | **Not none.** Every tracked file, every saved version since CC13, and the logs: 0 keys, 0 real card numbers, 0 phone numbers, 2 email addresses of Josh's. Josh answered Q1: land now. The control finds a planted card, key, phone and email |
 | 7 | check-all.sh | Pass. On 0b9df6b, exit 0: lint, types, generated types, build, unit 1102/1102 at each of three clocks (today, 2027-01-01, 2027-03-15), browser 144/144 |
 
 The three card numbers the search shows are invented: two are the public test numbers for cards, and one is a date.
@@ -117,13 +119,9 @@ The three card numbers the search shows are invented: two are the public test nu
   test had no cards. The four tests with that clean-up now try again. Shown apart from the app: with another program
   writing all the time, 49 of 150 deletes failed without the retry and 1 with it.
 - Full run 4 on 0b9df6b, 0 behind main (846a4e3): all passed, exit 0. Unit 1102/1102 at each clock, browser 144/144.
+- 2026-12-25, after Josh's answer: main had not moved (846a4e3) and only docs/claude/chain.md and this file changed since
+  0b9df6b, so the full check was not run again. Landed on main with the merge commit "[Merge] CC18 (".
 
 ## PICK UP HERE
 
-Everything in the spec is built. CC18 waits on Q1 and is not merged. When Q1 has an answer:
-
-1. `git fetch origin`. If main moved, rebase onto it.
-2. If the answer is C, take the addresses out of the files (`git grep` for them; the intake one is also a default in
-   src/lib/feeds/gmail.ts, so first make sure the installed copy has it saved in Settings).
-3. If anything but docs changed since the commit tested (0b9df6b), run `sh scripts/check-all.sh` again.
-4. Merge with --no-ff, "[Merge] CC18 (", the commit tested, the counts, [skip ci]. Record it in chain.md and here. Stop.
+Nothing left to build. CC18 is the last build in the chain. What is left is Josh's: docs/guides/assistant_go_live.md.

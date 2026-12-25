@@ -22,7 +22,7 @@
 | 16 | CC16 | cc16-receipts-audit | docs/specs/CC16-BUILD-SPEC.md | Assistant 6 | Landed |
 | 19 | CC19, built between CC16 and CC17 | cc19-spam-voicemail-links | docs/specs/CC19-BUILD-SPEC.md | Assistant 2, 3, 5 | Landed |
 | 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Landed |
-| 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Queued |
+| 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Landed |
 
 CC13 to CC18 follow docs/specs/ASSISTANT-HANDOFF.md, run on the Mac mini in their own clone, back to back, each
 depending on the one before it. Specs not on main yet are on origin/docs/next-builds.
@@ -148,18 +148,19 @@ Assistant plan, CC13 to CC18 (verbatim, Eastern time; what each one means is in 
   change that 5. a". Meaning: report spam behind a switch that needs a passing self-test; voicemail beside its missed call and
   in the sweep, its spam reported the same way; every hand step carries a link; a link is enough for a changed delivery
   until EZ Binder can edit an appointment; built right after CC16. Built in CC19 (its spec section 0 has the questions).
+- 2026-12-25 00:56, answer to CC18-ASK-1 (two of his own email addresses are in this public repo and its history): "land now
+  and after testing turn the repo private. i dont want to pay for hours when testing and revising". Meaning: CC18 lands as it
+  is; the repo stays public while Josh tests and revises, then he makes it private (step 9 of the go-live guide).
 
 Older rules replaced by the Assistant handoff section 2: builds in Codespaces, landing on a GitHub Actions run, "nothing
 calls Claude except Sync", "the app never sends email", EZ Binder only through the S156 key, Duet writing to the kanban.
 
 ## What waits on Josh
 
-- CC18-ASK-1 in docs/sessions/CC18-status.md: the last search found two of Josh's own email addresses in this public repo, there
-  since CC4 and CC11. CC18 is built and tested (0b9df6b: unit 1102/1102 at each of three clocks, browser 144/144) and is not
-  merged until he answers.
 - Going live: docs/guides/assistant_go_live.md is the one guide to follow, step by step. It says when to open each of the
   other guides named below, when to stop the old scheduled checks, and how to make the repo private.
-- Switching command-center and build-control to private when the build is complete.
+- Switching command-center and build-control to private once Josh has finished testing and revising (Josh, 2026-12-25 00:56):
+  step 9 of docs/guides/assistant_go_live.md. Until then two of his email addresses can be read in this repo and its history.
 - Weekly build budget limit (tokens), after the first week of real usage. Until set, usage is recorded with no hold.
 - Tunnel account for remote access (CC1 guide says which and how).
 - After CC13 lands: run the installer once on the Mac mini. It moves the app from port 3000 to 3100 and turns on the
@@ -227,6 +228,14 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## Landings
 
+- CC18, 2026-12-25. Merge "[Merge] CC18 (personal items and go-live)" into main. Landed on the local checks, no Actions run:
+  `sh scripts/check-all.sh` on 0b9df6b, exit 0: lint, types, generated types, build, unit 1102/1102 at each of three clocks
+  (today, 2027-01-01, 2027-03-15), browser 144/144. The branch was 0 behind main (846a4e3). Only docs/ changed after the
+  tested commit. Spec checks 1 to 5 and 7 passed. Check 6 wanted no personal data and found two of Josh's own email addresses,
+  in the repo since CC4 and CC11; he answered to land (CC18-ASK-1). Evidence in docs/sessions/CC18-status.md. Migration
+  0017_personal lands with the code: reminders, reminder_log, lists, list_items, idx_list_items_list, hand_overs,
+  personal_mail, packages, trips, trip_parts, old_check_days. All five new switches are off. No real outside call was made.
+  This is the last build in the chain. Waits on Josh are listed above.
 - CC17, 2026-12-24. Merge "[Merge] CC17 (jobs and the day)" into main. Landed on the local checks, no Actions run:
   `sh scripts/check-all.sh` on 17fc7f4, exit 0: lint, types, generated types, build, unit 1017/1017 at each of three clocks
   (today, 2027-01-01, 2027-03-15), browser 133/133. The branch was 0 behind main (a545682). Only docs/ changed after the
