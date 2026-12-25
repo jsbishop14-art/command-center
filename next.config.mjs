@@ -10,6 +10,8 @@ const nextConfig = {
     serverComponentsExternalPackages: ["better-sqlite3"],
     // Runs src/instrumentation.ts when the server starts (the Assistant's timer, CC13).
     instrumentationHook: true,
+    // Photos and PDFs of receipts, and statements, are dropped on a screen (CC16). Ten at most at a time.
+    serverActions: { bodySizeLimit: "30mb" },
   },
 };
 

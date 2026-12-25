@@ -1,6 +1,8 @@
 import { overrideCap } from "@/lib/claude/usage";
+import { fileOverhead, filePersonal, pickJob, putBack } from "@/lib/receipts/enter";
+import { receiptOfNeeds } from "@/lib/receipts/store";
 import { SettingError } from "@/lib/assistant/settings";
-import { finishNeedsYou, getNeedsItem, maySee, type NeedsItem } from "./store";
+import { finishNeedsYou, getNeedsItem, maySee, updateNeedsYou, type NeedsItem } from "./store";
 import type { Role } from "@/lib/users";
 import { dismissThread } from "@/lib/texts/store";
 import { reportSpam } from "@/lib/sweep/commands";
@@ -20,7 +22,26 @@ const sweepItem = (item: NeedsItem): SweepItem => {
   return i;
 };
 
-const HANDLERS: Record<string, (item: NeedsItem, by: string, draft: string | null) => string | Promise<string>> = {
+const receipt = (item: NeedsItem): number => {
+  const r = receiptOfNeeds(item.id);
+  if (!r) throw new SettingError("That item is already closed.");
+  return r.id;
+};
+async function overhead(item: NeedsItem, by: string, again: boolean): Promise<string> {
+  const r = await fileOverhead(receipt(item), { again }, by);
+  if (r.kind === "done") return r.said;
+  // Looks already entered: only a second yes sends it.
+  updateNeedsYou(item.id, { detail: r.why, actions: item.actions.map((a) => (a.kind === "run" && a.run === "receipt-overhead" ? { ...a, label: "Overhead, send it anyway", run: "receipt-overhead-again" } : a)) });
+  throw new SettingError(`${r.why}. Nothing was sent.`);
+}
+
+// `arg` is what follows a colon in the button's own name, as the app wrote it.
+const HANDLERS: Record<string, (item: NeedsItem, by: string, draft: string | null, arg: string) => string | Promise<string>> = {
+  "receipt-job": (item, by, _draft, arg) => pickJob(receipt(item), arg, by),
+  "receipt-overhead": (item, by) => overhead(item, by, false),
+  "receipt-overhead-again": (item, by) => overhead(item, by, true),
+  "receipt-personal": (item, by) => filePersonal(receipt(item), by),
+  "receipt-back": (item, by) => putBack(receipt(item), by),
   "claude-cap-override": () => {
     overrideCap();
     return "Claude runs again until Monday at 2:00 AM.";
@@ -63,8 +84,9 @@ export function runNeedsAction(id: number, run: string, by: Role, draft: string 
   const item = getNeedsItem(id);
   if (!item || !maySee(item, by) || item.status !== "open") throw new SettingError("That item is already closed.");
   // Only a button this very item carries, never just any handler named by the browser.
-  if (!item.actions.some((a) => a.kind === "run" && a.run === run) || !Object.hasOwn(HANDLERS, run)) {
-    throw new SettingError("That button is not on this item.");
-  }
-  return HANDLERS[run](item, by, draft);
+  const [name, arg = ""] = run.split(/:(.*)/s);
+  const button = item.actions.find((a) => a.kind === "run" && a.run === run);
+  if (!button || !Object.hasOwn(HANDLERS, name)) throw new SettingError("That button is not on this item.");
+  if (button.josh && by !== "josh") throw new SettingError("Only Josh can do that.");
+  return HANDLERS[name](item, by, draft, arg);
 }

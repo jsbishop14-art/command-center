@@ -1935,6 +1935,22 @@ select:focus {
 .touch-urgent { grid-column: 1 / -1; padding: 12px 18px; border-radius: 14px; background: #b91c1c; color: #fff; font-size: 22px; font-weight: 600; }
 .nav a.active .nav-count { background: rgba(255, 255, 255, 0.2); color: #fff; }
 
+/* Receipts, statement audit and payments (CC16) */
+.receipt { padding: 12px 0; border-top: 1px solid rgba(22, 24, 29, 0.08); display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
+.receipt .title { font-weight: 600; }
+.receipt a { width: fit-content; }
+.receipt-note { padding: 8px 10px; border-left: 3px solid var(--accent); background: rgba(255, 255, 255, 0.5); }
+.receipt-fields { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.receipt-fields label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; min-width: 0; }
+.receipt-fields input, .receipt-fields select, .receipt-fields textarea { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(22, 24, 29, 0.2); background: rgba(255, 255, 255, 0.7); max-width: 100%; min-width: 0; }
+.receipt-lines { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.receipt-lines legend { padding: 0; font-weight: 600; margin-bottom: 4px; }
+.receipt-lines label { display: block; }
+.receipt-lines details { display: flex; flex-direction: column; gap: 6px; }
+.drop-zone { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 2px dashed rgba(22, 24, 29, 0.25); border-radius: 12px; cursor: pointer; }
+.drop-zone.over { border-color: var(--accent); background: rgba(255, 255, 255, 0.5); }
+.drop-zone input { max-width: 100%; }
+
 /* On a phone the menu is one row that scrolls sideways, so the screen itself is not below a long list
    (CC14: Open on iPhone is used there). */
 @media (max-width: 640px) {

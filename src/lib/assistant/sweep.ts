@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { easternStamp, easternWallToDate, nowEastern } from "@/lib/kanban/time";
 import type { StartedBy } from "@/lib/claude/usage";
+import { receiptsStep } from "@/lib/receipts/find";
 import { sweepStep } from "@/lib/sweep/run";
 import { featureOn } from "./features";
 import { clearProblem, raiseProblem } from "./problems";
@@ -13,7 +14,10 @@ import { getSweepSchedule, getSweepSince, SettingError, weekdayOf } from "./sett
 
 // What a sweep does. Each step runs only while its switch is on.
 export type SweepStep = { feature: string; label: string; run: (now: Date, startedBy: StartedBy) => Promise<string> };
-export const SWEEP_STEPS: SweepStep[] = [{ feature: "text_email_sweep", label: "Text and email sweep", run: sweepStep }];
+export const SWEEP_STEPS: SweepStep[] = [
+  { feature: "text_email_sweep", label: "Text and email sweep", run: sweepStep },
+  { feature: "receipts", label: "Receipts", run: receiptsStep },
+];
 
 const LOOK_BACK_DAYS = 7;
 const ON_TIME_MS = 5 * 60_000;

@@ -101,7 +101,7 @@ export function rankJobs(po: string, jobs: JobText[]): JobScore[] {
       if (number.length >= 3 && joined === number) score = 1;
       // Written as one word: "OAKSTKITCHEN".
       const name = wordsOf(j.name).join("");
-      if (joined.length >= 7 && name.length >= 7 && distance(joined, name) <= 2) score = Math.max(score, 1 - distance(joined, name) / 20);
+      if (said.length === 1 && joined.length >= 7 && name.length >= 7 && distance(joined, name) <= 2) score = Math.max(score, 1 - distance(joined, name) / 8);
       return { id: j.id, name: j.name, score };
     })
     .filter((j) => j.score > 0)

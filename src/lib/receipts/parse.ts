@@ -37,9 +37,10 @@ const ENDS: RegExp[] = [/[x*•…]{2,}[\s-]*(\d{4})\b/i, /\bend(?:ing|s)(?: in|
 function tenders(raw: string[]): Tender[] {
   const out: Tender[] = [];
   raw.forEach((line, i) => {
-    let last4 = ENDS.map((re) => re.exec(line)?.[1]).find(Boolean);
-    // A till that printed the whole number: only its end is taken.
-    if (!last4 && (BRAND.test(line) || BRAND.test(raw[i - 1] ?? ""))) last4 = /(?<!\d)(?:\d[ -]?){9,15}(\d{4})(?!\d)/.exec(line)?.[1];
+    // A till that printed the whole number: only its end is taken. Looked for first, so its beginning is never
+    // mistaken for the last four.
+    const whole = BRAND.test(line) || BRAND.test(raw[i - 1] ?? "") ? /(?<!\d)(?:\d[ -]?){9,15}(\d{4})(?!\d)/.exec(line)?.[1] : undefined;
+    const last4 = whole ?? ENDS.map((re) => re.exec(line)?.[1]).find(Boolean);
     if (!last4) return;
     const cents = amountAtEnd(line);
     const had = out.find((t) => t.last4 === last4);

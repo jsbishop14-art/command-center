@@ -1,5 +1,5 @@
 import { getSetting, setSetting } from "@/lib/kanban/state";
-import { markSweepSince, SettingError } from "./settings";
+import { getPeople, markSweepSince, SettingError } from "./settings";
 import { getHeartbeatAddress } from "./heartbeat-settings";
 import { connectorStatus, blockedTools } from "@/lib/ezconnector/state";
 import { liveAI } from "@/lib/sync/mode";
@@ -33,6 +33,7 @@ const allowed = (key: string) => (lastCheck()?.list.find((p) => p.key === key)?.
 const needsSweep = () => (switchOn("text_email_sweep") ? [] : ["Turn on the Text and email sweep"]);
 const needsCalendar = () => (mayWriteCalendar() ? [] : ["Connect the Josh work calendar again above, so it can be added to"]);
 const needsMailSend = () => (!allowedAddress("summary") ? ["Enter your work address below for the email"] : maySendMail() ? [] : ["Connect Gmail again above, so the summary can be emailed"]);
+const needsReceiptMail = () => (!allowedAddress("receipt") ? ["Enter the accounting receipt address below"] : maySendMail() ? [] : ["Connect Gmail again above, so overhead receipts can be forwarded"]);
 const needsEzb = () => (connectorStatus().state === "connected" ? [] : ["Connect EZ Binder below"]);
 
 export const FEATURES: FeatureDef[] = [
@@ -56,7 +57,7 @@ export const FEATURES: FeatureDef[] = [
   { key: "spam", build: "CC15", built: true, label: "Spam by confirmation", detail: "Hides likely spam from new numbers and asks you to confirm. Reporting it to Apple is done on your iPhone", setup: () => [...needsSweep(), ...needsTexts()] },
   { key: "prepare_it", build: "CC15", built: true, label: "Change orders and bids", detail: "Flags extra work and bids, with a Prepare it button", setup: () => needsSweep() },
 
-  { key: "receipts", build: "CC16", built: false, label: "Receipts", detail: "Job receipts to EZ Binder with the line item you confirm", tools: ["get_project", "create_expense", "list_expenses"] },
+  { key: "receipts", build: "CC16", built: true, label: "Receipts", detail: "Finds receipts in work email and dropped files. Job receipts go to EZ Binder with the line item you confirm, overhead to accounting", setup: () => [...needsList(), ...needsEzb(), ...(mailReady() ? [] : ["Connect Gmail above"]), ...(getPeople().cardEndings.length ? [] : ["Enter your business card endings below"]), ...needsReceiptMail()], tools: ["list_projects", "get_project", "create_expense", "list_expenses"] },
   { key: "statement_audit", build: "CC16", built: false, label: "Statement audit", detail: "A monthly check of bank and card statements", tools: ["list_expenses"] },
   { key: "payments", build: "CC16", built: false, label: "Payments", detail: "Prepares a client payment for you to approve", tools: ["prepare_payment", "approve_prepared_payment", "discard_prepared_payment"] },
   { key: "overdue_invoices", build: "CC16", built: false, label: "Overdue invoices", detail: "Lists what is past due", tools: ["list_open_receivables"] },
