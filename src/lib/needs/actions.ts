@@ -1,4 +1,6 @@
 import { overrideCap } from "@/lib/claude/usage";
+import { draftReminder } from "@/lib/money/followups";
+import { paymentOf, preparePayment, recordPayment, skipPayment, wasRecorded } from "@/lib/money/payments";
 import { fileOverhead, filePersonal, pickJob, putBack } from "@/lib/receipts/enter";
 import { receiptOfNeeds } from "@/lib/receipts/store";
 import { SettingError } from "@/lib/assistant/settings";
@@ -35,8 +37,20 @@ async function overhead(item: NeedsItem, by: string, again: boolean): Promise<st
   throw new SettingError(`${r.why}. Nothing was sent.`);
 }
 
+const payment = (item: NeedsItem): number => {
+  const p = paymentOf(sweepItem(item).id);
+  if (!p) throw new SettingError("That payment is no longer here.");
+  return p.id;
+};
+
 // `arg` is what follows a colon in the button's own name, as the app wrote it.
 const HANDLERS: Record<string, (item: NeedsItem, by: string, draft: string | null, arg: string) => string | Promise<string>> = {
+  "money-draft": (item, by) => draftReminder(item.id, by),
+  "payment-prepare": (item, by) => preparePayment(payment(item), by),
+  "payment-record": (item, by, draft) => recordPayment(payment(item), draft ?? "", by, new Date()),
+  "payment-was": (item, by) => wasRecorded(payment(item), true, by),
+  "payment-not": (item, by) => wasRecorded(payment(item), false, by),
+  "payment-skip": (item, by) => skipPayment(payment(item), by),
   "receipt-job": (item, by, _draft, arg) => pickJob(receipt(item), arg, by),
   "receipt-overhead": (item, by) => overhead(item, by, false),
   "receipt-overhead-again": (item, by) => overhead(item, by, true),

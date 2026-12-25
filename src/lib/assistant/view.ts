@@ -9,6 +9,8 @@ import { showKey } from "@/lib/texts/keys";
 import { Directory } from "@/lib/texts/people";
 import { lastCheck, myKey, urgentHours } from "@/lib/texts/settings";
 import { sweepSettings } from "@/lib/sweep/view";
+import { listAccounts } from "@/lib/audit/store";
+import { estimateDays } from "@/lib/money/followups";
 import { lastSweep, nextSlot } from "./sweep";
 
 // Everything the Assistant section of Settings shows.
@@ -27,8 +29,17 @@ export function assistantView(now: Date = new Date()) {
     connector: { ...connectorStatus(), on: on("ez_connector"), tools: toolCheck() },
     texts: { number: myKey() ? showKey(myKey()!) : "", hours: urgentHours(), check: lastCheck(), unmatched: new Directory().unmatched() },
     sweeping: sweepSettings(now),
+    money: { accounts: auditAccounts(), estimateDays: estimateDays() },
     installed: isInstalled(),
   };
+}
+
+function auditAccounts() {
+  const all = listAccounts();
+  return all.filter((a) => a.parentId === null).map((a) => {
+    const under = all.filter((c) => c.parentId === a.id);
+    return { id: a.id, name: a.name, kind: a.kind, last4: a.last4, cards: under.map((c) => `${c.name} (${c.last4})`), mapped: [a, ...under].filter((c) => c.mapping).map((c) => ({ id: c.id, name: c.name })) };
+  });
 }
 
 export type AssistantView = ReturnType<typeof assistantView>;

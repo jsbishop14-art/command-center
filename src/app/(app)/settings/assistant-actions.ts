@@ -11,6 +11,9 @@ import { PEOPLE_LISTS, setAlertHours, setPeople, setSweepSchedule, SettingError,
 import { runCheck } from "@/lib/texts/check";
 import { myKey, setMyNumber, setUrgentHours } from "@/lib/texts/settings";
 import { handleKey } from "@/lib/texts/keys";
+import { addAccount, forgetColumns, removeAccount } from "@/lib/audit/store";
+import { setEstimateDays } from "@/lib/money/followups";
+import { recheckCards } from "@/lib/receipts/find";
 import { setAllowedAddress } from "@/lib/mail/send";
 import { setDeliveryPerson } from "@/lib/sweep/land";
 import { allAutoOff, setAuto } from "@/lib/sweep/learn";
@@ -53,6 +56,7 @@ const DO: Record<string, (f: FormData, by: string) => string | Promise<string>> 
   },
   people: (f) => {
     setPeople(Object.fromEntries(PEOPLE_LISTS.map((k) => [k, text(f, k).split("\n")])) as PeopleSettings);
+    recheckCards(); // receipts set aside for a card that is now on the list
     return "Saved";
   },
   heartbeat: (f) => (setHeartbeatAddress(text(f, "address")) ? "Saved" : "Saved. The outage alert is off."),
@@ -81,6 +85,22 @@ const DO: Record<string, (f: FormData, by: string) => string | Promise<string>> 
   "auto-spam": (f, by) => {
     setAutoSpam(f.get("on") === "1", by);
     return f.get("on") === "1" ? "On" : "Off";
+  },
+  "account-add": (f, by) => {
+    onlyJosh(by);
+    return addAccount({ name: text(f, "name"), kind: text(f, "kind"), last4: text(f, "last4"), cards: text(f, "cards") });
+  },
+  "account-remove": (f, by) => {
+    onlyJosh(by);
+    return removeAccount(Number(f.get("id")));
+  },
+  "account-columns": (f, by) => {
+    onlyJosh(by);
+    return forgetColumns(Number(f.get("id")));
+  },
+  "estimate-days": (f) => {
+    setEstimateDays(text(f, "days"));
+    return "Saved";
   },
   "ez-test": async () => {
     const said = await testConnection();

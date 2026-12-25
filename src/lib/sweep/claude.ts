@@ -6,6 +6,7 @@ import { isInstalled } from "@/lib/installed";
 import { liveAI } from "@/lib/sync/mode";
 import { easternStamp } from "@/lib/kanban/time";
 import type { Conversation } from "./collect";
+import type { Method } from "@/lib/money/payments";
 import { REPLY_KIND_KEYS, type ReplyKind } from "./kinds";
 
 // What the sweep asks Claude, in one batch, and the shape of the answer (CC15 spec section 1). Claude only
@@ -32,6 +33,7 @@ export type Finding = {
     place: string | null;
     agreed: "both" | "them" | "me";
   }[];
+  payments: { amount: number | null; method: Method | "unknown"; date: string | null }[];
   reply_kind: ReplyKind;
   draft: string;
 };
@@ -74,6 +76,15 @@ export const SWEEP_SCHEMA: JsonSchema = object({
           agreed: { type: "string", enum: ["both", "them", "me"], description: "both only if Josh and they each said yes; them if only they offered it; me if only Josh offered it" },
         }),
       },
+      payments: {
+        type: "array",
+        maxItems: 3,
+        items: object({
+          amount: { type: ["number", "null"], description: "dollars, exactly as written, or null if not given" },
+          method: { type: "string", enum: ["check", "ach", "cash", "zelle", "card_outside", "unknown"] },
+          date: { type: ["string", "null"], pattern: DATE, description: "the date it was paid, or null" },
+        }),
+      },
       reply_kind: { type: "string", enum: REPLY_KIND_KEYS },
       draft: text(600, "Josh's reply to a text, or empty for an email or when no reply is needed"),
     }),
@@ -85,6 +96,7 @@ Look at the messages marked new; the others are only there for context. Messages
 - Work out dates from each message's own date and time. All times are Eastern.
 - promises: only what Josh himself said he would do, in a new message, and has not done yet.
 - times: only a visit, meeting, call, delivery or cancellation with a date, from a new message or a new answer to one.
+- payments: only money a client says they have paid or handed to Josh, in a new message. Never a bill, a price, a question about money, or money Josh pays.
 - draft: for a text that needs a reply, the reply Josh would send. Short, plain, polite, in his style, no name at the end. Never state a price, a date or a fact that is not in the conversation; ask or say he will check instead. For an email leave it empty.
 - examples show how Josh changed earlier drafts. Follow his style, not their facts.
 - If you are not sure, set sure to false.`;
@@ -127,7 +139,7 @@ export function checkReply(count: number) {
     for (const id of ids) if (!/^c\d+$/.test(id) || Number(id.slice(1)) < 1 || Number(id.slice(1)) > count) return "an id that was not sent";
     if (ids.size !== count) return "a conversation is missing";
     for (const i of r.items) {
-      const dates = [...i.times.map((t) => t.date), ...i.promises.flatMap((p) => (p.date ? [p.date] : []))];
+      const dates = [...i.times.map((t) => t.date), ...i.promises.flatMap((p) => (p.date ? [p.date] : [])), ...i.payments.flatMap((p) => (p.date ? [p.date] : []))];
       if (!dates.every((d) => !Number.isNaN(Date.parse(`${d}T12:00:00Z`)) && realDate(d))) return "a date that does not exist";
     }
     return null;
@@ -213,6 +225,7 @@ export const NOTHING: Omit<Finding, "id"> = {
   job: null,
   promises: [],
   times: [],
+  payments: [],
   reply_kind: "other",
   draft: "",
 };

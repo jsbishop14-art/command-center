@@ -102,6 +102,6 @@ describe("who may use the sweep's buttons", () => {
     const walk = (d: string) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.join(d, e.name))));
     walk(path.resolve(__dirname, "../../src/app/api"));
     expect(files.length).toBeGreaterThan(5); // the control
-    for (const f of files) expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/lib\/sweep|lib\/mail|summary\/actions|needs-you\/actions/);
+    for (const f of files) expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/lib\/sweep|lib\/mail|lib\/money|receipts\/enter|summary\/actions|needs-you\/actions/);
   });
 });

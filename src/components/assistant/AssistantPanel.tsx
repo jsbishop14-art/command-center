@@ -7,6 +7,7 @@ import type { AssistantView } from "@/lib/assistant/view";
 import { whenLabel } from "@/lib/when";
 import Meters from "./Meters";
 import TextsSettings from "@/components/texts/TextsSettings";
+import MoneySettings from "./MoneySettings";
 import SweepSettings from "@/components/sweep/SweepSettings";
 
 const initial: AssistantState = {};
@@ -208,7 +209,7 @@ export default function AssistantPanel({ view }: { view: AssistantView }) {
       </Act>
 
       <h3>People and cards</h3>
-      <p className="subtle">Work contacts, group chats and people to leave out are used by Texts and Missed calls. Card endings wait for a later build.</p>
+      <p className="subtle">Work contacts, group chats and people to leave out are used by Texts and Missed calls. Card endings decide which receipts belong to the business.</p>
       <Act what="people">
         <div className="people-grid">
           {PEOPLE.map((p) => (
@@ -224,6 +225,7 @@ export default function AssistantPanel({ view }: { view: AssistantView }) {
 
       <TextsSettings view={view.texts} Act={Act} Submit={Submit} />
       <SweepSettings view={view.sweeping} Act={Act} Submit={Submit} />
+      <MoneySettings view={view.money} Act={Act} Submit={Submit} />
 
       <h3>Pause Command Center</h3>
       <Act what="pause">

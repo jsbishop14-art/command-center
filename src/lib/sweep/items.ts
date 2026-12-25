@@ -126,7 +126,11 @@ export function settleThread(thread: string, exceptId: number | null, now: Date)
 export function forgetHidden(isHidden: (key: string) => boolean): void {
   for (const i of findItems("kind != 'spam' AND state != 'dropped' AND thread NOT LIKE 'g:%'")) {
     if (!isHidden(i.data.key)) continue;
+    // A payment EZ Binder has prepared stays until he records it or skips it, or it would be stuck there.
+    const paid = i.kind === "payment" ? (getDb().prepare("SELECT state FROM payments WHERE item_id = ?").get(i.id) as { state: string } | undefined)?.state : undefined;
+    if (paid && ["preparing", "prepared", "recording"].includes(paid)) continue;
     getDb().transaction(() => {
+      getDb().prepare("DELETE FROM payments WHERE item_id = ? AND state = 'found'").run(i.id);
       updateItem(i.id, { state: "dropped", needsId: null, draft: null, outcome: "", data: { ...i.data, quote: "", name: "" } });
       getDb().prepare("UPDATE sweep_items SET title = '', detail = '' WHERE id = ?").run(i.id);
       removeNeedsYou(SWEEP_SOURCE, String(i.id));

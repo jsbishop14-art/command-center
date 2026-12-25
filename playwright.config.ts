@@ -46,6 +46,7 @@ export default defineConfig({
       // CC15: invented Gmail, calendars and Claude answers, shared with the tests through these files.
       CC_STUB_GOOGLE: path.resolve(".e2e/google.json"),
       CC_STUB_SWEEP: path.resolve(".e2e/sweep.json"),
+      CC_STUB_EZB: path.resolve(".e2e/ezb.json"), // CC16: EZ Binder's money side
       NODE_ENV: "production",
     },
   },

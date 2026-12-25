@@ -20,7 +20,7 @@ with open(os.path.join(folder, "answers.json")) as f:
 
 NOTHING = {
     "asks": "Nothing asked", "needs_reply": False, "sure": True, "spam": False, "lead": False, "payment": False,
-    "extra_work": "none", "job": None, "promises": [], "times": [], "reply_kind": "other", "draft": "",
+    "extra_work": "none", "job": None, "promises": [], "times": [], "payments": [], "reply_kind": "other", "draft": "",
 }
 if "raw" in answers:
     reply = answers["raw"]

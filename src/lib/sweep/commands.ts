@@ -1,6 +1,8 @@
 import { getDb } from "@/lib/db";
 import { nowEastern } from "@/lib/kanban/time";
 import { featureOn } from "@/lib/assistant/features";
+import { SettingError } from "@/lib/assistant/settings";
+import { paymentOf, recordPayment, skipPayment } from "@/lib/money/payments";
 import { finishNeedsYou } from "@/lib/needs/store";
 import { selfChat } from "@/lib/texts/follow";
 import { readMessages, ScriptError } from "@/lib/texts/script";
@@ -65,10 +67,18 @@ export async function runCommands(text: string, at: Date, now: Date): Promise<st
     else if ((c.do === "spam") !== (item.kind === "spam") && c.do !== "skip") said.push(item.kind === "spam" ? `${name}: that is likely spam. Reply ${label(item)} to report it` : `${name}: that one is not marked as spam`);
     else if (c.do === "skip") {
       if (item.kind === "spam") said.push(`${name}: open Command Center to say it is not spam`);
-      else if (skipItem(item, "josh", now)) skipped.push(name);
+      else if (item.kind === "payment") {
+        const p = await payment(() => skipPayment(paymentOf(item.id)!.id, "josh", now));
+        if (p.ok) skipped.push(name);
+        else said.push(`${name}: ${p.said}`);
+      } else if (skipItem(item, "josh", now)) skipped.push(name);
     } else if (c.do === "spam") {
       reportSpam(item, "josh", now);
       spam.push(name);
+    } else if (item.kind === "payment") {
+      // Its number is his yes, quoted as he wrote it, and only counts after it was prepared.
+      const p = c.do === "edit" ? { ok: false, said: "a payment is changed in Command Center" } : await payment(() => recordPayment(paymentOf(item.id)!.id, text, "josh", at, now));
+      said.push(`${name}: ${p.said}`);
     } else {
       const r = await sendDraft(item.id, c.do === "edit" ? c.text : null, "josh", now);
       if (r.kind === "sent") sent.push(name);
@@ -85,6 +95,15 @@ export async function runCommands(text: string, at: Date, now: Date): Promise<st
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+async function payment(go: () => Promise<string>): Promise<{ ok: boolean; said: string }> {
+  try {
+    return { ok: true, said: (await go()).replace(/\.$/, "") };
+  } catch (e) {
+    if (!(e instanceof SettingError)) throw e;
+    return { ok: false, said: e.message.replace(/\.$/, "") };
+  }
 }
 
 export function reportSpam(item: SweepItem, by: string, now: Date): void {
