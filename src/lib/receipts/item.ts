@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { nowEastern } from "@/lib/kanban/time";
+import { jobPlace, linkTo } from "@/lib/links";
 import { addNeedsYou, closeOwnItem, getNeedsItem, updateNeedsYou, type NeedsAction } from "@/lib/needs/store";
 import type { Line } from "@/lib/ezconnector/answer";
 import { findReceipts, getReceipt, updateReceipt, type Receipt } from "./store";
@@ -49,8 +50,8 @@ export function suggest(id: number, jobs: OpenJob[] = openJobs()): Line[] | null
 const page = (r: Receipt) => `/receipts?r=${r.id}#r${r.id}`;
 
 function buttons(r: Receipt): NeedsAction[] {
-  if (r.state === "check") return [{ kind: "link", label: "Open", href: page(r) }];
-  if (r.state === "entering") return [{ kind: "link", label: "Open", href: page(r) }];
+  if (r.state === "check") return [linkTo(jobPlace(r.projectId)), { kind: "link", label: "Open", href: page(r) }];
+  if (r.state === "entering") return [linkTo(r.filedAs === "overhead" ? { to: "sent" } : jobPlace(r.projectId)), { kind: "link", label: "Open", href: page(r) }];
   const others: NeedsAction[] =
     r.source === "statement"
       ? [{ kind: "run", label: "Send back to the audit", run: "receipt-back", josh: true }]

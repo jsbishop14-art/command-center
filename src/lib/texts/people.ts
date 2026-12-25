@@ -7,6 +7,7 @@ import { listContacts, listDealRows } from "@/lib/deals/store";
 import type { Contact } from "@/lib/deals/types";
 import { listJobs } from "@/lib/ezbinder/store";
 import { readTool } from "@/lib/ezconnector/client";
+import { ezLink } from "@/lib/links";
 import { addressOf, linesIn, records, str, type Loose } from "@/lib/ezconnector/answer";
 import { connectorStatus } from "@/lib/ezconnector/state";
 import { getMark } from "@/lib/phone/store";
@@ -227,6 +228,7 @@ export async function refreshJobs(now: Date = new Date()): Promise<boolean> {
       number: String(p.project_number ?? project.project_number ?? ""),
       address: addressOf(project) || addressOf(p),
       lines: JSON.stringify(linesIn(answer)),
+      link: ezLink(str(p.link)) || ezLink(str(project.link)),
       at: nowEastern(now),
     });
   }
@@ -234,7 +236,7 @@ export async function refreshJobs(now: Date = new Date()): Promise<boolean> {
   const db = getDb();
   db.transaction(() => {
     db.prepare("DELETE FROM texts_jobs").run();
-    const add = db.prepare("INSERT INTO texts_jobs (project_id, name, client_id, client_name, client_keys, number, address, lines, checked_at) VALUES (@id, @name, @clientId, @clientName, @keys, @number, @address, @lines, @at)");
+    const add = db.prepare("INSERT INTO texts_jobs (project_id, name, client_id, client_name, client_keys, number, address, lines, link, checked_at) VALUES (@id, @name, @clientId, @clientName, @keys, @number, @address, @lines, @link, @at)");
     for (const r of rows) add.run(r);
     setSetting(JOBS_CHECKED, todayEastern(now));
   })();

@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { nowEastern } from "@/lib/kanban/time";
 import { featureOn, switchOn } from "@/lib/assistant/features";
+import { linkTo } from "@/lib/links";
 import { clearProblem, raiseProblem } from "@/lib/assistant/problems";
 import { addNeedsYou, forgetMessageText, settleNeedsYou } from "@/lib/needs/store";
 import { forgetHidden } from "@/lib/sweep/items";
@@ -290,7 +291,7 @@ export function offerToAdd(): void {
       title: `${who.name} is work but not in EZ Binder`,
       detail: "Add them as a lead or client, or open EZ Binder to add a sub or vendor.",
       onlyJosh: true,
-      actions: [{ kind: "link", label: "Add them", href: `/texts?t=${encodeURIComponent(key)}#add` }],
+      actions: [{ kind: "link", label: "Add them", href: `/texts?t=${encodeURIComponent(key)}#add` }, linkTo({ to: "ezbinder" })],
     });
   }
 }

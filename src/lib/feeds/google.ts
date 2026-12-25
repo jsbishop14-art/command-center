@@ -134,6 +134,12 @@ function publicBaseUrl(): string {
   );
 }
 
+// The app's own address when Josh's phone can open it, or null when only this Mac can.
+export function publicAddress(): string | null {
+  const base = publicBaseUrl().replace(/\/$/, "");
+  return /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?$/i.test(base) ? base : null;
+}
+
 // The redirect URI Josh registers in Google. Shown in Settings; works at localhost on the Mac mini
 // and through the tunnel hostname (set public_base_url / CC_PUBLIC_URL to the tunnel host) (spec §3).
 export function googleRedirectUri(): string {

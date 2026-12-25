@@ -4,6 +4,7 @@ import { featureOn } from "@/lib/assistant/features";
 import type { Conversation, Line } from "./collect";
 import type { Finding } from "./claude";
 import type { ReplyKind } from "./kinds";
+import type { Appointment } from "@/lib/ezconnector/appointments";
 import type { Method } from "@/lib/money/payments";
 import { money } from "@/lib/receipts/words";
 
@@ -32,6 +33,10 @@ export type ItemData = {
   cents?: number | null; // a payment they say they made
   method?: Method | null;
   neverAuto?: string | null; // why this reply may not send by itself
+  appointment?: Appointment | null; // the one in EZ Binder this delivery is about, on one item at a time
+  moved?: boolean; // this item asks him to move that appointment
+  gone?: boolean; // a later item took it over, or he pressed Revert
+  go?: string[]; // links for the summary's line, when a finished item still leaves him a step
 };
 export type Plan = { kind: ItemKind; title: string; detail: string; job: string | null; data: ItemData; draft: string | null; replyKind: ReplyKind | null };
 export type JobRef = { id: string; name: string };
@@ -160,7 +165,7 @@ export function plan(c: Conversation, f: Finding, jobs: JobRef[], now: Date): Pl
 
   if (f.extra_work !== "none" && featureOn("prepare_it")) {
     const what = f.extra_work === "sub_bid" ? "sent a bid" : "asked for extra work";
-    out.push(make("extra", `${c.name} ${what}: ${f.asks}`, {}, { extra: f.extra_work }));
+    out.push(make("extra", `${c.name} ${what}: ${f.asks}`, {}, { extra: f.extra_work, projectId: job?.id ?? null }));
   }
 
   if (f.lead && !c.known && featureOn("leads")) {

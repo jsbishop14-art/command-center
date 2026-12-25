@@ -1148,6 +1148,41 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    id: "0015_voicemail_links",
+    expects: [
+      { type: "table", name: "voicemails" },
+      { type: "table", name: "spam_reports" },
+    ],
+    up: (db) => {
+      db.exec(`
+        -- EZ Binder's own link to the job (CC19 spec section 3). Read again at the next look.
+        ALTER TABLE texts_jobs ADD COLUMN link TEXT NOT NULL DEFAULT '';
+        DELETE FROM app_settings WHERE key = 'texts_jobs_checked';
+
+        -- The voicemails on this Mac (CC19 spec section 2): who, when and how long. Never what was said and
+        -- never the recording: those are read from the Mac again each time.
+        CREATE TABLE voicemails (
+          row_id   INTEGER PRIMARY KEY,           -- the Mac's own number for it
+          key      TEXT NOT NULL,                 -- the person, as in texts/keys.ts; '' for a hidden number
+          at       TEXT NOT NULL,
+          seconds  INTEGER NOT NULL DEFAULT 0,
+          words    INTEGER NOT NULL DEFAULT 0,    -- 1 = it has a transcript
+          done_at  TEXT                           -- called back, or no call back needed
+        );
+
+        -- Spam reported to Apple from this Mac, or why it was not (CC19 spec sections 1 and 2).
+        CREATE TABLE spam_reports (
+          kind   TEXT NOT NULL CHECK (kind IN ('text', 'voicemail')),
+          ref    TEXT NOT NULL,                   -- the person's key, or the voicemail's row_id
+          state  TEXT NOT NULL CHECK (state IN ('trying', 'reported', 'failed')),
+          why    TEXT NOT NULL DEFAULT '',
+          at     TEXT NOT NULL,
+          PRIMARY KEY (kind, ref)
+        );
+      `);
+    },
+  },
 ];
 
 // Other inbox/email settings (handoff §2, §2.1, §8.7) live in app_settings (migration 0002), a

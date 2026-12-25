@@ -163,6 +163,7 @@ export function ReceiptRow({ r, mine, label }: { r: ReceiptCard; mine: boolean; 
       <div className="title">{r.name}</div>
       {label ? <div>{label}</div> : null}
       <Facts r={r} />
+      {r.fix && r.note ? <a href={r.fix.href} target="_blank" rel="noreferrer">{r.fix.label}</a> : null}
       {mine && buttons.length ? (
         <div className="needs-actions">
           {buttons.map(([v, words]) => (

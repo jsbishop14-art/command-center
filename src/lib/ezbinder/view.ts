@@ -1,5 +1,6 @@
 import { todayEastern } from "@/lib/kanban/time";
 import { getArSummary, listJobs, listTasks } from "./store";
+import { go, jobPlace } from "@/lib/links";
 import { openProposals, type Proposal } from "./proposals";
 import { weekdays, daysFrom } from "./dates";
 import type { EzbJob, EzbTask } from "./types";
@@ -120,7 +121,7 @@ export function jobMoney(j: EzbJob): string {
 }
 
 // A proposal's human line for the schedule list beneath the grid, newest first.
-export type ProposalLine = { id: number; source: "josh" | "rule" | "claude"; text: string; note: string };
+export type ProposalLine = { id: number; source: "josh" | "rule" | "claude"; text: string; note: string; href: string };
 export function proposalLines(): ProposalLine[] {
   return openProposals()
     .map((p) => ({
@@ -128,6 +129,7 @@ export function proposalLines(): ProposalLine[] {
       source: p.source,
       text: `Proposed by ${sourceLabel(p.source)} · ${p.toStart} → ${p.toEnd}`,
       note: p.note,
+      href: go(jobPlace(p.jobId)),
     }))
     .reverse();
 }

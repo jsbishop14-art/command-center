@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { featureOn } from "@/lib/assistant/features";
+import { go, jobPlace } from "@/lib/links";
 import { listDue, type Follow } from "@/lib/money/followups";
 import { listPayments, METHODS } from "@/lib/money/payments";
 import { getSetting } from "@/lib/kanban/state";
@@ -46,7 +47,7 @@ export default function FollowUps({ viewer }: { viewer: Role }) {
           {payments.map((p) => (
             <div key={p.id} className="receipt" data-testid={`payment-${p.id}`}>
               <div className="title">{p.client}, {p.label}{p.projectName ? `, ${p.projectName}` : ""}</div>
-              <div>{STATE[p.state]}{p.doneAt ? `, ${day(p.doneAt)}` : ""}</div>
+              <div>{STATE[p.state]}{p.doneAt ? `, ${day(p.doneAt)}` : ""}{p.state === "recording" ? <> <a href={go(jobPlace(p.projectId))} target="_blank" rel="noreferrer">Open in EZ Binder</a></> : null}</div>
               {p.readBack && p.state !== "found" ? <div className="subtle">EZ Binder read back: {p.readBack}</div> : null}
               {p.said ? <div className="subtle">Approved with: &ldquo;{p.said}&rdquo;</div> : null}
               {p.needs ? <div className="receipt-note">{p.needs.replace(" on the Money screen first", " below first")}</div> : null}

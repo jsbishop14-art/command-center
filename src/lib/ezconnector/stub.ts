@@ -27,6 +27,7 @@ type StubState = {
   requests: string[];
   people: StubPerson[]; // what search_contacts and search_subcontractors know
   team: { id: string; name: string }[]; // what get_project_team knows, for every job
+  noLinks: boolean; // a new appointment's answer has no id and no link
 };
 type StubPerson = { id: string; tool: "search_contacts" | "search_subcontractors"; [field: string]: string };
 
@@ -107,6 +108,7 @@ function fresh(): StubState {
     refresh: new Set(),
     calls: [],
     requests: [],
+    noLinks: false,
     team: [{ id: "00000000-0000-4000-8000-0000000000d1", name: "Sample Helper" }],
     people: [
       { id: "00000000-0000-4000-8000-0000000000c1", tool: "search_contacts", contact_type: "client", first_name: "Sample", last_name: "Client", mobile: "(561) 555-0111" },
@@ -233,7 +235,9 @@ function mcp(s: StubState, init: RequestInit): Response {
         : name === "get_project_team"
           ? { team: s.team }
         : name === "list_projects"
-      ? { projects: [{ id: "00000000-0000-4000-8000-000000000001", name: "Sample Kitchen" }, { id: "00000000-0000-4000-8000-000000000002", name: "Sample Pool House" }] }
+      ? { projects: [{ id: "00000000-0000-4000-8000-000000000001", name: "Sample Kitchen", link: `${SITE}/projects/00000000-0000-4000-8000-000000000001` }, { id: "00000000-0000-4000-8000-000000000002", name: "Sample Pool House" }] }
+      : name === "create_appointment" && !s.noLinks
+        ? { appointment: { id: "00000000-0000-4000-8000-0000000000a1", title: args.title, link: `${SITE}/calendar?appointment=00000000-0000-4000-8000-0000000000a1` } }
       : { ok: true };
   return reply({ content: [{ type: "text", text: JSON.stringify(data) }] });
 }

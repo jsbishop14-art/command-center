@@ -69,9 +69,9 @@ export default function NeedsItemRow({ item, snoozeDefault }: { item: NeedsItem;
             <Btn key={a.label} value={`run:${a.run}`} kind="accent" testid={`needs-run-${a.run}`}>
               {a.label}
             </Btn>
-          ) : a.href.startsWith("/api/") ? (
+          ) : /^\/(api|go)\//.test(a.href) ? (
             // A route that redirects elsewhere needs a full page load, not an in-app one.
-            <a key={a.label} className="btn accent" href={a.href}>
+            <a key={a.label} className="btn accent" href={a.href} {...(a.href.startsWith("/go/") ? { target: "_blank", rel: "noreferrer" } : {})}>
               {a.label}
             </a>
           ) : (

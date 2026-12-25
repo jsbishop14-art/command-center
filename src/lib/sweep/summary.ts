@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { nowEastern } from "@/lib/kanban/time";
 import { featureOn } from "@/lib/assistant/features";
+import { outside, withoutLinks } from "@/lib/links";
 import { clearProblem, raiseProblem } from "@/lib/assistant/problems";
 import { alertsAllowed } from "@/lib/assistant/settings";
 import { GoogleError } from "@/lib/mail/api";
@@ -82,21 +83,30 @@ export function countsLine(c: Counts): string {
 }
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+// The links of an item, each whole and on its own line. A thread in the app is left out when answering the
+// summary with the number is all there is to do.
+function linkLines(i: SweepItem): string {
+  const needs = needsOf(i);
+  const bySending = !!needs?.draft && !!i.draft && i.channel === "text" && i.kind !== "extra";
+  const hrefs = needs?.status === "open" ? needs.actions.flatMap((a) => (a.kind === "link" && !(bySending && a.href.startsWith("/texts")) ? [a.href] : [])) : (i.data.go ?? []);
+  return [...new Set(hrefs.map(outside).filter(Boolean))].map((l) => `\n${l}`).join("");
+}
 export const label = (i: SweepItem) => `${i.kind === "spam" ? "J" : ""}${i.number}`;
 
 function itemLines(i: SweepItem, full: boolean): string {
   const needs = needsOf(i)!;
-  const head = `${label(i)}. ${clip(needs.title, full ? 400 : 140)}${i.job ? ` (${i.job})` : ""}`;
+  const head = `${label(i)}. ${clip(withoutLinks(needs.title), full ? 400 : 140)}${i.job ? ` (${i.job})` : ""}`;
   const draft = needs.draft && i.draft && i.kind !== "extra" ? `\n   Reply: "${clip(needs.draft, full ? 4000 : 220)}"` : "";
-  const detail = needs.detail && (full || !draft) ? `\n   ${clip(needs.detail, full ? 1000 : 120)}` : "";
-  return head + draft + detail;
+  const detail = needs.detail && (full || !draft) ? `\n   ${clip(withoutLinks(needs.detail), full ? 1000 : 120)}` : "";
+  return head + draft + detail + linkLines(i);
 }
 
 // Put together from the items as they are now, so one he already closed in the app is not offered.
 export function summaryWords(s: Summary, full: boolean): { text: string; counts: Counts } {
   const items = findItems("summary_id = ?", s.id);
   const open = items.filter((i) => i.number !== null && needsOf(i)?.status === "open").sort((a, b) => a.number! - b.number!);
-  const said = items.filter((i) => i.outcome).map((i) => i.outcome);
+  const said = items.filter((i) => i.outcome);
   const counts: Counts = { ...s.counts, need: open.filter((i) => i.kind !== "spam").length, spam: open.filter((i) => i.kind === "spam").length };
   const shown = full ? open : open.slice(0, TEXT_ITEMS);
   const doneShown = full ? said : said.slice(0, 5);
@@ -105,7 +115,7 @@ export function summaryWords(s: Summary, full: boolean): { text: string; counts:
     counts.review ? `Your 60-day review list is ready. Nothing on it is done until you approve it in Command Center, Summary.` : "",
     ...shown.map((i) => itemLines(i, full)),
     open.length > shown.length ? `and ${open.length - shown.length} more in Command Center` : "",
-    doneShown.length ? `Done for you:\n${doneShown.map((d) => `- ${clip(d, full ? 1000 : 140)}`).join("\n")}` : "",
+    doneShown.length ? `Done for you:\n${doneShown.map((d) => `- ${clip(withoutLinks(d.outcome), full ? 1000 : 140)}${linkLines(d)}`).join("\n")}` : "",
     said.length > doneShown.length ? `and ${said.length - doneShown.length} more done, in Command Center` : "",
     full ? "Answer the text, or use Needs you in Command Center." : HELP,
   ];
