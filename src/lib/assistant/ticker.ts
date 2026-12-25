@@ -6,6 +6,7 @@ import { sweepTick } from "./sweep";
 import { textsTick } from "@/lib/texts/follow";
 import { commandsTick } from "@/lib/sweep/commands";
 import { sweepUpkeep } from "@/lib/sweep/run";
+import { auditTick } from "@/lib/audit/store";
 
 // The app's own timer for the Assistant, started once when the server starts (src/instrumentation.ts).
 // Every part checks its own switch, so with every switch off a tick does nothing.
@@ -22,6 +23,7 @@ export async function tick(now: Date = new Date()): Promise<void> {
       await commandsTick(now);
     },
     () => sweepUpkeep(now),
+    () => auditTick(now),
     () => (switchOn("needs_you") ? askForCapIfDue(now) : false),
   ];
   // Side by side, so a slow part (EZ Binder not answering) never delays the outage-alert call.

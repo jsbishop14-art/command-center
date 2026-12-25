@@ -1950,6 +1950,10 @@ select:focus {
 .drop-zone { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 2px dashed rgba(22, 24, 29, 0.25); border-radius: 12px; cursor: pointer; }
 .drop-zone.over { border-color: var(--accent); background: rgba(255, 255, 255, 0.5); }
 .drop-zone input { max-width: 100%; }
+.audit-card { padding: 12px 0 12px 12px; margin-top: 12px; border-left: 3px solid rgba(22, 24, 29, 0.12); }
+.audit-press { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.audit-decide { display: flex; flex-direction: column; gap: 8px; }
+.audit-scroll { overflow-x: auto; }
 
 /* On a phone the menu is one row that scrolls sideways, so the screen itself is not below a long list
    (CC14: Open on iPhone is used there). */

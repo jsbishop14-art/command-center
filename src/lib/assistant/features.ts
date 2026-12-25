@@ -1,3 +1,4 @@
+import { getDb } from "@/lib/db";
 import { getSetting, setSetting } from "@/lib/kanban/state";
 import { getPeople, markSweepSince, SettingError } from "./settings";
 import { getHeartbeatAddress } from "./heartbeat-settings";
@@ -34,6 +35,7 @@ const needsSweep = () => (switchOn("text_email_sweep") ? [] : ["Turn on the Text
 const needsCalendar = () => (mayWriteCalendar() ? [] : ["Connect the Josh work calendar again above, so it can be added to"]);
 const needsMailSend = () => (!allowedAddress("summary") ? ["Enter your work address below for the email"] : maySendMail() ? [] : ["Connect Gmail again above, so the summary can be emailed"]);
 const needsReceiptMail = () => (!allowedAddress("receipt") ? ["Enter the accounting receipt address below"] : maySendMail() ? [] : ["Connect Gmail again above, so overhead receipts can be forwarded"]);
+const hasAuditAccounts = () => !!getDb().prepare("SELECT 1 FROM audit_accounts WHERE removed_at IS NULL").get();
 const needsEzb = () => (connectorStatus().state === "connected" ? [] : ["Connect EZ Binder below"]);
 
 export const FEATURES: FeatureDef[] = [
@@ -58,7 +60,7 @@ export const FEATURES: FeatureDef[] = [
   { key: "prepare_it", build: "CC15", built: true, label: "Change orders and bids", detail: "Flags extra work and bids, with a Prepare it button", setup: () => needsSweep() },
 
   { key: "receipts", build: "CC16", built: true, label: "Receipts", detail: "Finds receipts in work email and dropped files. Job receipts go to EZ Binder with the line item you confirm, overhead to accounting", setup: () => [...needsList(), ...needsEzb(), ...(mailReady() ? [] : ["Connect Gmail above"]), ...(getPeople().cardEndings.length ? [] : ["Enter your business card endings below"]), ...needsReceiptMail()], tools: ["list_projects", "get_project", "create_expense", "list_expenses"] },
-  { key: "statement_audit", build: "CC16", built: false, label: "Statement audit", detail: "A monthly check of bank and card statements", tools: ["list_expenses"] },
+  { key: "statement_audit", build: "CC16", built: true, label: "Statement audit", detail: "On the 1st, a pinned item to check last month's bank and card statements. It stays until every account is reconciled", setup: () => [...needsList(), ...needsEzb(), ...(hasAuditAccounts() ? [] : ["Add your bank and card accounts below"])], tools: ["list_expenses"] },
   { key: "payments", build: "CC16", built: false, label: "Payments", detail: "Prepares a client payment for you to approve", tools: ["prepare_payment", "approve_prepared_payment", "discard_prepared_payment"] },
   { key: "overdue_invoices", build: "CC16", built: false, label: "Overdue invoices", detail: "Lists what is past due", tools: ["list_open_receivables"] },
   { key: "estimate_followups", build: "CC16", built: false, label: "Estimate follow-ups", detail: "Sent estimates with no answer", tools: ["list_estimates"] },
