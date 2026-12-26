@@ -7,6 +7,7 @@ import { pollIntake } from "./intake";
 import { awaitingReply } from "./awaiting";
 import { ezbSync } from "../ezbinder/sync";
 import { ezbShouldSync } from "../ezbinder/client";
+import { refreshWeek } from "../week/sync";
 import {
   connectedFeeds,
   replaceEvents,
@@ -110,6 +111,14 @@ export async function runRefresh(): Promise<RefreshResult> {
     const detail = message(e);
     setFeedState("ezbinder", "error", detail, at);
     ezbinder = { ok: false, detail };
+  }
+
+  // The combined week on Home (CC20). A part that does not answer leaves what was read before, and the week
+  // says how old it is.
+  try {
+    await refreshWeek(new Date(at));
+  } catch (e) {
+    console.error(`refresh: the week was not read (${e instanceof Error ? e.name : "error"})`);
   }
 
   setLastRefreshAt(at);

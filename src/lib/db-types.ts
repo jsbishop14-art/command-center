@@ -932,3 +932,27 @@ export interface WeatherReadings {
   request_url: string;
   fetched_at: string;
 }
+
+export interface WeekAnswers {
+  a: string;
+  b: string;
+  sig_a: string;
+  sig_b: string;
+  answer: string;
+  by: string;
+  at: string;
+}
+
+export interface WeekEz {
+  id: string;
+  kind: string;
+  job_id?: string | null;
+  job_name: string;
+  title: string;
+  place: string;
+  who: string;
+  from_date: string;
+  to_date: string;
+  start_time?: string | null;
+  end_time?: string | null;
+}

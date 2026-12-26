@@ -12,6 +12,7 @@ import { morningTick } from "./briefs";
 import { drivesTick } from "./drives";
 import { prepTick } from "./facts";
 import { daySyncedAt, syncDay } from "./stops";
+import { pruneAnswers } from "@/lib/week/view";
 
 // The timed parts of CC17, each behind its own switch. Nothing here asks Claude.
 
@@ -36,7 +37,7 @@ export async function dayTick(now: Date = new Date()): Promise<void> {
   // The calendars every ten minutes, and at once the first time.
   if (now.getTime() - last.sync >= EVERY || !daySyncedAt()) {
     last.sync = now.getTime();
-    await syncDay(now);
+    if (await syncDay(now)) pruneAnswers(now); // answers about the week, over once an entry has moved
   }
   await each([drivesTick, prepTick, morningTick], now);
 }

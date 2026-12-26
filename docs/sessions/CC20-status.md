@@ -70,6 +70,21 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 ## Decided without asking
 
+- D-1 The week. The rule is src/lib/week/join.ts, used only by src/lib/week/view.ts, which both layouts draw. The app's own
+  answers are in migration 0018 (week_ez, week_answers).
+- D-2 EZ Binder's schedule is read when Josh presses Refresh and every 30 minutes while the EZ Binder connection is on.
+  Calendars are read on Refresh and by the timer that was already there. With every switch off nothing is read by itself.
+- D-3 "A shared word" leaves out the job's own name, client and address, which are on both by definition. General words
+  (visit, meeting, call) count only when one of the two titles has no word of its own.
+- D-4 Repeats are matched one to one, the closest time first, so two visits to one job on one day stay two.
+- D-5 Work of several days is shown Monday to Friday, unless a weekend is all there is of it.
+- D-6 "No crew" shows on a day a job has a task and nobody is on EZ Binder's crew schedule for it. It is said only when that
+  schedule is in use that week, never on a holiday, a weekend, a delivery, an inspection or a visit.
+- D-7 A joined entry's title and time come from EZ Binder, and the time from the calendar when EZ Binder has none.
+- D-8 Either login may answer Same, Different or Not the same: it changes only what is shown. A Different can be taken back.
+- D-9 A test from CC6 picked today's date in UTC for a grid that shows weekdays only, so it failed from Friday 7 PM to Sunday
+  7 PM. It now picks a weekday. The app was right.
+
 ## Tabled for Josh
 
 None yet.
@@ -81,7 +96,9 @@ None.
 ## Progress
 
 - Start, 2026-12-25: branch from main e16fcc5, spec, notes and four mockups brought from docs/next-builds.
+- Step 1, the week and its rule: migration 0018, src/lib/week/, read on Refresh and by the timer. unit 1121/1121 (19 new in
+  tests/unit/cc20-week.test.ts, with the control that fails without the rule). Browser NOT RUN.
 
 ## PICK UP HERE
 
-Read the UI code, then build in this order: week rule, look and menu, Home, phone Home, Settings, tests.
+Look and menu next (font, colors, menu, tabs), then Home, phone Home, Settings, tests.

@@ -5,7 +5,9 @@ import { useTempDb, TEST_SECRET_KEY } from "./helpers";
 import { getDb } from "../../src/lib/db";
 import { runMigrations } from "../../src/lib/migrations";
 import { setSecret } from "../../src/lib/secrets";
+import { weekdays } from "../../src/lib/ezbinder/dates";
 import { ezbSync } from "../../src/lib/ezbinder/sync";
+import { todayEastern } from "../../src/lib/kanban/time";
 import { moneyTiles, scheduleGrid, formatCents } from "../../src/lib/ezbinder/view";
 import { getArSummary, listTasks, saveArSummary, getSyncState } from "../../src/lib/ezbinder/store";
 import { openProposals, runSlipRule, createProposal, resolveProposal } from "../../src/lib/ezbinder/proposals";
@@ -200,7 +202,7 @@ describe("CC6 newest updated_at wins and reaches Home (handoff §7.2, §2)", () 
 
   it("a task-change webhook reaches the schedule grid (the ~10s path)", async () => {
     await ezbSync();
-    const today = new Date().toISOString().slice(0, 10);
+    const [today] = weekdays(todayEastern(), 1); // the grid shows weekdays only
     const t = listTasks().find((x) => x.taskId === "T-5521-2")!;
     const moved = { ...t, startsOn: today, endsOn: today, updatedAt: "2026-12-01T00:00:00-05:00" };
     await applyEvent({ id: "evt_task", type: "task.updated", updated_at: moved.updatedAt, data: toWire(moved) }, "t");

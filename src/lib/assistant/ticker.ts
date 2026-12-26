@@ -16,6 +16,7 @@ import { handsTick } from "@/lib/personal/hand";
 import { packagesTick } from "@/lib/personal/packages";
 import { remindersTick } from "@/lib/personal/reminders";
 import { tripsTick } from "@/lib/personal/trips";
+import { weekTick } from "@/lib/week/ez";
 
 // The app's own timer for the Assistant, started once when the server starts (src/instrumentation.ts).
 // Every part checks its own switch, so with every switch off a tick does nothing.
@@ -36,6 +37,7 @@ export async function tick(now: Date = new Date()): Promise<void> {
     () => followUpTick(now),
     () => jobsTick(now),
     () => dayTick(now),
+    () => weekTick(now),
     () => stalledTick(now),
     () => remindersTick(now),
     () => handsTick(now),
