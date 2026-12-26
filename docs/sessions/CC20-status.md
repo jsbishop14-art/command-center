@@ -101,4 +101,7 @@ None.
 
 ## PICK UP HERE
 
-Look and menu next (font, colors, menu, tabs), then Home, phone Home, Settings, tests.
+Built and pushed: the week, the look, menu, tabs, Home, phone Home, Settings by category. Next: change the old
+browser tests to the new menu and Settings (helpers in tests/e2e/util.ts), add CC20's own unit and browser tests for
+the ten checks, compare the touch screen, update CLAUDE.md and chain.md, then check-all.sh and land.
+`.scratch20/` is this session's screenshots, kept out of git; delete it at the end.

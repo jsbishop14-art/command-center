@@ -87,7 +87,7 @@ function switchOff(kind: ReportKind, state: ReportState, now: Date): void {
     key: `report:${kind}`,
     label: LABEL[kind],
     reason: `${why}, so the switch is off again. Spam stays hidden and each item says how to report it yourself. To try again, run ${TEST_COMMAND[kind]} on the Mac mini, then turn the switch on.`,
-    linkHref: "/settings",
+    linkHref: "/settings#messages",
     linkLabel: "Open Settings",
     at: nowEastern(now),
   });

@@ -140,7 +140,7 @@ export function addCapItem(now: Date = new Date()): void {
       "Everything that does not use Claude keeps working. Claude starts again Monday at 2:00 AM, or now if you override.",
     actions: [
       { kind: "run", label: "Override until Monday", run: "claude-cap-override" },
-      { kind: "link", label: "Change the cap", href: "/settings#assistant" },
+      { kind: "link", label: "Change the cap", href: "/settings#claude" },
     ],
     at: nowEastern(now),
   });
@@ -168,7 +168,7 @@ export function askForCapIfDue(now: Date = new Date()): boolean {
     detail:
       `The first month is over. Last 7 days: ${say(last1.tokens)}. ` +
       `Average week over the last 4: ${say(last4.tokens === null ? null : Math.round(last4.tokens / 4))}.${missed}`,
-    actions: [{ kind: "link", label: "Set the cap", href: "/settings#assistant" }],
+    actions: [{ kind: "link", label: "Set the cap", href: "/settings#claude" }],
     at: nowEastern(now),
   });
   setSetting(ASK_KEY, nowEastern(now));

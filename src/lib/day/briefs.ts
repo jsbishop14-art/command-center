@@ -177,7 +177,7 @@ export async function morningTick(now: Date = new Date()): Promise<void> {
   }
   const to = allowedAddress("summary");
   if (!to || nowEastern(now).slice(11, 16) >= LATEST) return;
-  const problem = (reason: string) => raiseProblem({ key: "day:mail", label: "Morning brief", reason: `The morning brief was not emailed. ${reason} It is on Home.`, linkHref: "/settings", linkLabel: "Open Settings", at: nowEastern(now) });
+  const problem = (reason: string) => raiseProblem({ key: "day:mail", label: "Morning brief", reason: `The morning brief was not emailed. ${reason} It is on Home.`, linkHref: "/settings#accounts", linkLabel: "Open Settings", at: nowEastern(now) });
   if (!maySendMail()) return problem("Gmail has not given Command Center permission to send. Disconnect and connect Gmail again in Settings.");
   const sections = morningBrief("josh", "josh", now);
   if (!sections.length) return;

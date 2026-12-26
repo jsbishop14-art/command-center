@@ -1225,6 +1225,32 @@ dialog.panel::backdrop {
   outline-offset: 2px;
 }
 
+/* More of a card, opened when needed */
+.set-more {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.set-more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  min-height: 28px;
+}
+.builds-settings {
+  padding: 12px 0;
+}
+.builds-settings-actions {
+  padding-top: 10px;
+}
+.set-rows > p {
+  margin: 0;
+  padding: 10px 0 0;
+}
+.set-rows > .meters {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
 /* Narrower than 1100 the side column goes under, and the week scrolls inside its own card */
 @media (max-width: 1099px) {
   .home-top {

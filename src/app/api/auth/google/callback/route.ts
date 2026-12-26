@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { finishConnect } from "@/lib/feeds/connections";
 import { targetKey } from "@/lib/feeds/google";
+import { placeOfGoogle } from "@/lib/settings/places";
 import { nowEastern } from "@/lib/kanban/time";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export async function GET(req: Request) {
     settings.searchParams.set("google_error", result.error || "sign-in failed");
   } else if (result.target) {
     settings.searchParams.set("connected", targetKey(result.target));
+    settings.hash = placeOfGoogle(targetKey(result.target));
   }
   return NextResponse.redirect(settings);
 }

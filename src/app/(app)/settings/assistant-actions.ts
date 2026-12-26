@@ -7,12 +7,12 @@ import { currentUser } from "@/lib/auth";
 import { isInstalled } from "@/lib/installed";
 import { setSwitch } from "@/lib/assistant/features";
 import { setHeartbeatAddress } from "@/lib/assistant/heartbeat-settings";
-import { PEOPLE_LISTS, setAlertHours, setPeople, setSweepSchedule, SettingError, type PeopleSettings } from "@/lib/assistant/settings";
+import { getPeople, PEOPLE_LISTS, setAlertHours, setPeople, setSweepSchedule, SettingError, type PeopleSettings } from "@/lib/assistant/settings";
 import { runCheck } from "@/lib/texts/check";
 import { myKey, setMyNumber, setUrgentHours } from "@/lib/texts/settings";
 import { handleKey } from "@/lib/texts/keys";
 import { addAccount, forgetColumns, removeAccount } from "@/lib/audit/store";
-import { setDay } from "@/lib/day/settings";
+import { setDay, type DaySettings } from "@/lib/day/settings";
 import { saidWrong, setStopped } from "@/lib/personal/checks";
 import { setSheet } from "@/lib/permits/sheet";
 import { forgetPermits } from "@/lib/permits/store";
@@ -28,7 +28,7 @@ import { overrideCap, setWeeklyCap } from "@/lib/claude/usage";
 import { checkTools, ConnectorError, testConnection } from "@/lib/ezconnector/client";
 import { disconnect, SignInError } from "@/lib/ezconnector/oauth";
 
-// Settings, Assistant section (CC13 spec section 2). Both logins may use it (CLAUDE section 7). `do`
+// The Settings cards (CC13 spec section 2, by category since CC20). Both logins may use it (CLAUDE section 7). `do`
 // names what to save; anything refused comes back as one plain sentence.
 
 export type AssistantState = { ok?: string; error?: string };
@@ -60,22 +60,24 @@ const DO: Record<string, (f: FormData, by: string) => string | Promise<string>> 
     return "Saved";
   },
   people: (f) => {
-    setPeople(Object.fromEntries(PEOPLE_LISTS.map((k) => [k, text(f, k).split("\n")])) as PeopleSettings);
-    recheckCards(); // receipts set aside for a card that is now on the list
+    // Only the lists of the card he saved: each feature's card has its own.
+    setPeople({ ...getPeople(), ...Object.fromEntries(PEOPLE_LISTS.filter((k) => f.has(k)).map((k) => [k, text(f, k).split("\n")])) } as PeopleSettings);
+    if (f.has("cardEndings")) recheckCards(); // receipts set aside for a card that is now on the list
     return "Saved";
   },
   heartbeat: (f) => (setHeartbeatAddress(text(f, "address")) ? "Saved" : "Saved. The outage alert is off."),
   texts: (f, by) => {
-    setUrgentHours(text(f, "hours"));
+    if (f.has("hours")) setUrgentHours(text(f, "hours"));
+    if (!f.has("number")) return "Saved";
     // Approvals by text are read from this number's own conversation, so only Josh sets it.
-    if (by !== "josh" && handleKey(text(f, "number")) !== myKey()) throw new SettingError("Only Josh can change his number. The waiting time was saved.");
+    if (by !== "josh" && handleKey(text(f, "number")) !== myKey()) throw new SettingError("Only Josh can change his number.");
     return setMyNumber(text(f, "number")) ? "Saved" : "Saved. With no number, the urgent alert sends no text.";
   },
   "texts-check": () => runCheck(),
   "sweep-mail": (f, by) => {
     onlyJosh(by);
-    setAllowedAddress("summary", text(f, "work"));
-    setAllowedAddress("receipt", text(f, "receipt"));
+    if (f.has("work")) setAllowedAddress("summary", text(f, "work"));
+    if (f.has("receipt")) setAllowedAddress("receipt", text(f, "receipt"));
     return "Saved";
   },
   "delivery-person": (f) => (setDeliveryPerson(text(f, "person")) ? "Saved" : "Saved. Deliveries then wait on Needs you."),
@@ -116,11 +118,11 @@ const DO: Record<string, (f: FormData, by: string) => string | Promise<string>> 
     return "Saved";
   },
   day: (f) => {
+    // Each card saves its own part; the rest stays as it was.
     const n = (name: string) => (text(f, name).trim() === "" ? NaN : Number(text(f, name)));
-    setDay({
-      crewAt: text(f, "crewAt"), crewTextAt: text(f, "crewTextAt"), logsAt: text(f, "logsAt"), morningAt: text(f, "morningAt"), base: text(f, "base"),
-      weeklyDay: n("weeklyDay"), prepMinutes: n("prepMinutes"), cushion: n("cushion"), stalledHours: n("stalledHours"),
-    });
+    const words = ["crewAt", "crewTextAt", "logsAt", "morningAt", "base"].filter((k) => f.has(k)).map((k) => [k, text(f, k)]);
+    const numbers = ["weeklyDay", "prepMinutes", "cushion", "stalledHours"].filter((k) => f.has(k)).map((k) => [k, n(k)]);
+    setDay(Object.fromEntries([...words, ...numbers]) as Partial<DaySettings>);
     return "Saved";
   },
   // The one sheet of his Google account the app may read.
