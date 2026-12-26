@@ -23,7 +23,7 @@
 | 19 | CC19, built between CC16 and CC17 | cc19-spam-voicemail-links | docs/specs/CC19-BUILD-SPEC.md | Assistant 2, 3, 5 | Landed |
 | 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Landed |
 | 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Landed |
-| 20 | CC20 | cc20-new-look | docs/specs/CC20-BUILD-SPEC.md | New look (replaces Main.dc.html for Home and Settings) | Building |
+| 20 | CC20 | cc20-new-look | docs/specs/CC20-BUILD-SPEC.md | New look (replaces Main.dc.html for Home and Settings) | Landed |
 
 CC13 to CC18 follow docs/specs/ASSISTANT-HANDOFF.md, run on the Mac mini in their own clone, back to back, each
 depending on the one before it. Specs not on main yet are on origin/docs/next-builds.
@@ -179,6 +179,8 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## What waits on Josh
 
+- The new look (CC20): after it installs, compare This week on Home with his real calendars and EZ Binder for a few days. Answer
+  "Same thing?" where it asks, and tell Claude about any repeat that still shows or any two entries joined by mistake.
 - Going live: docs/guides/assistant_go_live.md is the one guide to follow, step by step. It says when to open each of the
   other guides named below, when to stop the old scheduled checks, and how to make the repo private.
 - Switching command-center and build-control to private once Josh has finished testing and revising (Josh, 2026-12-25 00:56):
@@ -250,6 +252,12 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## Landings
 
+- CC20, 2026-12-25. Merge "[Merge] CC20 (new look, Settings by category, phone Home, one combined week)" into main. Landed on
+  the local checks, no Actions run: `sh scripts/check-all.sh` on e8e9e2d, exit 0: lint, types, generated types, build, unit
+  1134/1134 at each of three clocks (today, 2027-01-01, 2027-03-15), browser 161/161. The branch was 0 behind main (e16fcc5).
+  Only docs/ changed after the tested commit. Spec checks 1 to 10 passed; evidence, and three earlier runs that failed on a
+  5 second limit while the Mac was busy, in docs/sessions/CC20-status.md. Migration 0018_week lands with the code: week_ez,
+  week_answers. No switch or saved value changes. No real outside call was made. Josh's words for the merge are under Grants.
 - CC18, 2026-12-25. Merge "[Merge] CC18 (personal items and go-live)" into main. Landed on the local checks, no Actions run:
   `sh scripts/check-all.sh` on 0b9df6b, exit 0: lint, types, generated types, build, unit 1102/1102 at each of three clocks
   (today, 2027-01-01, 2027-03-15), browser 144/144. The branch was 0 behind main (846a4e3). Only docs/ changed after the

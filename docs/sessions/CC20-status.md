@@ -103,7 +103,7 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 ## Tabled for Josh
 
-None yet.
+None.
 
 ## Questions
 
@@ -120,9 +120,50 @@ None.
 - Step 4, the old browser tests changed to the new layout, none removed, and CC20's own: tests/unit/cc20-look.test.ts and
   tests/e2e/cc20-look.e2e.ts.
 
+- Step 5, the guides, CLAUDE.md and chain.md, then the full check and the landing.
+
+## Checks (spec section 5), on e8e9e2d
+
+1. Passed. tests/unit/cc20-week.test.ts, 19 tests: every row of the table, two visits to one job on one day, an all-day EZ
+   Binder task beside a timed work event, an answer that ends when an entry moves, Not the same, and midnight on the daylight
+   saving days.
+2. Passed. In the same file, with the rule off the repeats show.
+3. Passed, 2 browser tests (one for each login): the entries, questions and No crew marks on the desktop and on the phone are
+   the same list for the same 7 days.
+4. Passed. Josh 6 pills and Christine 4, each opened by a click and closed by the X, Escape and the dimmed page: 30 closings.
+   Used in 2 more tests: finishing a summary item, No call back needed, a lookup, No reply needed, dismissing a note.
+5. Passed. 40 switches and 11 keys, each found once and reached by a click, as each login; a made-up one is not found. The
+   four old links land, and every Settings link in the code opens a category.
+6. Passed. Pills, tabs, items and week buttons for both logins on all three boards, and signed out.
+7. Passed. Josh reaches 27 screens from the menu and Christine 24; Texts, Missed calls and Summary are absent for Christine
+   and answer 404. The tests of the old layout were changed: no test file was removed, and browser tests went from 144 to 161.
+8. Done by eye against the mockups: Home, Settings, the phone Home, and Schedule and Texts as joined screens. What differs:
+   - The menu also has Touch screen, Live feeds (folded), the name and Sign out. The top bar also has Refresh and the bell,
+     and the board buttons include Christine, as before.
+   - Today also has a weather line and Kanban cards due today. Money keeps cents.
+   - Home shows a line when a calendar is not connected or was last read more than 2 hours ago.
+   - An all-day EZ Binder task beside a timed visit to the same job is asked about, as the table in the spec says.
+   - Settings has the hints in the app's own words, and the settings the drawing had no room for.
+   The touch screen: 183 elements on each of its 2 screens compared by code with main before this build, 0 differ in style.
+9. Passed. No request went anywhere but the app itself; the font was loaded from the app.
+10. Passed. `sh scripts/check-all.sh` on e8e9e2d, exit 0: lint, types, generated types, build, unit 1134/1134 at each of
+    three clocks (today, 2027-01-01, 2027-03-15), browser 161/161, 1683 seconds.
+
+Runs of check-all.sh before the green one, all on the same commit and a busy Mac (load 11 to 22): run 1 failed 4 unit tests,
+run 2 failed 2, run 3 failed 1. All were in cc19-spam and cc19-voicemail, from the 5 second limit; both files passed alone
+(70/70). No limit was raised and no test was skipped or changed for it. Runs 2 to 4 used fewer test files at a time
+(VITEST_MAX_FORKS 3, 1 and 1), and run 4 waited until the Mac was quieter.
+
+Not checked here, because it needs Josh's own accounts: the week with his real calendars and EZ Binder's real schedule. How EZ
+Binder names its schedule fields is read under several names, and an answer that cannot be read leaves the week as it was and
+says so.
+
+Found in the last look for personal data, and left as it is: tests/e2e/cc4-settings.e2e.ts now also types a second plus-address
+on Josh's own work address (josh+inbox), beside the josh+notes one already on main. Mail to it would reach his real mailbox. The
+app is stubbed in tests, so nothing was sent. The work address itself was already public in this repo and its history, and Josh
+answered CC18-ASK-1 to land with that until the repo goes private. It should have been an invented address. The build notes
+brought from docs/next-builds also name his tunnel's web address, which was already public on that branch.
+
 ## PICK UP HERE
 
-Built and pushed: the week, the look, menu, tabs, Home, phone Home, Settings by category. Next: change the old
-browser tests to the new menu and Settings (helpers in tests/e2e/util.ts), add CC20's own unit and browser tests for
-the ten checks, compare the touch screen, update CLAUDE.md and chain.md, then check-all.sh and land.
-`.scratch20/` is this session's screenshots, kept out of git; delete it at the end.
+Nothing. CC20 is done and lands with this commit's merge. The next build is CC21, in its own session.
