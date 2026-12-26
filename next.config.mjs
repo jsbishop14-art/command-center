@@ -5,6 +5,8 @@ const nextConfig = {
   // mini updater builds the new version into a staging dir (CC_DIST_DIR=.next-staging) so it never
   // replaces the .next being served, then switches and restarts (CC11 spec §1, updater).
   distDir: process.env.CC_DIST_DIR || ".next",
+  // The installed app's own files (CC21): asked for again each time, so an update is never held back by a kept copy.
+  headers: async () => ["/sw.js", "/app.webmanifest"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "no-cache" }] })),
   // better-sqlite3 is a native module; keep it external to the server bundle.
   experimental: {
     serverComponentsExternalPackages: ["better-sqlite3"],

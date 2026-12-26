@@ -75,6 +75,17 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 - D-3 Google's reasons: only its one-word reason code is ever shown, never its sentences (src/lib/feeds/google-why.ts). A line
   is kept for reading and for changing apart, and leaves when that works again or the connection is made again. Also said now:
   a wrong client ID or secret (was called an expired sign-in), a sign-in that fails at Connect, and a nudge draft Google refused.
+- D-4 The public pages are /about and /privacy. Each is one whole answer with no font, picture or script of its own, so only those
+  two addresses have to be let past the Cloudflare login. They say Claude and Apple Maps by name, because Google wants a privacy
+  page to say who gets information. No contact address: they point to the support address on Google's own sign-in screen.
+- D-5 The health check used to give the two logins' names to anyone. Now it answers on this Mac (the updater's check) or to someone
+  signed in, and nobody else. The practice Google sign-in page now wants a sign-in too.
+- D-6 The app's name, colors, icons and helper file are plain files with nothing private, like the font: the app gives them without
+  a Command Center sign-in, and on the tunnel they are behind the Cloudflare login. The install details are asked for with the
+  login cookie. An iPhone asks for icons without it (read in WebKit's source), so its icon is inside the page.
+- D-7 The helper file (public/sw.js) stores nothing at all, so nothing is kept offline and an update shows at once. It only gives a
+  "No connection" page. An open window also says when the connection goes, when the sign-in ends and when a newer version runs.
+  It never reloads by itself.
 
 ## Tabled for Josh
 
@@ -94,6 +105,9 @@ None.
 - Step 2, Google's reasons. tests/unit/cc21-google.test.ts 11/11. Full unit run 1153/1155: two old scans of where the draft and
   sheet addresses are, changed to the new place and passing alone. Browser NOT RUN.
 
+- Steps 3 and 4, the public pages and the app. tests/e2e/cc21-app.e2e.ts 12/12 (11 in one run, the last one after its own wait was
+  fixed). The other tests NOT RUN since.
+
 ## PICK UP HERE
 
-Step 3, the two public pages and check 1. Then step 4, the installable app. Then guides.
+Step 5: the guides, CLAUDE.md and chain.md. Then check-all.sh and the landing.

@@ -1413,6 +1413,19 @@ dialog.panel::backdrop {
   }
 }
 
+/* What an open app says about its connection, sign-in and version (CC21) */
+.app-status:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 12px 16px 0;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--warn);
+  color: var(--warn-ink);
+}
+
 /* Sign-in */
 .signin-wrap {
   min-height: 100vh;
