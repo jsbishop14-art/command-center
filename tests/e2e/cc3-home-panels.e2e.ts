@@ -1,39 +1,16 @@
 import { test, expect } from "@playwright/test";
 import { signIn } from "./util";
 
-// CC3 spec check 1: as each login, Home loads; panels reorder and collapse and stay that way after
-// a restart (a full reload re-renders from the per-user pref in the database). Each test restores
-// the default layout at the end so later tests see Josh's/Christine's panels in their default
-// state (the test database is shared across the run).
+// Inverted from CC3, where Home was four panels each login could reorder and collapse. Since CC20 Home has one
+// fixed order, the same for both logins and after a reload, and nothing on it to move or fold (docs/mockup/HomeNew).
 for (const who of ["josh", "christine"] as const) {
-  test(`${who}: Home panels reorder and collapse, and persist across a reload`, async ({ page }) => {
+  test(`${who}: Home has one fixed order, with nothing to move or collapse`, async ({ page }) => {
     await signIn(page, who);
-    const order = () =>
-      page.locator('[data-testid^="panel-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
-
-    expect(await order()).toEqual(["panel-today", "panel-inbox", "panel-awaiting", "panel-kanban"]);
-
-    // Reorder: move Kanban up one place.
-    await page.getByTestId("up-kanban").click();
-    await expect.poll(order).toEqual(["panel-today", "panel-inbox", "panel-kanban", "panel-awaiting"]);
-
-    // Collapse the Today panel.
-    await expect(page.getByTestId("body-today")).toBeVisible();
-    await page.getByTestId("collapse-today").click();
-    await expect(page.getByTestId("body-today")).toHaveCount(0);
-
-    // Let the per-user save settle, then reload: the order and collapsed state come back.
-    await page.waitForLoadState("networkidle");
+    const order = () => page.locator('[data-testid="home"] .pills, [data-testid="today-card"], [data-testid="home"] .money-card, [data-testid="week-desktop"]').evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.getAttribute("data-testid")));
+    const drawn = ["Look at", "Today", "Money", "This week"];
+    expect(await order()).toEqual(drawn);
+    await expect(page.locator('[data-testid^="up-"], [data-testid^="down-"], [data-testid^="collapse-"]')).toHaveCount(0);
     await page.reload();
-    await expect.poll(order).toEqual(["panel-today", "panel-inbox", "panel-kanban", "panel-awaiting"]);
-    await expect(page.getByTestId("body-today")).toHaveCount(0);
-    await expect(page.getByTestId("collapse-today")).toHaveAttribute("aria-expanded", "false");
-
-    // Restore the default layout for later tests.
-    await page.getByTestId("collapse-today").click();
-    await expect(page.getByTestId("body-today")).toBeVisible();
-    await page.getByTestId("down-kanban").click();
-    await expect.poll(order).toEqual(["panel-today", "panel-inbox", "panel-awaiting", "panel-kanban"]);
-    await page.waitForLoadState("networkidle");
+    expect(await order()).toEqual(drawn);
   });
 }

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { signIn } from "./util";
+import { signIn, at, flip, noScreen, openScreen, openSettings, said } from "./util";
 import { getDb } from "../../src/lib/db";
 import { scopesFor, writeBundle, type Target } from "../../src/lib/feeds/google";
 import { nowEastern, todayEastern } from "../../src/lib/kanban/time";
@@ -59,14 +59,9 @@ function restore() {
   for (const f of [GOOGLE, EZB, CITY]) fs.rmSync(f, { force: true });
 }
 
-const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 async function open(page: Page, name: string, url: string) {
-  await nav(page).getByRole("link", { name: new RegExp(`^${name}\\s*\\d*$`) }).click({ timeout: 15_000 }); // a count may follow the name
+  await openScreen(page, name); // a count may follow the name
   await page.waitForURL(url);
-}
-async function flip(page: Page, key: string, to: "On" | "Off") {
-  await page.getByTestId(`switch-${key}`).click();
-  await expect(page.getByTestId(`state-${key}`)).toHaveText(to);
 }
 async function untilShown(page: Page, check: () => Promise<void>) {
   await expect(async () => {
@@ -126,31 +121,40 @@ test.afterAll(() => {
 
 test("josh: everything is set from Settings, and nothing is in the menu before", async ({ page }) => {
   await signIn(page, "josh");
-  for (const name of ["Day", "Permits"]) await expect(nav(page).getByRole("link", { name, exact: true })).toHaveCount(0);
-  await expect(page.getByTestId("home-brief")).toHaveCount(0);
-  await open(page, "Settings", "**/settings**");
-  await expect(page.getByTestId("setup-permits")).toContainText("Connect the permit tracker below");
+  for (const name of ["Day", "Permits"]) await noScreen(page, name);
+  await expect(page.getByTestId("pill-brief")).toHaveCount(0);
+  await openSettings(page);
+  await expect(page.getByTestId("setup-permits")).toContainText("Connect the permit tracker here");
   await flip(page, "ez_connector", "On");
-  await page.getByTestId("ez-connect").click();
+  await (await at(page, "ez-connect")).click();
   await expect(page.getByTestId("ez-state")).toHaveText("Connected");
 
-  await page.getByTestId("permits-connect").click(); // Google's own sign-in, the stand-in's
+  await (await at(page, "permits-connect")).click(); // Google's own sign-in, the stand-in's
   await expect(page.getByTestId("permits-connection")).toContainText("Connected");
-  await page.getByTestId("permits-link").fill("https://evil.example/sheet");
-  await page.getByTestId("permits-tab").fill("Tracker");
-  await page.getByTestId("permits-save").click();
-  await expect(page.getByTestId("day-settings").getByRole("alert")).toContainText("Paste the link of the permit tracker");
-  await page.getByTestId("permits-link").fill(`https://docs.google.com/spreadsheets/d/${SHEET}/edit#gid=0`);
-  await page.getByTestId("permits-tab").fill("Tracker");
-  await page.getByTestId("permits-save").click();
-  await expect(page.getByTestId("day-settings").getByText("Saved", { exact: true })).toBeVisible();
+  await (await at(page, "permits-link")).fill("https://evil.example/sheet");
+  await (await at(page, "permits-tab")).fill("Tracker");
+  await (await at(page, "permits-save")).click();
+  await expect(page.locator("form").filter({ has: page.getByTestId("permits-tab") }).getByRole("alert")).toContainText("Paste the link of the permit tracker");
+  await (await at(page, "permits-link")).fill(`https://docs.google.com/spreadsheets/d/${SHEET}/edit#gid=0`);
+  await (await at(page, "permits-tab")).fill("Tracker");
+  await (await at(page, "permits-save")).click();
+  await expect(said(page, "permits-tab")).toHaveText("Saved");
 
-  await page.getByTestId("day-morning").fill("00:00");
-  await page.getByTestId("day-logs").fill("00:00");
-  await page.getByTestId("day-base").fill("1 Sample Base Rd, Sample Town");
-  await page.getByTestId("day-weekly").selectOption(String(new Date(`${today}T12:00:00Z`).getUTCDay()));
-  await page.getByTestId("day-save").click();
-  await expect(page.getByTestId("day-settings").getByText("Saved", { exact: true })).toHaveCount(2);
+  // Each card has its own Save, there once something on it is changed, and saves nothing of another card.
+  await expect(page.getByTestId("brief-save")).toHaveCount(0);
+  await (await at(page, "day-morning")).fill("00:00");
+  await (await at(page, "brief-save")).click();
+  await expect(said(page, "day-morning")).toHaveText("Saved");
+  await (await at(page, "day-weekly")).selectOption(String(new Date(`${today}T12:00:00Z`).getUTCDay()));
+  await (await at(page, "weekly-save")).click();
+  await expect(said(page, "day-weekly")).toHaveText("Saved");
+  await (await at(page, "day-logs")).fill("00:00");
+  await (await at(page, "logs-save")).click();
+  await expect(said(page, "day-logs")).toHaveText("Saved");
+  await (await at(page, "day-base")).fill("1 Sample Base Rd, Sample Town");
+  await (await at(page, "plan-save")).click();
+  await expect(said(page, "day-base")).toHaveText("Saved");
+  await expect(page.getByTestId("day-morning")).toHaveValue("00:00");
   for (const k of SWITCHES.filter((x) => x !== "ez_connector")) await flip(page, k, "On");
   await expect(page.getByTestId("setup-permits")).toHaveText("Ready");
   await expect(page.getByTestId("setup-day_plan")).toHaveText("Ready");
@@ -238,7 +242,8 @@ test("josh: a punch item from the client's text, and the count on the job", asyn
 
 test("josh: the morning brief on Home and the touch screen", async ({ page }) => {
   await signIn(page, "josh");
-  const brief = page.getByTestId("home-brief");
+  await page.getByTestId("pill-brief").click();
+  const brief = page.getByTestId("pill-brief-panel");
   await expect(brief.getByTestId("brief-today")).toContainText("Sample all day");
   await expect(brief.getByTestId("brief-tomorrow")).toContainText("about 20 min at");
   await expect(brief.getByTestId("brief-permits")).toContainText("hold: Survey missing");
@@ -252,14 +257,14 @@ test("josh: the morning brief on Home and the touch screen", async ({ page }) =>
 
 test("josh: a project's branch and quiet setting are saved, and a paused project says Paused", async ({ page }) => {
   await signIn(page, "josh");
-  await open(page, "Settings", "**/settings**");
+  await openSettings(page);
   const last = page.locator(".builds-proj-row").last();
-  await page.getByTestId("proj-add").click();
+  await (await at(page, "proj-add")).click();
   await last.getByPlaceholder("Project name").fill("Sample paused");
   await last.getByPlaceholder("owner/repo").fill("sample-paused");
   await last.getByLabel("Main working branch").fill("develop");
   await last.getByLabel("When it goes quiet").selectOption("no");
-  await page.getByTestId("proj-save").click();
+  await (await at(page, "proj-save")).click();
   await expect(async () => {
     const list = JSON.parse((getDb().prepare("SELECT value FROM app_settings WHERE key = 'builds_projects'").get() as { value: string }).value) as Fields[];
     expect(list.at(-1)).toEqual({ name: "Sample paused", repo: "sample-paused", branch: "develop", watch: false });
@@ -276,11 +281,13 @@ test("christine: her brief, the day, the permits and Josh's prep brief, without 
   await signIn(page, "christine");
   const board = page.getByRole("group", { name: "Board" });
   await board.getByRole("button", { name: "Christine" }).click();
-  const brief = page.getByTestId("home-brief");
+  await page.getByTestId("pill-brief").click();
+  const brief = page.getByTestId("pill-brief-panel");
   await expect(brief.getByTestId("brief-today")).toContainText("Hers all day");
   await expect(brief.getByTestId("brief-needs")).toContainText("Sample item of hers");
   await expect(brief).not.toContainText(/Sample all day|PRIVATEWORDS|past due|B-1/);
-  await expect(nav(page).getByRole("link", { name: "Texts" })).toHaveCount(0); // so no Add punch item
+  await page.keyboard.press("Escape");
+  await noScreen(page, "Texts"); // so no Add punch item
   await open(page, "Permits", "**/permits");
   await expect(page.getByTestId("permits-count")).toHaveText("2");
   await open(page, "Day", "**/day");
@@ -288,25 +295,27 @@ test("christine: her brief, the day, the permits and Josh's prep brief, without 
 
   await board.getByRole("button", { name: "Josh" }).click();
   await open(page, "Home", "**/home");
+  await page.getByTestId("pill-brief").click();
   await expect(brief.getByTestId("brief-today")).toContainText("Sample all day");
   await expect(brief).not.toContainText(/PRIVATEWORDS|past due/);
+  await page.keyboard.press("Escape");
   await open(page, "Needs you", "**/needs-you");
   await page.getByRole("link", { name: "Open the brief" }).click();
   await expect(page.getByTestId("prep-punch")).toContainText("Kitchen faucet drips");
   for (const part of ["prep-messages", "prep-owed", "prep-promises"]) await expect(page.getByTestId(part)).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("PRIVATEWORDS");
 
-  await open(page, "Settings", "**/settings**");
-  await page.getByTestId("permits-tab").fill("Another tab");
-  await page.getByTestId("permits-save").click();
-  await expect(page.getByTestId("day-settings").getByRole("alert")).toHaveText("Only Josh can change this.");
+  await openSettings(page);
+  await (await at(page, "permits-tab")).fill("Another tab");
+  await (await at(page, "permits-save")).click();
+  await expect(page.locator("form").filter({ has: page.getByTestId("permits-tab") }).getByRole("alert")).toHaveText("Only Josh can change this.");
 });
 
 test("josh: switched off, the screens leave the menu", async ({ page }) => {
   await signIn(page, "josh");
-  await open(page, "Settings", "**/settings**");
+  await openSettings(page);
   for (const k of [...SWITCHES].reverse()) await flip(page, k, "Off");
-  for (const name of ["Day", "Permits"]) await expect(nav(page).getByRole("link", { name, exact: true })).toHaveCount(0);
+  for (const name of ["Day", "Permits"]) await noScreen(page, name);
   await open(page, "Home", "**/home");
-  await expect(page.getByTestId("home-brief")).toHaveCount(0);
+  await expect(page.getByTestId("pill-brief")).toHaveCount(0);
 });

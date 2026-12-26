@@ -199,11 +199,11 @@ describe("switches and settings", () => {
 
   it("each feature says what it still needs", () => {
     const setup = (k: string) => listFeatures().find((f) => f.key === k)!.setup;
-    expect(setup("outage_alert")).toEqual(["Enter the monitor's address below"]);
+    expect(setup("outage_alert")).toEqual(["Enter the monitor's address here"]);
     setHeartbeatAddress("https://monitor.example/abc");
     expect(setup("outage_alert")).toEqual([]);
     expect(setup("reminders")).toEqual(["Turn on the Needs you list"]);
-    expect(setup("receipts")).toContain("Enter your business card endings below");
+    expect(setup("receipts")).toContain("Enter your business card endings here");
     expect(setup("promises")).toEqual(["Turn on the Text and email sweep"]);
   });
 

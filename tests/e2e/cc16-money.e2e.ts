@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { signIn } from "./util";
+import { signIn, at, flip, hasScreen, noScreen, openScreen, openSettings, said } from "./util";
 import { getDb } from "../../src/lib/db";
 import { writeBundle, type Target } from "../../src/lib/feeds/google";
 import { todayEastern } from "../../src/lib/kanban/time";
@@ -69,23 +69,14 @@ function restore() {
   for (const f of [GOOGLE, SWEEP, EZB]) fs.rmSync(f, { force: true });
 }
 
-const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 async function open(page: Page, name: string, url: string) {
-  await nav(page).getByRole("link", { name }).click();
+  await openScreen(page, name);
   await page.waitForURL(url);
 }
-const openSettings = async (page: Page) => {
-  await open(page, "Settings", "**/settings**");
-  await expect(page.getByTestId("money-settings")).toBeVisible();
-};
 const openReceipts = (page: Page) => open(page, "Receipts", "**/receipts**");
 const openAudit = (page: Page) => open(page, "Statement audit", "**/audit**");
 const openMoney = (page: Page) => open(page, "Money", "**/money**");
 const openNeeds = (page: Page) => open(page, "Needs you", "**/needs-you");
-async function flip(page: Page, key: string, to: "On" | "Off") {
-  await page.getByTestId(`switch-${key}`).click();
-  await expect(page.getByTestId(`state-${key}`)).toHaveText(to);
-}
 const needsRow = (page: Page, words: string) => page.getByTestId("needs-open").locator("form").filter({ hasText: words });
 const receipt = (page: Page, words: string) => page.getByTestId("receipts-open").locator(".receipt").filter({ hasText: words });
 const doneReceipt = (page: Page, words: string) => page.getByTestId("receipts-done").locator(".receipt").filter({ hasText: words });
@@ -137,48 +128,50 @@ test.afterAll(() => {
 
 test("josh: cards, accounts and switches are set from Settings, and nothing is in the menu before", async ({ page }) => {
   await signIn(page, "josh");
-  for (const name of ["Receipts", "Statement audit"]) await expect(nav(page).getByRole("link", { name })).toHaveCount(0);
+  for (const name of ["Receipts", "Statement audit"]) await noScreen(page, name);
   await openSettings(page);
-  await page.getByTestId("alert-start").fill("00:00");
-  await page.getByTestId("alert-end").fill("23:59");
-  await page.getByTestId("alerts-save").click();
+  await (await at(page, "alert-start")).fill("00:00");
+  await (await at(page, "alert-end")).fill("23:59");
+  await (await at(page, "alerts-save")).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved" }).first()).toBeVisible();
   await flip(page, "ez_connector", "On");
-  await page.getByTestId("ez-connect").click();
+  await (await at(page, "ez-connect")).click();
   await expect(page.getByTestId("ez-state")).toHaveText("Connected");
-  await expect(page.getByTestId("setup-receipts")).toContainText("Enter your business card endings below");
-  await expect(page.getByTestId("setup-statement_audit")).toContainText("Add your bank and card accounts below");
+  await expect(page.getByTestId("setup-receipts")).toContainText("Enter your business card endings here");
+  await expect(page.getByTestId("setup-statement_audit")).toContainText("Add your bank and card accounts here");
 
-  await page.getByTestId("people-cardEndings").fill("1111\n2222");
-  await page.getByTestId("people-save").click();
-  await page.getByTestId("mail-work").fill("josh@work.example");
-  await page.getByTestId("mail-receipt").fill("receipts@books.example");
-  await page.getByTestId("mail-save").click();
-  await expect(page.getByTestId("sweep-settings").getByText("Saved", { exact: true })).toBeVisible();
+  await (await at(page, "people-cardEndings")).fill("1111\n2222");
+  await (await at(page, "cards-save")).click();
+  await (await at(page, "mail-work")).fill("josh@work.example");
+  await (await at(page, "mail-save")).click();
+  await expect(said(page, "mail-work")).toHaveText("Saved");
+  await (await at(page, "mail-receipt")).fill("receipts@books.example");
+  await (await at(page, "receipt-save")).click();
+  await expect(said(page, "mail-receipt")).toHaveText("Saved");
 
   const add = page.getByTestId("account-add-form");
-  await page.getByTestId("account-name").fill("Sample Bank");
-  await page.getByTestId("account-last4").fill("3333");
-  await page.getByTestId("account-add").click();
+  await (await at(page, "account-name")).fill("Sample Bank");
+  await (await at(page, "account-last4")).fill("3333");
+  await (await at(page, "account-add")).click();
   await expect(add.getByRole("status")).toHaveText("Added");
   await expect(page.getByTestId(`account-${accountId("Sample Bank")}`)).toContainText("Bank account");
-  await page.getByTestId("account-name").fill("Sample Card");
-  await page.getByTestId("account-kind").selectOption("card");
-  await page.getByTestId("account-last4").fill("5555");
-  await page.getByTestId("account-cards").fill("Truck 1111\nOffice 4000 0012 3456 2222");
-  await page.getByTestId("account-add").click();
+  await (await at(page, "account-name")).fill("Sample Card");
+  await (await at(page, "account-kind")).selectOption("card");
+  await (await at(page, "account-last4")).fill("5555");
+  await (await at(page, "account-cards")).fill("Truck 1111\nOffice 4000 0012 3456 2222");
+  await (await at(page, "account-add")).click();
   await expect(add.getByRole("alert")).toContainText("only its last 4 digits");
-  await page.getByTestId("account-cards").fill("Truck 1111\nOffice 2222");
-  await page.getByTestId("account-add").click();
+  await (await at(page, "account-cards")).fill("Truck 1111\nOffice 2222");
+  await (await at(page, "account-add")).click();
   await expect(page.getByText("Credit card: Truck (1111), Office (2222)")).toBeVisible();
-  await page.getByTestId("estimate-days").fill("5");
-  await page.getByTestId("estimate-days-save").click();
-  await expect(page.getByTestId("money-settings").getByText("Saved", { exact: true })).toBeVisible();
+  await (await at(page, "estimate-days")).fill("5");
+  await (await at(page, "estimate-days-save")).click();
+  await expect(said(page, "estimate-days")).toHaveText("Saved");
 
   for (const k of ["needs_you", "texts", "sweep_schedule", "text_email_sweep", "receipts", "statement_audit", "payments", "overdue_invoices", "estimate_followups"]) await flip(page, k, "On");
   await expect(page.getByTestId("setup-receipts")).toHaveText("Ready");
-  await expect(nav(page).getByRole("link", { name: "Receipts" })).toBeVisible();
-  await expect(nav(page).getByRole("link", { name: "Statement audit" })).toBeVisible();
+  await hasScreen(page, "Receipts");
+  await hasScreen(page, "Statement audit");
 });
 
 test("josh: a job receipt becomes one expense and no email, overhead one email and no expense", async ({ page }) => {
@@ -243,7 +236,7 @@ test("josh: a payment found in a text is prepared, read back and only then recor
     await expect(page.getByTestId("texts-all")).toContainText("$5,000", { timeout: 1000 });
   });
   await openSettings(page);
-  await page.getByTestId("sweep-now").click();
+  await (await at(page, "sweep-now")).click();
   await expect(page.getByTestId("sweep-last")).toContainText("1 item found", { timeout: 60_000 });
 
   await openMoney(page);
@@ -383,7 +376,7 @@ test("christine: sees receipts, the audit and payments, with nothing to approve"
   await expect(page.locator("body")).not.toContainText("Dropped off a check");
 
   await openSettings(page);
-  await page.getByTestId("account-remove").first().click();
+  await (await at(page, "account-remove")).first().click();
   await expect(page.getByText("Only Josh can change this.")).toBeVisible();
   expect(called("create_expense").length).toBe(1);
   await page.getByRole("group", { name: "Board" }).getByRole("button", { name: "Christine" }).click();
@@ -399,7 +392,7 @@ test("signed out, the screens and downloads lead nowhere; switched off, they lea
   await openSettings(page);
   await flip(page, "receipts", "Off");
   await flip(page, "statement_audit", "Off");
-  for (const name of ["Receipts", "Statement audit"]) await expect(nav(page).getByRole("link", { name })).toHaveCount(0);
+  for (const name of ["Receipts", "Statement audit"]) await noScreen(page, name);
   for (const url of ["/receipts", "/audit"]) {
     await page.goto(url);
     await expect(page).toHaveURL(/\/home$/);

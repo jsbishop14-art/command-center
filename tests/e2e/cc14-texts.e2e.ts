@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { signIn } from "./util";
+import { signIn, at, flip, hasScreen, noScreen, openScreen, openSettings, said } from "./util";
 import { getDb } from "../../src/lib/db";
 import { CallsDb, MessagesDb } from "../fixtures/messages-db";
 
@@ -32,18 +32,8 @@ let m: MessagesDb;
 let calls: CallsDb;
 let group: string;
 
-const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
-async function openSettings(page: Page) {
-  await nav(page).getByRole("link", { name: "Settings" }).click();
-  await page.waitForURL("**/settings**");
-  await expect(page.getByTestId("assistant-panel")).toBeVisible();
-}
-async function flip(page: Page, key: string, to: "On" | "Off") {
-  await page.getByTestId(`switch-${key}`).click();
-  await expect(page.getByTestId(`state-${key}`)).toHaveText(to);
-}
 async function openTexts(page: Page) {
-  await nav(page).getByRole("link", { name: "Texts" }).click();
+  await openScreen(page, "Texts");
   await page.waitForURL("**/texts");
   await expect(page.getByRole("heading", { name: "Texts", exact: true })).toBeVisible();
 }
@@ -90,31 +80,31 @@ test.afterAll(() => {
 
 test("josh: switches, number, permission check and EZ Binder from Settings", async ({ page }) => {
   await signIn(page, "josh");
-  await expect(nav(page).getByRole("link", { name: "Texts" })).toHaveCount(0);
-  await expect(nav(page).getByRole("link", { name: "Missed calls" })).toHaveCount(0);
+  await noScreen(page, "Texts");
+  await noScreen(page, "Missed calls");
   await openSettings(page);
   // Alert hours all day, so the urgent alert does not depend on when the tests run.
-  await page.getByTestId("alert-start").fill("00:00");
-  await page.getByTestId("alert-end").fill("23:59");
-  await page.getByTestId("alerts-save").click();
+  await (await at(page, "alert-start")).fill("00:00");
+  await (await at(page, "alert-end")).fill("23:59");
+  await (await at(page, "alerts-save")).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved" }).first()).toBeVisible();
   await flip(page, "ez_connector", "On");
-  await page.getByTestId("ez-connect").click();
+  await (await at(page, "ez-connect")).click();
   await expect(page.getByTestId("ez-state")).toHaveText("Connected");
   for (const k of ["needs_you", "texts", "missed_calls", "send_replies"]) await flip(page, k, "On");
 
-  await page.getByTestId("my-number").fill("12");
-  await page.getByTestId("texts-save").click();
+  await (await at(page, "my-number")).fill("12");
+  await (await at(page, "texts-save")).click();
   await expect(page.getByText("Enter your own mobile number with its area code.")).toBeVisible();
-  await page.getByTestId("my-number").fill("561-555-0100");
-  await page.getByTestId("texts-save").click();
-  await expect(page.getByTestId("texts-settings").getByText("Saved", { exact: true })).toBeVisible();
+  await (await at(page, "my-number")).fill("561-555-0100");
+  await (await at(page, "texts-save")).click();
+  await expect(said(page, "my-number")).toHaveText("Saved");
 
   mode("notallowed");
-  await page.getByTestId("texts-check").click();
+  await (await at(page, "texts-check")).click();
   await expect(page.getByTestId("permission-automation")).toContainText("Privacy & Security, Automation");
   mode("sent");
-  await page.getByTestId("texts-check").click();
+  await (await at(page, "texts-check")).click();
   await expect(page.getByTestId("permission-automation")).toContainText("Ready");
   for (const k of ["disk", "calls", "signed-in"]) await expect(page.getByTestId(`permission-${k}`)).toContainText("Ready");
   expect(sentTo()).toEqual([]); // the check sends nothing
@@ -132,7 +122,7 @@ test("josh: Texts from the menu, waiting lists, marks, search and a group", asyn
   await expect(page.getByTestId("waiting-them").getByTestId(`thread-${LEAD}`)).toContainText("Sample Lead");
   await page.getByTestId("handled").locator("summary").click();
   await expect(page.getByTestId("handled").getByTestId(`thread-${SUB}`)).toContainText("Sample Tile Co");
-  await expect(page.getByTestId("nav-count-texts")).toHaveText("1");
+  await expect(page.getByTestId("tab-count-texts")).toHaveText("1");
   await expect(page.getByText("What time do we start?")).toHaveCount(0); // a group nobody picked
 
   // An unknown number shows no words until it is opened.
@@ -195,13 +185,13 @@ test("josh: a reply shows Sending, then Sent, or Not sent with Open on iPhone", 
   await expect(page.getByTestId("open-iphone")).toHaveAttribute("href", /Third%20try/);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId("thread-name")).toBeInViewport(); // on his phone the thread is not below the whole menu
-  await nav(page).getByRole("link", { name: "Texts" }).click();
+  await openScreen(page, "Texts");
   await expect(page.getByTestId("waiting-you")).toBeVisible();
 });
 
 test("josh: a work number EZ Binder does not have is offered on Needs you and added when he approves", async ({ page }) => {
   await signIn(page, "josh");
-  await nav(page).getByRole("link", { name: "Needs you" }).click();
+  await openScreen(page, "Needs you");
   await page.waitForURL("**/needs-you");
   await untilShown(page, async () => {
     await expect(page.getByTestId("needs-open")).toContainText("is work but not in EZ Binder", { timeout: 1000 });
@@ -217,7 +207,7 @@ test("josh: a work number EZ Binder does not have is offered on Needs you and ad
 
 test("josh: Missed calls from the menu, and No call back needed", async ({ page }) => {
   await signIn(page, "josh");
-  await nav(page).getByRole("link", { name: "Missed calls" }).click();
+  await openScreen(page, "Missed calls");
   await page.waitForURL("**/missed-calls");
   await expect(page.getByTestId(`call-${CLIENT}`)).toContainText("Sample Client");
   await expect(page.getByTestId(`call-${CLIENT}`)).toContainText("Last text: Can you come look at the cabinets?");
@@ -226,7 +216,7 @@ test("josh: Missed calls from the menu, and No call back needed", async ({ page 
   await expect(page.getByTestId(`call-${CALLER}`).getByRole("button", { name: "Look up" })).toBeVisible();
   await page.getByTestId(`call-${CALLER}`).getByTestId("do-no-call").click();
   await expect(page.getByTestId(`call-${CALLER}`)).toHaveCount(0);
-  await expect(page.getByTestId("nav-count-missed-calls")).toHaveText("1");
+  await expect(page.getByTestId("tab-count-missed-calls")).toHaveText("1");
   await page.getByTestId(`call-${CLIENT}`).getByRole("link", { name: "Text", exact: true }).click();
   await expect(page.getByTestId("thread-name")).toHaveText("Sample Client");
 });
@@ -236,7 +226,7 @@ test("josh: the urgent alert reaches Needs you, the touch screen and only his ow
   await signIn(page, "josh");
   await openSettings(page);
   await flip(page, "urgent_texts", "On");
-  await nav(page).getByRole("link", { name: "Needs you" }).click();
+  await openScreen(page, "Needs you");
   await page.waitForURL("**/needs-you");
   await untilShown(page, async () => {
     await expect(page.getByTestId("needs-open")).toContainText("Sample Client has waited 2 hours for a reply", { timeout: 1000 });
@@ -244,21 +234,21 @@ test("josh: the urgent alert reaches Needs you, the touch screen and only his ow
   await expect(page.getByTestId("needs-open")).toContainText("Can you come look at the cabinets?");
   await expect.poll(() => sentTo().length).toBe(before + 1);
   expect(sentTo()[before].slice(0, 2)).toEqual(["iMessage", "+15615550100"]);
-  await nav(page).getByRole("link", { name: "Touch screen" }).click();
+  await openScreen(page, "Touch screen");
   await expect(page.getByTestId("touch-urgent")).toContainText("Sample Client");
 });
 
 test("christine: no menu item, both addresses refused, and nothing from his texts anywhere", async ({ page }) => {
   await signIn(page, "christine");
-  await expect(nav(page).getByRole("link", { name: "Needs you" })).toBeVisible(); // the control
-  await expect(nav(page).getByRole("link", { name: "Texts" })).toHaveCount(0);
-  await expect(nav(page).getByRole("link", { name: "Missed calls" })).toHaveCount(0);
+  await hasScreen(page, "Needs you"); // the control
+  await noScreen(page, "Texts");
+  await noScreen(page, "Missed calls");
   await expect(page.locator("body")).not.toContainText("Sample Client has waited");
-  await nav(page).getByRole("link", { name: "Needs you" }).click();
+  await openScreen(page, "Needs you");
   await page.waitForURL("**/needs-you");
   await expect(page.locator("body")).not.toContainText("cabinets");
   await expect(page.locator("body")).not.toContainText("Sample Client has waited");
-  await nav(page).getByRole("link", { name: "Touch screen" }).click();
+  await openScreen(page, "Touch screen");
   await expect(page.getByTestId("touch-today")).toBeVisible();
   await expect(page.locator("body")).not.toContainText("Sample Client");
   for (const p of ["/texts", `/texts?t=${encodeURIComponent(CLIENT)}`, "/texts?show=groups", "/missed-calls"]) {
@@ -279,11 +269,11 @@ test("josh: with the switches off again both screens are gone from the menu", as
   await signIn(page, "josh");
   await openSettings(page);
   for (const k of ["urgent_texts", "send_replies", "missed_calls", "texts", "needs_you"]) await flip(page, k, "Off");
-  await page.getByTestId("ez-disconnect").click();
+  await (await at(page, "ez-disconnect")).click();
   await expect(page.getByTestId("ez-state")).toHaveText("Not connected");
   await flip(page, "ez_connector", "Off");
-  await expect(nav(page).getByRole("link", { name: "Texts" })).toHaveCount(0);
-  await expect(nav(page).getByRole("link", { name: "Missed calls" })).toHaveCount(0);
+  await noScreen(page, "Texts");
+  await noScreen(page, "Missed calls");
   for (const p of ["/texts", "/missed-calls"]) {
     await page.goto(p);
     await expect(page).toHaveURL(/\/home$/);

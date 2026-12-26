@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signIn, LOGINS } from "./util";
+import { signIn, LOGINS, openScreen } from "./util";
 
 // CC6 browser tests (spec §4, handoff §11 "EZ Binder and schedule"). Each login reaches Money and
 // Schedule from the menu (no direct URL). The money tiles show the synced /summary/ar values to the
@@ -7,7 +7,7 @@ import { signIn, LOGINS } from "./util";
 // a move and rejects a proposal. All against the stub — no real outside call.
 
 async function openFromMenu(page: Page, name: string, urlPart: string) {
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
+  await openScreen(page, name);
   await page.waitForURL(`**/${urlPart}`);
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 }
@@ -29,9 +29,11 @@ for (const who of Object.keys(LOGINS) as (keyof typeof LOGINS)[]) {
   });
 }
 
-test("Home shows the money tiles and the GC schedule grid from EZ Binder", async ({ page }) => {
+test("Home shows the money, and Schedule the grid with the proposal", async ({ page }) => {
   await signIn(page, "josh");
   await expect(page.getByTestId("money-open-a-r")).toHaveText("$243,187.42");
+  // The grid is on Schedule since CC20; Home has the combined week.
+  await openFromMenu(page, "Schedule", "schedule");
   const sched = page.locator(".gc-schedule");
   await expect(sched.getByTestId("gc-row-JOB-5521")).toContainText("Riverwood pool house");
   // A slip-rule proposal bar is present and names its source.

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { signIn } from "./util";
+import { signIn, at, flip, hasScreen, noScreen, openScreen, openSettings } from "./util";
 import { getDb } from "../../src/lib/db";
 import { setSetting } from "../../src/lib/kanban/state";
 import { CallsDb, MessagesDb, VoicemailDb } from "../fixtures/messages-db";
@@ -45,23 +45,14 @@ function restore() {
   for (const f of [GOOGLE, SWEEP]) fs.rmSync(f, { force: true });
 }
 
-const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 async function open(page: Page, name: string, url: string) {
-  await nav(page).getByRole("link", { name }).click();
+  await openScreen(page, name);
   await page.waitForURL(url);
 }
-const openSettings = async (page: Page) => {
-  await open(page, "Settings", "**/settings**");
-  await expect(page.getByTestId("sweep-settings")).toBeVisible();
-};
 const openNeeds = (page: Page) => open(page, "Needs you", "**/needs-you");
-async function flip(page: Page, key: string, to: "On" | "Off") {
-  await page.getByTestId(`switch-${key}`).click();
-  await expect(page.getByTestId(`state-${key}`)).toHaveText(to);
-}
 async function runSweep(page: Page, says: string) {
   await openSettings(page);
-  await page.getByTestId("sweep-now").click();
+  await (await at(page, "sweep-now")).click();
   await expect(page.getByTestId("sweep-last")).toContainText(says, { timeout: 30_000 });
 }
 const row = (page: Page, words: string) => page.getByTestId("needs-open").locator("form").filter({ hasText: words });
@@ -115,14 +106,13 @@ test.afterAll(() => {
 test("josh: the two report switches turn on only after their self-test, which Settings shows", async ({ page }) => {
   await signIn(page, "josh");
   await openSettings(page);
-  await page.getByTestId("switch-ez_connector").click();
-  await expect(page.getByTestId("state-ez_connector")).toHaveText("On");
-  await page.getByTestId("ez-connect").click();
+  await flip(page, "ez_connector", "On");
+  await (await at(page, "ez-connect")).click();
   await expect(page.getByTestId("ez-state")).toHaveText("Connected");
   for (const k of ALL.slice(1)) await flip(page, k, "On");
   for (const [k, kind, flag, number] of [["report_junk", "text", "--report-junk", "561-555-0195"], ["report_voicemail", "voicemail", "--report-voicemail", "561-555-0196"]] as const) {
     await expect(page.getByTestId(`self-test-${kind}`)).toContainText("Not run yet");
-    await page.getByTestId(`switch-${k}`).click();
+    await (await at(page, `switch-${k}`)).click();
     await expect(page.getByText("can be turned on after its self-test passed").first()).toBeVisible();
     await expect(page.getByTestId(`state-${k}`)).toHaveText("Off");
     const r = selftest(flag, number);
@@ -190,7 +180,7 @@ test("josh: each item opens its own place, and spam is reported or handed to him
   await expect(list.locator(".needs-row").filter({ hasText: "0198" })).toContainText("Reported to Apple");
   await expect(list.locator(".needs-row").filter({ hasText: "0197" }).getByRole("link", { name: "Report it on your iPhone" })).toHaveAttribute("href", "/go/text/p%3A5615550197");
   await openSettings(page);
-  await page.getByTestId("self-test-text").scrollIntoViewIfNeeded();
+  await (await at(page, "self-test-text")).scrollIntoViewIfNeeded();
   await page.screenshot({ path: ".e2e/shot-settings.png" });
 });
 
@@ -205,8 +195,8 @@ test("josh, on a phone: Missed calls and Settings do not scroll sideways", async
 
 test("christine: no voicemail, message link or caller anywhere, and a count on the touch screen", async ({ page }) => {
   await signIn(page, "christine");
-  await expect(nav(page).getByRole("link", { name: "Needs you" })).toBeVisible(); // the control
-  await expect(nav(page).getByRole("link", { name: "Missed calls" })).toHaveCount(0);
+  await hasScreen(page, "Needs you"); // the control
+  await noScreen(page, "Missed calls");
   const nothing = async () => {
     for (const w of ["SECRETWORD", "Sample Client", "555-01"]) await expect(page.locator("main, body").first()).not.toContainText(w);
     await expect(page.locator('a[href^="/go/voicemail"], a[href^="/go/text"], a[href^="/go/mail"], a[href^="/api/voicemail"]')).toHaveCount(0);
@@ -219,7 +209,7 @@ test("christine: no voicemail, message link or caller anywhere, and a count on t
   for (const w of ["SECRETWORD", "555-01"]) await expect(page.locator("body")).not.toContainText(w);
   await page.goBack();
   await openSettings(page);
-  await page.getByTestId("switch-report_voicemail").click();
+  await (await at(page, "switch-report_voicemail")).click();
   await expect(page.getByText("Only Josh can change this.").first()).toBeVisible();
   await expect(page.getByTestId("state-report_voicemail")).toHaveText("On");
   for (const p of [`/api/voicemail/${voicemail}`, `/go/voicemail/${voicemail}`, "/go/text/p%3A5615550197", "/missed-calls"]) expect((await get(page, p))[0], p).toBe(404);
@@ -238,6 +228,6 @@ test("josh: switched off, voicemail is gone", async ({ page }) => {
   await signIn(page, "josh");
   await openSettings(page);
   for (const k of ["voicemail", "missed_calls"]) await flip(page, k, "Off");
-  await expect(nav(page).getByRole("link", { name: "Missed calls" })).toHaveCount(0);
+  await noScreen(page, "Missed calls");
   expect((await get(page, `/api/voicemail/${voicemail}`))[0]).toBe(404);
 });

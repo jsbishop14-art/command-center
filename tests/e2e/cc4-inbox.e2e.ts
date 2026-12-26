@@ -1,7 +1,7 @@
 import { test, expect, request } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { signIn } from "./util";
+import { signIn, openScreen } from "./util";
 
 // Inbox: pending notes, reached from the left menu, with Confirm/Change/Dismiss (handoff §2, §4.4,
 // spec §1). Nothing becomes a card without Confirm. Notes are created through the Shortcut route so
@@ -24,7 +24,7 @@ async function addNote(baseURL: string | undefined, text: string): Promise<strin
 
 test("josh: Inbox is reachable from the left menu and lists the seeded notes", async ({ page }) => {
   await signIn(page, "josh");
-  await page.getByRole("link", { name: "Inbox" }).click();
+  await openScreen(page, "Inbox");
   await page.waitForURL("**/inbox");
   await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toBeVisible();
   // The two seeded intake notes (email + text-to-email) are present.
@@ -74,7 +74,7 @@ test("josh: Change lets him pick a project and board before confirming", async (
 
 test("christine: sees the Inbox screen too (handoff §1.1)", async ({ page }) => {
   await signIn(page, "christine");
-  await page.getByRole("link", { name: "Inbox" }).click();
+  await openScreen(page, "Inbox");
   await page.waitForURL("**/inbox");
   await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toBeVisible();
 });

@@ -1,13 +1,15 @@
 import { test, expect } from "@playwright/test";
-import { signIn } from "./util";
+import { signIn, openScreen } from "./util";
 
 // CC3 spec check 5: the board toggle changes the Kanban panel's cards. Josh's board has an
 // in-progress card ("Ohio sites presentation"); Christine's has a different one ("Plan weekend
 // groceries"). Switching the board swaps the panel's cards (handoff §1.3, spec §3).
-test("the board toggle swaps the Kanban in-progress panel's cards", async ({ page }) => {
+test("the board toggle swaps the Kanban cards in progress", async ({ page }) => {
   await signIn(page, "josh");
 
-  const panel = page.getByTestId("panel-kanban");
+  // The cards in progress left Home with CC20; the toggle still swaps them on the Kanban screen.
+  await openScreen(page, "Kanban");
+  const panel = page.getByRole("region", { name: "In progress" });
   await expect(panel.getByText("Ohio sites presentation")).toBeVisible();
   await expect(panel.getByText("Plan weekend groceries")).toHaveCount(0);
 

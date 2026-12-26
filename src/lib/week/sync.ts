@@ -6,20 +6,20 @@ import { addDays } from "@/lib/ezbinder/dates";
 import { sampleEvents } from "@/lib/feeds/calendars";
 import { liveFeeds } from "@/lib/feeds/mode";
 import { connectedFeeds } from "@/lib/feeds/store";
-import { readableCalendars } from "@/lib/mail/calendar";
 import { readEzWeek, WEEK_AHEAD } from "./ez";
 import { pruneAnswers } from "./view";
 
 // Reading the coming week when he presses Refresh: the same calendars and the same EZ Binder schedule the
 // timer reads. No Claude.
 export async function refreshWeek(now: Date = new Date()): Promise<void> {
-  if (!readableCalendars().length && !liveFeeds() && connectedFeeds().length) sampleWeek(now);
-  else await syncDay(now);
+  await syncDay(now);
+  const none = () => !getDb().prepare("SELECT 1 FROM day_events LIMIT 1").get();
+  if (!liveFeeds() && connectedFeeds().length && none()) sampleWeek(now);
   await readEzWeek(now);
   pruneAnswers(now);
 }
 
-// In tests and build sessions a calendar joined with a stand-in token has the sample day, every day.
+// In tests and build sessions calendars nobody put anything on have the sample day, every day. Never with live feeds.
 function sampleWeek(now: Date): void {
   const db = getDb();
   db.transaction(() => {

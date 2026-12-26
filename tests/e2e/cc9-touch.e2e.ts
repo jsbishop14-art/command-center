@@ -1,6 +1,6 @@
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { signIn } from "./util";
+import { signIn, at, openSettings } from "./util";
 import { commit } from "../../src/lib/builds/github";
 import { commitBudget } from "../../src/lib/builds/writer";
 import { statusPath } from "../../src/lib/builds/state";
@@ -130,10 +130,9 @@ test("Christine also reaches the touch screen from the menu", async ({ page }) =
 
 test("the touch idle time is editable in Settings (handoff §6)", async ({ page }) => {
   await signIn(page, "josh");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
-  await page.waitForURL("**/settings");
+  await openSettings(page);
+  const input = await at(page, "touch-idle-input");
   await expect(page.getByRole("heading", { name: "Touch screen" })).toBeVisible();
-  const input = page.getByTestId("touch-idle-input");
   await input.fill("5");
   await page.getByTestId("touch-idle-form").getByRole("button", { name: "Save" }).click();
   await expect(page.getByTestId("touch-idle-saved")).toBeVisible();

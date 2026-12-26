@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { signIn } from "./util";
+import { signIn, openScreen } from "./util";
 
 // Spec §4 check 4: a browser test reaches the board and a card panel from the menu as each login.
 // Plus quick add, and a hand edit showing in the app (handoff §11 "Kanban storage" check 1).
@@ -15,7 +15,7 @@ async function selectBoard(page: Page, name: "Josh" | "Christine" | "Bishops") {
 }
 
 async function openKanban(page: Page) {
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Kanban" }).click();
+  await openScreen(page, "Kanban");
   await page.waitForURL("**/kanban");
 }
 

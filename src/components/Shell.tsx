@@ -19,8 +19,12 @@ export default function Shell({ nav, children }: { nav: React.ReactNode; childre
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [open]);
+  // A menu entry for the screen he is already on leaves the address as it is, so the press closes it too.
+  const pressed = (e: React.MouseEvent) => {
+    if (open && (e.target as Element).closest("#main-menu a")) setOpen(false);
+  };
   return (
-    <div className="app-shell" data-menu={open ? "open" : undefined}>
+    <div className="app-shell" data-menu={open ? "open" : undefined} onClick={pressed}>
       <div className="phone-bar">
         <span className="brand">Command Center</span>
         <button ref={button} type="button" className="phone-menu" aria-label={open ? "Close the menu" : "Menu"} aria-expanded={open} aria-controls="main-menu" data-testid="phone-menu" onClick={() => setOpen(!open)}>

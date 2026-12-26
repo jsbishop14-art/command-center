@@ -4,24 +4,16 @@ import { signIn } from "./util";
 // CC3 spec check 2: with stubbed calendars, events from all three calendars appear in the right
 // person colours, plus a kanban card due today. Josh's board has a due-today card seeded in
 // global-setup; the three calendars are connected and refreshed there.
-test("Today panel shows events from all three calendars in their colours, plus a due card", async ({ page }) => {
+test("Today shows events from all three calendars in their colours, plus a due card", async ({ page }) => {
   await signIn(page, "josh");
+  await page.getByTestId("refresh").click(); // the tests before this one joined a calendar again
+  await expect(page.getByTestId("today-card").locator(".src-dot.christine").first()).toBeVisible();
 
-  // Defensive: a prior test may have left Today collapsed.
-  if ((await page.getByTestId("body-today").count()) === 0) {
-    await page.getByTestId("collapse-today").click();
-  }
-  await expect(page.getByTestId("body-today")).toBeVisible();
-
-  const colours = await page
-    .getByTestId("panel-today")
-    .locator(".today-row .bar")
-    .evaluateAll((els) => els.map((e) => e.getAttribute("data-color")));
-
-  expect(colours).toContain("#16181D"); // Josh work
-  expect(colours).toContain("#8A8F99"); // Josh personal
-  expect(colours).toContain("#2F5BD3"); // Christine
-  expect(colours).toContain("#C2410C"); // the due card
+  const today = page.getByTestId("today-card");
+  const from = await today.locator(".src-dot").evaluateAll((els) => els.map((e) => e.className.replace("src-dot ", "")));
+  for (const k of ["josh_work", "josh_personal", "christine", "due"]) expect(from).toContain(k);
+  const colours = await today.locator(".src-dot").evaluateAll((els) => els.map((e) => `${e.className} ${getComputedStyle(e).backgroundColor}`));
+  expect(new Set(colours.map((c) => c.split(" ").slice(2).join(" "))).size).toBe(new Set(from).size); // one color each
 
   await expect(page.getByTestId("today-due").first()).toBeVisible();
   await expect(page.getByText("Call ES rep about pool order")).toBeVisible();
