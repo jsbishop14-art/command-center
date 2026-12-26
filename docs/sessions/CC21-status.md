@@ -110,6 +110,36 @@ None.
 
 - Step 5, the guides (docs/guides/install_app.md is new), CLAUDE.md and chain.md.
 
+- Step 6, the notice at the top fixed after looking at it, the full check, and the landing.
+
+## Checks (spec section 3), on 7ad73eb
+
+1. Passed. 53 pages and routes, listed from the route files, asked signed out as they arrive through the tunnel: 49 refused, the 2
+   public pages open, and 2 for signing in (its page, and its route, which wants a username and password). Control: a signed-in
+   answer counts as open.
+2. Passed. Both pages searched for the logins' names, every deal, contact, calendar and job name in the test data, the family name,
+   the tunnel's domain, email addresses and phone numbers: 0 found. Control: a planted name, address and number are all 3 found.
+3. Passed, 6 browser tests behind a stand-in for the Cloudflare login. The browser finds 0 faults in the install details and
+   nothing that stops an install; they are asked for with the login cookie, and without it the login page answers. After 8
+   screens as each login the offline store, databases and local storage hold 0 things (control: a planted page is found). No
+   connection and a tunnel error both give the "No connection" page. A newer version shows without installing again.
+4. Passed, 11 unit tests and 1 browser test as both logins: service turned off (3 services), permission missing, expired sign-in (2
+   ways), an unknown reason, plus too many requests, a sheet not shared, and a wrong client ID or secret. Control: a server error
+   is not called a refusal.
+5. Passed, 10 unit tests: the installer on one line, two lines, and two lines with tabs and Windows line ends; the self-test on the
+   default folder, the real folder from a one-line and a two-line service file, and the short folder. Controls: no port in the
+   file moves nothing, the old way finds nothing on two lines, and with no app data the self-test fails and says so.
+6. Passed. `sh scripts/check-all.sh` on 7ad73eb, exit 0: lint, types, generated types, build, unit 1155/1155 at each of three clocks
+   (today, 2027-01-01, 2027-03-15), browser 173/173, 1537 seconds.
+
+One run before the green one, on ed77c85 with the Mac at load 36, failed 5 of 1155 unit tests, all in cc19-spam and cc19-voicemail: 4 hit
+the 5 second limit and 1 followed from them. Run alone at load 30 the two files failed 5 of 70, then 1 of 70, and the same 1 of
+70 on main without this build, so the cause is the busy Mac. No limit was raised and no test was skipped. The green run waited for a
+quieter Mac and used one test file at a time (VITEST_MIN_FORKS and VITEST_MAX_FORKS 1).
+
+Not checked here, because it needs Josh's own devices and accounts: installing on a real iPhone, Windows PC and Dock; the real
+Cloudflare login; Google accepting the two pages. The names of menu items in the guides are from memory and can differ by version.
+
 ## PICK UP HERE
 
-check-all.sh on the branch, then the checks with their numbers, and the landing.
+Nothing. CC21 is done and lands with this commit's merge. It is the last build that has a spec.
