@@ -143,3 +143,13 @@ Cloudflare login; Google accepting the two pages. The names of menu items in the
 ## PICK UP HERE
 
 Nothing. CC21 is done and lands with this commit's merge. It is the last build that has a spec.
+
+## After landing: the 3:00 AM update of 2026-12-26 failed (branch cc21-update-fix)
+
+- What happened: the updater rolled back to CC18 at 3:04 AM. The live app kept running. The staged build failed at its type check.
+- Why: CC20 removed the screen "soon". The build being served still listed it in .next/types, and tsconfig.json has a build read that
+  folder even when it builds into .next-staging. The full check builds into .next itself, which clears the old list, so it passed.
+- Fix: a staged build uses tsconfig.staging.json (next.config.mjs), which lists its own folder instead. It is in the new version's own
+  files because the updater that runs is the installed, older one.
+- Proof: in a scratch copy, CC18 built and then ae2c09f staged fails with the same error; with the fix it builds, and a planted type
+  error still stops it. tests/unit/cc21-update-build.test.ts 2/2, with a control.
