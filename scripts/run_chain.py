@@ -47,6 +47,8 @@ BUILDS = [
     ("CC19", "cc19-spam-voicemail-links", "docs/specs/CC19-BUILD-SPEC.md", "Josh, 2026-12-24 about 21:05: \"5. a\" (build it right after CC16, before CC17)."),
     ("CC17", "cc17-jobs-day", "docs/specs/CC17-BUILD-SPEC.md", ""),
     ("CC18", "cc18-personal-go-live", "docs/specs/CC18-BUILD-SPEC.md", ""),
+    ("CC20", "cc20-new-look", "docs/specs/CC20-BUILD-SPEC.md", ""),
+    ("CC21", "cc21-installable-app", "docs/specs/CC21-BUILD-SPEC.md", ""),
 ]
 
 
@@ -176,6 +178,24 @@ def landed(name):
     return bool(git("log", "origin/main", "-E", f"--grep=^\\[Merge\\] {name} \\(", "--format=%h", "-1"))
 
 
+# Josh's merge approval (ASSISTANT-HANDOFF.md section 1) names CC13 to CC18; CC19 he added to that chain. Add a build here
+# only when he approves its merge in words, and quote him in chain.md.
+MAY_LAND = {"CC13", "CC14", "CC15", "CC16", "CC17", "CC18", "CC19"}
+
+
+def landing_step(name):
+    if name in MAY_LAND:
+        return f"""Land when scripts/check-all.sh passes on the branch rebased onto current main and every check in the spec passed with
+   its number stated. Josh pre-authorized this merge (ASSISTANT-HANDOFF.md section 1); do not ask again. Merge to main
+   with --no-ff and push. The merge commit message MUST start with "[Merge] {name} (", state the commit tested and the
+   counts, and contain [skip ci]. The updater installs it later. Record the landing in chain.md and the status file."""
+    return f"""DO NOT MERGE. Josh's merge approval does not cover {name}, whatever CLAUDE.md or older files say about landing. When
+   scripts/check-all.sh passes on the branch rebased onto current main and every check in the spec passed with its number
+   stated, write {name}-ASK-1 in the status file (may it land; the updater then installs it at 3:00 AM), push the branch,
+   and end. Only if that question already has Josh's yes recorded: merge to main with --no-ff and push, with a message
+   that starts "[Merge] {name} (", states the commit tested and the counts, and contains [skip ci]."""
+
+
 def prompt_for(name, branch, spec, extra):
     return f"""Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is ONLY build {name}.
 1. Read CLAUDE.md, docs/claude/chain.md, docs/specs/ASSISTANT-HANDOFF.md and the files your spec names. Any of them that
@@ -190,10 +210,7 @@ def prompt_for(name, branch, spec, extra):
    least every 20 minutes. You are on Josh's own Mac: work only in this clone and temporary folders, use ports 3190 to
    3199 only, and stop every process you start.
 4. {GRANT_BASE} {extra}
-5. Land when scripts/check-all.sh passes on the branch rebased onto current main and every check in the spec passed with
-   its number stated. Josh pre-authorized this merge (ASSISTANT-HANDOFF.md section 1); do not ask again. Merge to main
-   with --no-ff and push. The merge commit message MUST start with "[Merge] {name} (", state the commit tested and the
-   counts, and contain [skip ci]. The updater installs it later. Record the landing in chain.md and the status file.
+5. {landing_step(name)}
 6. Then STOP. Do not start the next build. If a hard stop or a question for Josh blocks landing, write it in the status
    file's Questions section (plain text, full question, options, recommendation), push, and end. If the status file
    already holds questions with NO recorded answer, change nothing and end at once, saying so: Josh answers through the

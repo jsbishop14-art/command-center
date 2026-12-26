@@ -1,7 +1,7 @@
 # Notes for the next Command Center build
 
-Collected while Josh tests CC18 (live since 2026-12-25). Nothing here is built yet. When testing ends, the chat session
-turns these into one build spec under docs/process.md. Section numbers below are not spec sections.
+Collected while Josh tests CC18 (live since 2026-12-25). Specs written 2026-12-25: CC20-BUILD-SPEC.md (section 4) and
+CC21-BUILD-SPEC.md (sections 1 to 3), after Josh said "proceed to build". Section numbers below are not spec sections.
 
 ## 1. Josh's decisions, verbatim
 
@@ -97,7 +97,8 @@ docs/mockup/SettingsNew.dc.html. For Home and Settings they replace Main.dc.html
 - One Needs you item opened up at the top with its buttons, then the next four as tiles. Every tile has one action button
   and Later.
 - Side column: Today, Money, and Claude this week. This settles where the token meter goes (section 3).
-- Jobs this week below the tiles, by job and day, with days that have no crew marked. "Two weeks" shows the longer view.
+- This week below the tiles: a row for each job, then Work, Personal and Christine, for 7 days from today, with days that
+  have no crew marked. "Two weeks" shows the longer view.
 
 ### Home on the phone
 
@@ -131,7 +132,8 @@ Mockup, with made-up data: docs/mockup/HomePhone.dc.html.
   the times from the connector's get_schedule; its real answer is not yet seen.
 - Depends on EZ Binder accepting Command Center's sign-in (section 3). Until then the week can show only the Google calendars,
   and it must say that EZ Binder is missing.
-- Asked as UI-ASK-11, waiting on Josh: whether the desktop Home's "Jobs this week" becomes this combined week too.
+- Josh, 2026-12-25, on UI-ASK-11: "A. the schedule change applies to desktop as well. both should show the same combined
+  calendars with a duplicate protection."
 
 ### Settings
 
