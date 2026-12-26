@@ -68,8 +68,8 @@ Mobile was "held until the build is complete". Leave room for native Mac and Win
 
 ## 4. New look: Home and Settings (chosen 2026-12-25)
 
-Mockups, with made-up data: docs/mockup/HomeNew.dc.html and docs/mockup/SettingsNew.dc.html. For Home and Settings they
-replace Main.dc.html as the layout to follow.
+Mockups, with made-up data: docs/mockup/HomeNew.dc.html, docs/mockup/HomePanels.dc.html (what each pill opens) and
+docs/mockup/SettingsNew.dc.html. For Home and Settings they replace Main.dc.html as the layout to follow.
 
 ### Josh's words
 
@@ -87,8 +87,13 @@ replace Main.dc.html as the layout to follow.
 - Dark indigo side menu, grouped: Work, Messages, Home, then Builds, Problems, Settings at the bottom.
 - A row of pill buttons between the greeting and the first tiles. Josh, 2026-12-25: "add a row of pill buttons between "good
   morning josh. five things need you" and the first row of tiles. these buttons should be things like "last summary" and
-  inbox notes"." Last summary and Inbox notes are his. Morning brief, Awaiting reply, Missed calls, Look up a number and
-  Groceries are suggestions, waiting on Josh (UI-ASK-8). Last summary and Missed calls never show for Christine.
+  inbox notes"."
+  - The pills: Last summary, Inbox notes, Morning brief, Awaiting reply, Missed calls, Look up a number. Josh, 2026-12-25, on
+    a suggested Groceries pill: "remove groceries".
+  - Pressing one slides a panel over Home from the right, with the item's own buttons and a link to its full screen. Closing
+    it leaves Home where it was. Josh, 2026-12-25: "2. a".
+  - A count shows only when something is waiting. A pill whose feature is switched off is left out. Last summary and Missed
+    calls never show for Christine.
 - One Needs you item opened up at the top with its buttons, then the next four as tiles. Every tile has one action button
   and Later.
 - Side column: Today, Money, and Claude this week. This settles where the token meter goes (section 3).
@@ -125,7 +130,8 @@ sections go away: each key, number, time and address sits in the card of the fea
 - The mockup font is Outfit, loaded from Google. The app makes no outside font call, so it needs a copy kept in the app.
 - The menu joins some screens under one entry (for example Texts and calls). Josh, 2026-12-25, "2. a": each opens one screen
   with tabs across the top. A tab a person may not see (CLAUDE.md section 7) is left out for them.
-- Not on the Home mockup, but on Home today: Morning brief, Last summary, Inbox notes, Awaiting reply, Kanban in progress,
-  the projects grid, trips, and things handed to the other person. Last summary and Inbox notes
-  go in the pill row. Asked as UI-ASK-6, waiting on Josh: where the others go.
+- Kanban in progress, the projects grid, trips, and things handed to the other person come off Home and are reached from the
+  menu. Josh, 2026-12-25: "3. b".
+- Handed-over items show only on Home today, with Take back and OK. They need a new place: a tab under Lists and reminders,
+  beside Trips (decided without asking, can be changed).
 - Not drawn yet: the other screens, the touch screen and phone sizes.
