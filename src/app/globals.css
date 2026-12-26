@@ -1414,12 +1414,17 @@ dialog.panel::backdrop {
 }
 
 /* What an open app says about its connection, sign-in and version (CC21) */
+.app-status:empty {
+  position: absolute; /* there for a screen reader, and takes no room */
+}
 .app-status:not(:empty) {
+  position: sticky;
+  top: 8px;
+  z-index: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  margin: 12px 16px 0;
   padding: 10px 16px;
   border-radius: 16px;
   background: var(--warn);
