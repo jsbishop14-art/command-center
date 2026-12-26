@@ -77,7 +77,29 @@ ones marked "again", because they need a permission they did not have.
 
 You should see your real events in Today after you press Refresh, and no Google line on the Problems screen.
 
-Publish the consent screen (step 3 of the Google guide). Otherwise Google signs you out every 7 days.
+Publish the consent screen, or Google signs you out every 7 days. Two steps, in this order:
+
+1. Let Google's two pages through, below. You should see both pages in a private window, and still be asked for the PIN on every
+   other address.
+2. Do "Publish it" in docs/guides/google_connect.md, step 3. You should see "In production" on Google's Audience page.
+
+If the sweep or a calendar stops with an error from Google, **Problems** says why and has a button to the place that fixes it.
+
+**Let Google's two pages through.** The home page and the privacy page name nobody and show nothing from the app. Use your own web
+address in place of `command.yourhome.example`. In the Cloudflare Zero Trust dashboard, open **Access**, then **Applications**:
+
+1. Press **Add an application**, then **Self-hosted**.
+2. Name it `Command Center public pages`.
+3. Add the address `command.yourhome.example` with the path `about`.
+4. Add a second address, `command.yourhome.example` with the path `privacy`.
+5. Add a policy with the action **Bypass** that includes **Everyone**.
+6. Save.
+7. Open `https://command.yourhome.example/about` in a private window. You should see "One place for work and home".
+8. Open `https://command.yourhome.example/privacy`. You should see "Privacy policy".
+9. Open `https://command.yourhome.example` in the same window. You should still be asked for the PIN. If you are not, delete the
+   application you just made and tell Claude.
+
+To have Command Center on the Dock, the taskbar and your iPhone: docs/guides/install_app.md.
 
 **Which mail is read:** only Gmail and the intake mailbox connected here. Christine's own Gmail is not read, so packages and
 trips she books herself do not show.

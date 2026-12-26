@@ -108,6 +108,8 @@ None.
 - Steps 3 and 4, the public pages and the app. tests/e2e/cc21-app.e2e.ts 12/12 (11 in one run, the last one after its own wait was
   fixed). The other tests NOT RUN since.
 
+- Step 5, the guides (docs/guides/install_app.md is new), CLAUDE.md and chain.md.
+
 ## PICK UP HERE
 
-Step 5: the guides, CLAUDE.md and chain.md. Then check-all.sh and the landing.
+check-all.sh on the branch, then the checks with their numbers, and the landing.

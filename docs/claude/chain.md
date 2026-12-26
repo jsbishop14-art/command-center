@@ -24,6 +24,7 @@
 | 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Landed |
 | 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Landed |
 | 20 | CC20 | cc20-new-look | docs/specs/CC20-BUILD-SPEC.md | New look (replaces Main.dc.html for Home and Settings) | Landed |
+| 21 | CC21 | cc21-installable-app | docs/specs/CC21-BUILD-SPEC.md | Installable app, public pages, fixes from testing | Building |
 
 CC13 to CC18 follow docs/specs/ASSISTANT-HANDOFF.md, run on the Mac mini in their own clone, back to back, each
 depending on the one before it. Specs not on main yet are on origin/docs/next-builds.
@@ -174,10 +175,19 @@ Assistant plan, CC13 to CC18 (verbatim, Eastern time; what each one means is in 
   change applies to desktop as well. both should show the same combined calendars with a duplicate protection. make that
   correction and proceed to build."
 
+- 2026-12-25, the installable app (CC21): "i wanted this to be a software the run locally and can be added to the bar at the bottom of
+  the mac. then the windows pc and iphone remotely connect and also act like a native software" and "ill go with a now but might
+  switch to partially b later." (A: an installable app, no store, no cost. B: separate native apps.) On the public pages: "B / keep
+  family name out of it". Meaning: a home page and a privacy page in Command Center, open to anyone, naming nobody.
+
 Older rules replaced by the Assistant handoff section 2: builds in Codespaces, landing on a GitHub Actions run, "nothing
 calls Claude except Sync", "the app never sends email", EZ Binder only through the S156 key, Duet writing to the kanban.
 
 ## What waits on Josh
+
+- After CC21 installs: put the app on each device (docs/guides/install_app.md). Let /about and /privacy past the Cloudflare login
+  (docs/guides/assistant_go_live.md, step 3), then publish Google's consent screen (docs/guides/google_connect.md, step 3), and turn on
+  whatever Google service Problems names.
 
 - The new look (CC20): after it installs, compare This week on Home with his real calendars and EZ Binder for a few days. Answer
   "Same thing?" where it asks, and tell Claude about any repeat that still shows or any two entries joined by mistake.
