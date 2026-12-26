@@ -1,6 +1,7 @@
 import { getDb } from "../db";
 import { getSecret, setSecret, deleteSecret } from "../secrets";
 import { getSetting } from "../kanban/state";
+import { clientRefused, refused } from "./google-why";
 import { liveFeeds } from "./mode";
 
 // The Google client: OAuth sign-in, token refresh and the Calendar/Gmail API calls (CC11 spec §1,
@@ -269,6 +270,8 @@ async function realTokenCall(body: Record<string, string>): Promise<{ access_tok
     body: new URLSearchParams(body).toString(),
   });
   if (res.status === 400 || res.status === 401) {
+    const client = clientRefused(await res.text().catch(() => ""));
+    if (client) throw refused(client, res.status);
     throw new RevokedError(`Google token endpoint returned ${res.status}`);
   }
   if (!res.ok) throw new Error(`Google token endpoint returned ${res.status}`);
@@ -324,32 +327,6 @@ export async function accessTokenFor(t: Target, by: string): Promise<string> {
   const refreshed = liveGoogle() ? await realRefresh(bundle) : stubRefresh(bundle, t);
   writeBundle(t, refreshed, by);
   return refreshed.accessToken;
-}
-
-// ---- Drafts ------------------------------------------------------------------------------------
-
-async function realCreateDraft(accessToken: string, input: { threadId: string; to: string; body: string }): Promise<void> {
-  const raw = Buffer.from(`To: ${input.to}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${input.body}`).toString("base64url");
-  const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/drafts", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ message: { threadId: input.threadId, raw } }),
-  });
-  if (!res.ok) throw new Error(`Gmail draft create returned ${res.status}`);
-}
-
-// Create a Gmail draft on the live path. Draft-create only — there is no send call. On the Mac mini
-// this fires the async create (not awaited, a draft is best-effort); in the stub it is a no-op (the
-// draft is already recorded in gmail.ts's DRAFTS log for assertions).
-export function createGmailDraft(input: { threadId: string; to: string; body: string }): void {
-  if (!liveGoogle()) return;
-  const t: Target = { kind: "gmail" };
-  if (!hasConnection(t)) return;
-  void accessTokenFor(t, "google")
-    .then((token) => realCreateDraft(token, input))
-    .catch(() => {
-      /* a failed draft is logged by the caller's error handling; never throws here */
-    });
 }
 
 // ---- Labels ------------------------------------------------------------------------------------

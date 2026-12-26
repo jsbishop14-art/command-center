@@ -72,6 +72,9 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
   places (Messages, calls, voicemail, osascript) is. When no data is found it says so, instead of asking for the number.
 - D-2 Found while testing: the self-test could not read the app's database while the app was stopped, and then asked for a number
   already saved. Fixed. It still writes nothing there except a self-test's result.
+- D-3 Google's reasons: only its one-word reason code is ever shown, never its sentences (src/lib/feeds/google-why.ts). A line
+  is kept for reading and for changing apart, and leaves when that works again or the connection is made again. Also said now:
+  a wrong client ID or secret (was called an expired sign-in), a sign-in that fails at Connect, and a nudge draft Google refused.
 
 ## Tabled for Josh
 
@@ -88,6 +91,9 @@ None.
 - Step 1, the installer's port move and the self-test's folder. tests/unit/cc21-scripts.test.ts 10/10; cc13-beside, cc14-selftest
   and install-dryrun 27/27. The rest NOT RUN.
 
+- Step 2, Google's reasons. tests/unit/cc21-google.test.ts 11/11. Full unit run 1153/1155: two old scans of where the draft and
+  sheet addresses are, changed to the new place and passing alone. Browser NOT RUN.
+
 ## PICK UP HERE
 
-Step 2: Google's reasons (item 3). Then step 3, the two public pages and check 1. Then step 4, the installable app. Then guides.
+Step 3, the two public pages and check 1. Then step 4, the installable app. Then guides.

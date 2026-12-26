@@ -57,7 +57,8 @@ describe("only the one sheet and tab", () => {
     const walk = (d: string) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.join(d, e.name))));
     walk(path.resolve(__dirname, "../../src"));
     const uses = (re: RegExp) => files.filter((f) => re.test(fs.readFileSync(f, "utf8"))).map((f) => f.slice(f.indexOf("src/"))).sort();
-    expect(uses(/sheets\.googleapis\.com/)).toEqual(["src/lib/mail/stub.ts", "src/lib/permits/sheet.ts"]);
+    // Not counted: Google Cloud's own page for turning the service on, which Problems links to (CC21).
+    expect(uses(/(?<!console\.cloud\.google\.com\/apis\/library\/)sheets\.googleapis\.com/)).toEqual(["src/lib/mail/stub.ts", "src/lib/permits/sheet.ts"]);
     expect(uses(/values:(append|update|clear|batchUpdate)|spreadsheets"?\s*,?\s*\{?\s*method/)).toEqual([]);
     expect(uses(/drive\/v3|drive\.readonly/)).toEqual([]);
   });

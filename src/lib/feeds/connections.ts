@@ -13,6 +13,9 @@ import {
   feedLabel,
 } from "./google";
 import { getFeed, setFeedConnectedAt, disconnectFeed } from "./store";
+import { clearProblemsWithPrefix, raiseProblem } from "../assistant/problems";
+import { googleConnectHref } from "./connect-url";
+import { GoogleError } from "./google-why";
 import { forgetPermits } from "../permits/store";
 import { connectGmail, disconnectGmail, connectIntake, disconnectIntake } from "./gmail";
 
@@ -45,10 +48,19 @@ export async function finishConnect(state: string, code: string, at: string): Pr
   if (!pending) return { ok: false, error: "unknown or expired sign-in state" };
   const t = parseTarget(pending.target);
   if (!t) return { ok: false, error: "unknown target" };
-  const bundle = await exchangeCode(code, t);
+  let bundle;
+  try {
+    bundle = await exchangeCode(code, t);
+  } catch (e) {
+    // Google turned the sign-in down at the last step. The person sees why on Problems.
+    const why = e instanceof GoogleError ? e.message : "Google did not finish the sign-in. Try Connect again. If it happens twice, tell Claude.";
+    raiseProblem({ key: `google:${targetKey(t)}:connect`, label: feedLabel(t), reason: why, linkHref: e instanceof GoogleError && e.refusal?.kind === "client" ? "/settings#accounts" : googleConnectHref(targetKey(t)), linkLabel: e instanceof GoogleError && e.refusal?.kind === "client" ? "Open Settings" : "Connect again" });
+    return { ok: false, target: t, error: "refused" };
+  }
   writeBundle(t, bundle, pending.by);
   setConnected(t, at);
   clearFeedProblem(targetKey(t));
+  clearProblemsWithPrefix(`google:${targetKey(t)}:`);
   return { ok: true, target: t };
 }
 
@@ -71,6 +83,7 @@ export function disconnect(t: Target): void {
     else forgetPermits();
   }
   clearFeedProblem(targetKey(t));
+  clearProblemsWithPrefix(`google:${targetKey(t)}:`);
 }
 
 export { feedLabel };

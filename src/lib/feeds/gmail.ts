@@ -1,7 +1,8 @@
 import { getSetting, setSetting } from "../kanban/state";
 import { liveFeeds } from "./mode";
 import { SAMPLE_SENT, SAMPLE_INTAKE } from "./samples";
-import { createGmailDraft } from "./google";
+import { googleCall } from "@/lib/mail/api";
+import { hasConnection, liveGoogle } from "./google";
 import { listSentThreads, listIntakeMessages } from "./google-read";
 
 // Gmail, for Awaiting reply, nudge drafts and note intake (handoff §2, §2.1, §4.4, §7.3). Ordinary
@@ -143,7 +144,11 @@ export function createDraft(input: { threadId: string; to: string; body: string;
     createdAt: input.at,
   };
   DRAFTS.push(draft);
-  if (liveFeeds()) createGmailDraft({ threadId: input.threadId, to: input.to, body: input.body });
+  if (liveGoogle() && hasConnection({ kind: "gmail" })) {
+    const raw = Buffer.from(`To: ${input.to}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${input.body}`).toString("base64url");
+    // Not waited for. If Google refuses, googleCall puts the reason on Problems.
+    void googleCall({ kind: "gmail" }, "https://gmail.googleapis.com/gmail/v1/users/me/drafts", { method: "POST", body: { message: { threadId: input.threadId, raw } } }).catch(() => {});
+  }
   return draft;
 }
 

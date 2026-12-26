@@ -222,8 +222,9 @@ describe("CC11 check 5: Awaiting reply and nudge drafts work on the live path; s
       expect(src).not.toMatch(/drafts\/send/);
       expect(src).not.toMatch(/\/send\b/);
     }
-    // The only Gmail write is draft creation.
-    expect(google).toMatch(/users\/me\/drafts/);
+    // The only Gmail write is draft creation. Since CC21 it is in gmail.ts, through googleCall, so a refusal is said.
+    expect(gmail).toMatch(/users\/me\/drafts/);
+    expect(google).not.toMatch(/users\/me/);
   });
 });
 
