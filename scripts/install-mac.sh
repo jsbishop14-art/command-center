@@ -81,10 +81,11 @@ emit_file() {
   fi
 }
 
-# The port the installed copy uses now, read before anything is rewritten.
+# The port the installed copy uses now, read before anything is rewritten. The name and its value may be on
+# one line or on two, so the file is read as one line.
 OLD_PORT=""
 if [ -f "$APP_PLIST" ]; then
-  OLD_PORT="$(sed -n 's/.*<key>PORT<\/key><string>\([0-9]*\)<\/string>.*/\1/p' "$APP_PLIST" | head -n 1)"
+  OLD_PORT="$( (tr '\r\n\t' '   ' <"$APP_PLIST"; echo) | sed -n 's/.*<key>PORT<\/key> *<string> *\([0-9][0-9]*\) *<\/string>.*/\1/p')"
 fi
 KIOSK_FILE="${CC_KIOSK_FILE:-$HOME/start-touch.command}"
 CHANGES=""

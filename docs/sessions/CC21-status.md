@@ -67,7 +67,11 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 
 ## Decided without asking
 
-None yet.
+- D-1 The self-test asks the app's own service file which settings file the app starts with, and that file where the database is.
+  Then it tries the two usual folders. Naming a database alone (CC_DB_PATH) is no longer test mode; naming any of the Mac's own
+  places (Messages, calls, voicemail, osascript) is. When no data is found it says so, instead of asking for the number.
+- D-2 Found while testing: the self-test could not read the app's database while the app was stopped, and then asked for a number
+  already saved. Fixed. It still writes nothing there except a self-test's result.
 
 ## Tabled for Josh
 
@@ -81,6 +85,9 @@ None.
 
 - Start, 2026-12-25: branch from main edc03dd, spec brought from docs/next-builds. The other named files were already on main.
 
+- Step 1, the installer's port move and the self-test's folder. tests/unit/cc21-scripts.test.ts 10/10; cc13-beside, cc14-selftest
+  and install-dryrun 27/27. The rest NOT RUN.
+
 ## PICK UP HERE
 
-Step 1: item 5 (installer) and item 4 (self-test), with their tests.
+Step 2: Google's reasons (item 3). Then step 3, the two public pages and check 1. Then step 4, the installable app. Then guides.
