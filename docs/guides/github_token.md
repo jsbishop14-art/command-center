@@ -36,7 +36,7 @@ A classic token with the `repo` scope also works, but the fine-grained token abo
 
 ## Save it in Command Center
 
-1. Open **Settings → Keys** on the Mac mini.
+1. Open **Settings, Software builds** on the Mac mini.
 2. Paste the value into **GitHub token (Builds screen)** and save. The field then shows only that it
    is set and its last four characters.
 3. Turn the live GitHub reads on by setting the environment variable `CC_LIVE_GITHUB=1` for the app
@@ -45,5 +45,5 @@ A classic token with the `repo` scope also works, but the fine-grained token abo
 
 ## Rotating or revoking
 
-Replace the value in Settings → Keys any time; the old one stops being used at once. To cut off
+Replace the value in Settings, Software builds any time; the old one stops being used at once. To cut off
 access entirely, delete the token on GitHub and clear the field in Settings.

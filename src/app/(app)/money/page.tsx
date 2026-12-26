@@ -57,7 +57,7 @@ export default function MoneyPage() {
               {jobs.map((j) => (
                 <tr key={j.jobId} data-testid={`money-job-${j.jobId}`}>
                   <td>
-                    <Link href={`/home#projects`}>{j.name}</Link>
+                    <Link href="/projects">{j.name}</Link>
                   </td>
                   <td>{PHASE_LABEL[j.phase] ?? j.phase}</td>
                   <td className="mono">{jobMoney(j)}</td>

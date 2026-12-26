@@ -128,19 +128,21 @@ const oldest = (owner: Owner, viewer: Role | null, now: Date): Line[] => needsOf
 
 export const briefReady = (now: Date = new Date()): boolean => featureOn("morning_brief") && nowEastern(now).slice(11, 16) >= getDay().morningAt;
 
-export function morningBrief(owner: Owner, viewer: Role | null, now: Date = new Date()): Section[] {
+// `needsFor` is who the Needs you lines are for: nobody, on a board other than Josh's, so nothing from his
+// messages is read there.
+export function morningBrief(owner: Owner, viewer: Role | null, now: Date = new Date(), needsFor: Role | null = viewer): Section[] {
   const his = owner === "josh";
   const preview = featureOn("weekly_preview") && weekdayOf(todayEastern(now)) === getDay().weeklyDay;
   const parts: [string, string, () => Line[]][] = [
     ["today", "Today", () => today(owner, now)],
     ["tomorrow", "Tomorrow's first stop", () => tomorrowFirst(owner, now)],
     ["due", "Due", () => due(owner, now)],
-    ["needs", "Needs you, oldest first", () => needs(owner, viewer, now)],
+    ["needs", "Needs you, oldest first", () => needs(owner, needsFor, now)],
     ["money", "Overdue money", () => (his && viewer === "josh" ? overdue() : [])],
     ["permits", "Permits", () => (his ? permits(now) : [])],
     ["weather", "Weather", () => weather(now)],
     ["week", "This week", () => (preview ? week(owner, now) : [])],
-    ["oldest", "Open for a week or more", () => (preview ? oldest(owner, viewer, now) : [])],
+    ["oldest", "Open for a week or more", () => (preview ? oldest(owner, needsFor, now) : [])],
   ];
   return parts.flatMap(([key, title, make]) => {
     try {
@@ -175,7 +177,7 @@ export async function morningTick(now: Date = new Date()): Promise<void> {
   }
   const to = allowedAddress("summary");
   if (!to || nowEastern(now).slice(11, 16) >= LATEST) return;
-  const problem = (reason: string) => raiseProblem({ key: "day:mail", label: "Morning brief", reason: `The morning brief was not emailed. ${reason} It is on Home.`, linkHref: "/settings", linkLabel: "Open Settings", at: nowEastern(now) });
+  const problem = (reason: string) => raiseProblem({ key: "day:mail", label: "Morning brief", reason: `The morning brief was not emailed. ${reason} It is on Home.`, linkHref: "/settings#accounts", linkLabel: "Open Settings", at: nowEastern(now) });
   if (!maySendMail()) return problem("Gmail has not given Command Center permission to send. Disconnect and connect Gmail again in Settings.");
   const sections = morningBrief("josh", "josh", now);
   if (!sections.length) return;

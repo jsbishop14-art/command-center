@@ -55,7 +55,7 @@ export function makeSummary(now: Date, review = 0): Summary | null {
   if (!recap && Object.values(counts).every((n) => n === 0)) return null;
   const address = allowedAddress("summary");
   if (address && !maySendMail()) {
-    raiseProblem({ key: "sweep:mail", label: "Summary by email", reason: "Gmail has not given Command Center permission to send the summary. Disconnect and connect Gmail again in Settings.", linkHref: "/settings", linkLabel: "Open Settings" });
+    raiseProblem({ key: "sweep:mail", label: "Summary by email", reason: "Gmail has not given Command Center permission to send the summary. Disconnect and connect Gmail again in Settings.", linkHref: "/settings#accounts", linkLabel: "Open Settings" });
   }
   const id = getDb().transaction(() => {
     const r = getDb()
@@ -177,7 +177,7 @@ export async function sendSummaries(now: Date = new Date()): Promise<void> {
         } catch (e) {
           if (!(e instanceof GoogleError || e instanceof MailRefused)) throw e;
           claim("email", "failed");
-          raiseProblem({ key: "sweep:mail", label: "Summary by email", reason: `The summary was not emailed. ${e.message}`, linkHref: "/settings", linkLabel: "Open Settings" });
+          raiseProblem({ key: "sweep:mail", label: "Summary by email", reason: `The summary was not emailed. ${e.message}`, linkHref: "/settings#accounts", linkLabel: "Open Settings" });
         }
       }
     }

@@ -17,5 +17,5 @@ export async function GET(req: Request) {
   } catch (e) {
     if (!(e instanceof SignInError)) throw e;
   }
-  return NextResponse.redirect(new URL("/settings#assistant", base));
+  return NextResponse.redirect(new URL("/settings#accounts", base));
 }

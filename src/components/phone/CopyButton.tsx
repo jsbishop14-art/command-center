@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
-// Copy the number to the clipboard (handoff §8.6 Copy number button). Client-only; no data leaves
+// Copy a number, or an address, to the clipboard (handoff §8.6 Copy number button). Client-only; no data leaves
 // the app.
-export default function CopyButton({ value }: { value: string }) {
+export default function CopyButton({ value, children = "Copy number" }: { value: string; children?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -21,7 +21,7 @@ export default function CopyButton({ value }: { value: string }) {
         }
       }}
     >
-      {done ? "Copied" : "Copy number"}
+      {done ? "Copied" : children}
     </button>
   );
 }

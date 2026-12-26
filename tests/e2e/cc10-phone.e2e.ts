@@ -1,12 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signIn, LOGINS } from "./util";
+import { signIn, LOGINS, openScreen } from "./util";
 
 // CC10 — phone lookup (spec §4, handoff §8). Reached from the app's own left menu (no direct URL).
 // Available to both logins, not tied to a board (§8.8). All against the stubs — no real Twilio, FTC
 // or FCC call, no AI. The 80%-test-list check is Josh's, after the keys are in.
 
 async function openPhoneFromMenu(page: Page) {
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Phone lookup" }).click();
+  await openScreen(page, "Phone lookup");
   await page.waitForURL("**/phone");
   await expect(page.getByRole("heading", { name: "Phone lookup", exact: true })).toBeVisible();
 }

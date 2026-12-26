@@ -6,19 +6,19 @@ This takes about 10 minutes.
 
 ## 1. Fill in the settings
 
-In Settings, Assistant:
+In Settings, Money and receipts:
 
-1. **Business card endings**, under People and cards: the last 4 digits of each business card, one per line. A receipt on
+1. **Business card endings**, on the Receipts card: the last 4 digits of each business card, one per line. A receipt on
    any other card is set aside under "Not on a business card".
 2. **Accounting receipt address**: where overhead receipts are forwarded.
-3. **Accounts for the statement audit**: add the bank account, then the credit card with its four cards under it, one per
+3. **Statement audit**, Add an account: add the bank account, then the credit card with its four cards under it, one per
    line, like `Truck 1111`. Enter only the last 4 digits. A full number is refused.
-4. **Estimates with no answer**: how many days to wait. It starts at 7.
+4. **Estimate follow-ups**: how many days to wait. It starts at 7.
 
 ## 2. Turn it on
 
-Turn on any of **Receipts**, **Statement audit**, **Payments**, **Overdue invoices** and **Estimate follow-ups**. The line
-beside each says Ready, or what it still needs. Receipts and Statement audit then show in the menu.
+Turn on any of **Receipts**, **Statement audit**, **Payments**, **Overdue invoices** and **Estimate follow-ups**. One that
+is on and not finished says **Finish**, and what it still needs. Receipts and Statement audit then show in the menu.
 
 ## 3. Receipts
 
@@ -34,7 +34,7 @@ Receipts come from your work email with each sweep. You can also drop photos or 
 
 ## 4. The statement audit
 
-On the 1st, "Reconcile" for last month is pinned on Home, Needs you and the touch screen. It cannot be snoozed or skipped.
+On the 1st, "Reconcile" for last month is pinned on Home, on Needs you and the touch screen. It cannot be snoozed or skipped.
 It goes away when every account is reconciled. It starts with the month you turn it on, so the first one opens on the next 1st.
 
 1. Download each statement from the bank, as CSV if you can, and drop it on the Statement audit screen.

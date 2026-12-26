@@ -11,7 +11,7 @@ test("wrong password is refused and stays on sign-in", async ({ page }) => {
 });
 
 test("signed-out users are sent to sign-in from every protected page", async ({ page }) => {
-  for (const route of ["/home", "/settings", "/soon?s=Kanban"]) {
+  for (const route of ["/home", "/settings", "/kanban", "/projects", "/awaiting", "/given"]) {
     await page.goto(route);
     await expect(page).toHaveURL(/\/signin$/);
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();

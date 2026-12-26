@@ -145,7 +145,7 @@ def report_test(flag, number):
         print("Not passed. " + WHY[state])
         return 1
     print("Passed: it was reported, and it is gone from the %s." % ("Messages list" if kind == "text" else "voicemail list"))
-    print("You can now turn on %s in Settings, Assistant." % switch)
+    print("You can now turn on %s in Settings, Texts and calls." % switch)
     return 0 if saved else 1
 
 
@@ -182,7 +182,7 @@ def main(args):
     if "--send-to-me" in args:
         number = my_number()
         if not number:
-            print("\nNo text was sent: enter your mobile number in Settings, Assistant, Texts and calls first.")
+            print("\nNo text was sent: enter your mobile number in Settings, Texts and calls first.")
             return 1
         print("\nSending one text to your own number. This takes up to two minutes ...")
         db = messages.open_read_only(DB, messages.MESSAGES_NEEDS)

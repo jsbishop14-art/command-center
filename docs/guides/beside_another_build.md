@@ -54,7 +54,7 @@ is waiting for "another program (it left no name)" and nothing is running, delet
 Pausing stops the app, its updater and its tunnel. Nothing is uninstalled and no data changes. It stays paused after a
 restart of the Mac.
 
-- **From the app:** Settings, Assistant, Pause Command Center.
+- **From the app:** Settings, This Mac, Pause Command Center.
 - **From Terminal:** `sh ~/command-center/scripts/service.sh pause`
 
 To start it again, in Terminal:
@@ -95,7 +95,7 @@ Do this once, after the move to 3100.
    curl -s -o /dev/null -w "%{time_total}\n" http://127.0.0.1:3100/api/health
    ```
 
-5. **Look at the end:** Settings, Updates; the Problems screen; `app.log` and `updater.log`; and the other build's own log.
+5. **Look at the end:** Settings, This Mac; the Problems screen; `app.log` and `updater.log`; and the other build's own log.
 
 It passes when all of these are true:
 

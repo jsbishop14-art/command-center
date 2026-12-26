@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // Google's Connect. If EZ Binder refuses, Settings says why.
 export async function GET(req: Request) {
   const base = requestBase(req);
-  const settings = new URL("/settings#assistant", base);
+  const settings = new URL("/settings#accounts", base);
   const user = currentUser();
   if (!user) return NextResponse.redirect(new URL("/signin", base));
   if (!switchOn("ez_connector")) return NextResponse.redirect(settings);

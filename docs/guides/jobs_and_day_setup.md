@@ -1,11 +1,12 @@
 # Setting up the jobs and the day (CC17)
 
 Do this on the Mac mini at go-live, after EZ Binder, Gmail and the calendars are connected. Everything here is off until
-you turn it on in Settings, Assistant.
+you turn it on in Settings.
 
 ## 1. The times and where your day starts
 
-Settings, Assistant, **Jobs and the day**. The times are already filled in:
+Settings, **Jobs and permits** has the crew schedule and daily log times. **Calendar and day** has the briefs and where the
+day starts, and **Software builds** the quiet hours. The times are already filled in:
 
 - Tomorrow's crew schedule: 3:30 PM, and one text to you at 4:30 PM if it is still empty (Sunday to Thursday).
 - Missing daily logs: 7:00 AM. Morning brief: 6:30 AM, with the weekly preview on Mondays.
@@ -27,7 +28,7 @@ EZ Binder.
 
 1. In the Google Cloud project you made for the calendars, open **APIs & Services, Library**, search **Google Sheets API**
    and press **Enable**.
-2. In Settings, Assistant, **Permit tracker**, press **Connect** and sign in with your work account. Google calls the
+2. In Settings, Jobs and permits, on the **Permits** card, press **Connect** and sign in with your work account. Google calls the
    permission "See all your Google Sheets spreadsheets". Google has no smaller one that fits. The app itself reads
    only the one tab you choose, and a test proves it refuses any other. It cannot change a sheet.
 3. Open the tracker in the browser, copy its address into **Link of the tracker**, type the name of the **Tab** exactly as it

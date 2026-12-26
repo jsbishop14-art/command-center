@@ -9,7 +9,7 @@ test("Refresh is labelled no-AI, runs, and makes no AI request", async ({ page }
   await signIn(page, "josh");
 
   const refresh = page.getByTestId("refresh");
-  await expect(refresh).toContainText("no AI");
+  await expect(refresh).toHaveAttribute("title", /no ai/i); // said on the button since CC20
 
   const aiRequests: string[] = [];
   page.on("request", (r) => {

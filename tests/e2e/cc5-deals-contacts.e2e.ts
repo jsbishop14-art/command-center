@@ -1,19 +1,19 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signIn, LOGINS } from "./util";
+import { signIn, LOGINS, openScreen } from "./util";
 
 // CC5 browser tests (spec §4). Each login reaches Deals and Contacts from the menu (check 1); deal
 // history shows a Claude change with Revert that restores the earlier values (check 2); the board
 // toggle filters deals by their boards list (check 5); plus the Projects grid and the Awaiting-reply
-// deal match (check 3) on Home. No direct URLs — every screen is reached by clicking the menu.
+// deal match (check 3). No direct URLs — every screen is reached by clicking the menu.
 
 async function openDealsFromMenu(page: Page) {
-  await page.getByRole("link", { name: "Deals", exact: true }).click();
+  await openScreen(page, "Deals");
   await page.waitForURL("**/deals");
   await expect(page.getByRole("heading", { name: "Deals", exact: true })).toBeVisible();
 }
 
 async function openContactsFromMenu(page: Page) {
-  await page.getByRole("link", { name: "Contacts", exact: true }).click();
+  await openScreen(page, "Contacts");
   await page.waitForURL("**/contacts");
   await expect(page.getByRole("heading", { name: "Contacts", exact: true })).toBeVisible();
 }
@@ -81,8 +81,9 @@ test("check 5: the board toggle filters deals by their boards list", async ({ pa
 
 test("Projects grid shows deal cards and filters by group", async ({ page }) => {
   await signIn(page, "josh");
-  // Reached from the menu; Projects scrolls to the grid on Home.
-  await page.getByRole("link", { name: "Projects", exact: true }).click();
+  // Its own screen since CC20.
+  await openScreen(page, "Jobs and projects");
+  await page.waitForURL("**/projects");
   const grid = page.getByRole("region", { name: "Projects" });
   await expect(grid.getByText("BNT / ES Windows pool")).toBeVisible();
   // Filter to GC jobs: the deal card drops off, a stub GC job shows.

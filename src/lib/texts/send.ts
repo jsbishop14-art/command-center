@@ -25,9 +25,9 @@ export type SendState = "sending" | "sent" | "failed" | "unsure";
 export type SendRow = { id: number; key: string; purpose: "reply" | "self"; digest: string; state: SendState; reason: string; at: string };
 
 const REASONS: Record<string, string> = {
-  not_allowed: "macOS does not let Command Center use Messages. Settings, Assistant, Texts and calls has the step.",
+  not_allowed: "macOS does not let Command Center use Messages. Settings, Texts and calls has the step.",
   not_started: "Messages could not be started on the Mac mini.",
-  no_account: "Messages on the Mac mini is not signed in. Settings, Assistant, Texts and calls has the step.",
+  no_account: "Messages on the Mac mini is not signed in. Settings, Texts and calls has the step.",
   refused: "Messages did not accept it.",
   error: "Messages could not deliver it.",
   still_sending: "Messages has it but had not sent it after a minute. Check your phone before sending again.",

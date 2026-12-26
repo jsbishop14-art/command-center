@@ -215,7 +215,7 @@ function OneThread({ v, punch }: { v: ThreadView; punch: string }) {
         {v.canSend ? (
           <SendBox k={row.key} formId={randomUUID()} addresses={v.addresses} last={v.last ? { id: v.last.id, state: v.last.state, reason: v.last.reason, words: v.last.words } : null} />
         ) : (
-          <p className="subtle">To reply from here, turn on Send approved replies in Settings, Assistant.</p>
+          <p className="subtle">To reply from here, turn on Send approved replies in Settings, Texts and calls.</p>
         )}
       </div>
     </>

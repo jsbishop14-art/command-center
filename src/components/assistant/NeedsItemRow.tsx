@@ -20,7 +20,9 @@ function Btn({ value, children, kind = "ghost", testid }: { value: string; child
 
 // One Needs you item: title, source, job, when it arrived, its own buttons, then finish, skip and
 // snooze. A pinned item has no snooze, a locked one no finish or skip. All text is shown as plain text.
-export default function NeedsItemRow({ item, snoozeDefault }: { item: NeedsItem; snoozeDefault: string }) {
+// `number` is its number in the summary. `first` is the one opened up on Home, whose head already says where
+// it is from.
+export default function NeedsItemRow({ item, snoozeDefault, number, first = false }: { item: NeedsItem; snoozeDefault: string; number?: string; first?: boolean }) {
   const [state, action] = useFormState(needsYouAction, initial);
   const [snoozing, setSnoozing] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -30,6 +32,7 @@ export default function NeedsItemRow({ item, snoozeDefault }: { item: NeedsItem;
       <input type="hidden" name="id" value={item.id} />
       <div className="needs-main">
         <div className="title">
+          {number ? `${number}. ` : ""}
           {item.title}
           {item.pinned ? <span className="needs-pin">Pinned</span> : null}
         </div>
@@ -58,8 +61,7 @@ export default function NeedsItemRow({ item, snoozeDefault }: { item: NeedsItem;
           </div>
         ) : null}
         <div className="subtle">
-          {item.sourceLabel}
-          {item.job ? ` · ${item.job}` : ""} · {whenLabel(item.arrivedAt)}
+          {first ? (item.job ?? "") : `${item.sourceLabel}${item.job ? ` · ${item.job}` : ""} · ${whenLabel(item.arrivedAt)}`}
           {item.snoozedUntil ? ` · snoozed until ${whenLabel(item.snoozedUntil)}` : ""}
         </div>
       </div>
@@ -87,8 +89,8 @@ export default function NeedsItemRow({ item, snoozeDefault }: { item: NeedsItem;
           </>
         )}
         {item.pinned ? null : (
-          <button className="btn ghost" type="button" aria-expanded={snoozing} data-testid="needs-snooze" onClick={() => setSnoozing((v) => !v)}>
-            Snooze
+          <button className="btn ghost plain" type="button" aria-expanded={snoozing} data-testid="needs-snooze" onClick={() => setSnoozing((v) => !v)}>
+            {first ? "Later" : "Snooze"}
           </button>
         )}
       </div>

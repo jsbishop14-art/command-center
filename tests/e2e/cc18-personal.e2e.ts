@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { signIn } from "./util";
+import { signIn, at, hasScreen, noScreen, openScreen, openSettings } from "./util";
 import { getDb } from "../../src/lib/db";
 import { scopesFor, writeBundle } from "../../src/lib/feeds/google";
 import { todayEastern } from "../../src/lib/kanban/time";
@@ -44,9 +44,8 @@ function restore() {
   for (const f of [KEEP, GOOGLE, SWEEP]) fs.rmSync(f, { recursive: true, force: true });
 }
 
-const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 async function open(page: Page, name: string, url: string) {
-  await nav(page).getByRole("link", { name: new RegExp(`^${name}\\s*\\d*$`) }).click({ timeout: 15_000 });
+  await openScreen(page, name);
   await page.waitForURL(url);
 }
 async function untilShown(page: Page, check: () => Promise<void>) {
@@ -66,7 +65,7 @@ const add = async (page: Page, text: string) => {
   await page.getByTestId("list-text").fill(text);
   await page.getByTestId("list-add").click();
 };
-const NEW = ["Reminders", "Lists", "Packages", "Trips"];
+const NEW = ["Reminders", "Lists", "Packages", "Trips", "Handed over"];
 const SWITCHES = ["needs_you", "reminders", "shared_lists", "hand_over", "packages", "text_email_sweep", "sweep_schedule", "trips"];
 
 test.beforeAll(() => {
@@ -96,13 +95,12 @@ test.afterAll(() => restore());
 for (const who of ["josh", "christine"] as const) {
   test(`${who}: with every switch off none of it is there`, async ({ page }) => {
     await signIn(page, who);
-    for (const name of NEW) await expect(nav(page).getByRole("link", { name, exact: true })).toHaveCount(0);
-    for (const id of ["home-trips", "home-given"]) await expect(page.getByTestId(id)).toHaveCount(0);
+    for (const name of NEW) await noScreen(page, name);
     await open(page, "Kanban", "**/kanban**");
     await page.locator('a[href*="card="]').first().click();
     await expect(page.getByLabel("Card detail")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Give to/ })).toHaveCount(0);
-    await nav(page).getByRole("link", { name: "Touch screen" }).click();
+    await openScreen(page, "Touch screen");
     await expect(page.getByTestId("touch-screen-1")).toBeVisible();
     await expect(page.getByTestId("touch-open-lists")).toHaveCount(0);
   });
@@ -110,13 +108,13 @@ for (const who of ["josh", "christine"] as const) {
 
 test("josh: turns them on in Settings, and the menu has them", async ({ page }) => {
   await signIn(page, "josh");
-  await open(page, "Settings", "**/settings**");
+  await openSettings(page);
   await expect(page.getByTestId("setup-reminders")).toContainText("Turn on the Needs you list");
   for (const key of SWITCHES) {
-    await page.getByTestId(`switch-${key}`).click();
+    await (await at(page, `switch-${key}`)).click();
     await expect(page.getByTestId(`state-${key}`)).toHaveText("On");
   }
-  for (const name of NEW) await expect(nav(page).getByRole("link", { name, exact: true })).toHaveCount(1);
+  for (const name of NEW) await hasScreen(page, name);
 });
 
 test("josh: a reminder from a starter, changed, given to Christine; she does it and he is told", async ({ page, browser }) => {
@@ -162,10 +160,10 @@ test("josh: a reminder from a starter, changed, given to Christine; she does it 
   await expect(hers.getByTestId(`reminder-${id}`)).toContainText("last done");
   await hers.context().close();
 
-  await open(page, "Home", "**/home");
-  await expect(page.getByTestId(`home-given-reminder-${id}`)).toContainText("Done");
-  await page.getByTestId(`home-given-reminder-${id}`).getByRole("button", { name: "OK" }).click();
-  await expect(page.getByTestId("home-given")).toHaveCount(0);
+  await open(page, "Handed over", "**/given"); // a screen of its own since CC20, not on Home
+  await expect(page.getByTestId(`given-reminder-${id}`)).toContainText("Done");
+  await page.getByTestId(`given-reminder-${id}`).getByRole("button", { name: "OK" }).click();
+  await expect(page.getByTestId("given-none")).toBeVisible();
   await open(page, "Reminders", "**/reminders");
   await page.getByTestId(`reminder-done-${id}`).click();
   await page.getByTestId(`reminder-remove-${id}`).click();
@@ -254,15 +252,15 @@ test("josh: a list and a card given to Christine come back as done", async ({ pa
   await expect(hers.getByTestId("list-rows").locator("li.done")).toHaveCount(1);
   await hers.context().close();
 
-  await open(page, "Home", "**/home");
-  await untilShown(page, async () => await expect(page.getByTestId("home-given").getByText(/^Done /)).toHaveCount(2, { timeout: 3000 }));
+  await open(page, "Handed over", "**/given");
+  await untilShown(page, async () => await expect(page.getByTestId("given").getByText(/^Done /)).toHaveCount(2, { timeout: 3000 }));
 });
 
 for (const who of ["josh", "christine"] as const) {
   test(`${who}: adds to a list on the touch screen, which closes by itself`, async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await signIn(page, who);
-    await nav(page).getByRole("link", { name: "Touch screen" }).click();
+    await openScreen(page, "Touch screen");
     await page.getByTestId("touch-dot-1").click(); // a build alert opens it on screen 2
     await page.getByTestId("touch-open-lists").click();
     const lists = page.getByTestId("touch-lists");
@@ -301,8 +299,8 @@ test("packages: from the shipping email, for both logins", async ({ page, browse
 
 test("trips: a question for Josh only, then on both screens; Not mine is gone", async ({ page, browser }) => {
   await signIn(page, "josh");
-  await open(page, "Settings", "**/settings**");
-  await page.getByTestId("sweep-now").click();
+  await openSettings(page);
+  await (await at(page, "sweep-now")).click();
   await expect(page.getByTestId("sweep-last")).toContainText("3 travel emails read", { timeout: 30_000 });
   const hers = await login(browser, "christine");
   await open(hers, "Trips", "**/trips");
@@ -324,13 +322,11 @@ test("trips: a question for Josh only, then on both screens; Not mine is gone", 
   await trip.getByRole("link", { name: "Open the packing list" }).click();
   await expect(row(page, "Sunscreen")).toBeVisible();
 
-  await open(hers, "Home", "**/home");
-  await expect(hers.getByTestId("home-trips")).toContainText("Sample City");
   await open(hers, "Trips", "**/trips");
   await expect(hers.getByTestId(/^trip-\d+$/)).toContainText("H-778899");
   for (const name of ["Open the email"]) await expect(hers.getByRole("link", { name })).toHaveCount(0);
   for (const name of ["Not mine", "Not part of this trip"]) await expect(hers.getByRole("button", { name })).toHaveCount(0);
-  await nav(hers).getByRole("link", { name: "Touch screen" }).click();
+  await openScreen(hers, "Touch screen");
   await expect(hers.getByTestId("touch-screen-1")).toContainText("Sample City");
   await hers.context().close();
 });
@@ -340,20 +336,20 @@ test("old scheduled checks: counted, stopped by Josh only", async ({ page, brows
   for (let i = 1; i <= 5; i++) put.run(plus(-i));
   getDb().prepare("INSERT INTO app_settings (key, value) VALUES ('assistant_on_texts', '1') ON CONFLICT(key) DO UPDATE SET value = '1'").run();
   const hers = await login(browser, "christine");
-  await open(hers, "Settings", "**/settings**");
-  await hers.getByTestId("old-stop-waiting").click();
+  await openSettings(hers);
+  await (await at(hers, "old-stop-waiting")).click();
   await expect(hers.getByTestId("old-waiting")).toContainText("Only Josh can change this.");
   await hers.context().close();
   await signIn(page, "josh");
-  await open(page, "Settings", "**/settings**");
+  await openSettings(page);
   await expect(page.getByTestId("old-state-permits")).toHaveText("Keep it");
   await expect(page.getByTestId("old-state-morning")).toHaveText("Not yet");
   await expect(page.getByTestId("old-state-waiting")).toHaveText("Ready to stop");
-  await page.getByTestId("old-stop-waiting").click();
+  await (await at(page, "old-stop-waiting")).click();
   await expect(page.getByTestId("old-state-waiting")).toHaveText("Stopped");
-  await page.getByTestId("old-stop-waiting").click();
+  await (await at(page, "old-stop-waiting")).click();
   await expect(page.getByTestId("old-state-waiting")).toHaveText("Ready to stop");
-  await page.getByTestId("old-wrong-waiting").click();
+  await (await at(page, "old-wrong-waiting")).click();
   await expect(page.getByTestId("old-state-waiting")).toHaveText("Counting: 0 of 5");
   getDb().prepare("UPDATE app_settings SET value = '0' WHERE key = 'assistant_on_texts'").run();
 });

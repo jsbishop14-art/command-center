@@ -1453,6 +1453,43 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    id: "0018_week",
+    expects: [
+      { type: "table", name: "week_ez" },
+      { type: "table", name: "week_answers" },
+    ],
+    up: (db) => {
+      db.exec(`
+        -- EZ Binder's schedule for the coming days, replaced at each read (CC20 spec section 2).
+        CREATE TABLE week_ez (
+          id          TEXT PRIMARY KEY,
+          kind        TEXT NOT NULL CHECK (kind IN ('crew', 'task', 'inspection', 'holiday')),
+          job_id      TEXT,
+          job_name    TEXT NOT NULL,
+          title       TEXT NOT NULL,
+          place       TEXT NOT NULL,
+          who         TEXT NOT NULL,              -- names, one per line
+          from_date   TEXT NOT NULL,
+          to_date     TEXT NOT NULL,
+          start_time  TEXT,                       -- null: all day
+          end_time    TEXT
+        );
+
+        -- What he said about two entries that may be the same. It holds while both keep their day, time and title.
+        CREATE TABLE week_answers (
+          a       TEXT NOT NULL,
+          b       TEXT NOT NULL,
+          sig_a   TEXT NOT NULL,
+          sig_b   TEXT NOT NULL,
+          answer  TEXT NOT NULL CHECK (answer IN ('same', 'different')),
+          by      TEXT NOT NULL,
+          at      TEXT NOT NULL,
+          PRIMARY KEY (a, b)
+        );
+      `);
+    },
+  },
 ];
 
 // Other inbox/email settings (handoff §2, §2.1, §8.7) live in app_settings (migration 0002), a

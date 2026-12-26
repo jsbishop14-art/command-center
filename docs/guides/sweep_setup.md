@@ -6,19 +6,21 @@ turn it on. Do docs/guides/texts_setup.md and docs/guides/google_connect.md firs
 
 ## 1. Connect Google again
 
-Two connections need one more permission each. In Settings, Assistant, under **Summaries, deliveries and replies**:
+Two connections need one more permission each. In Settings:
 
-1. **Gmail: send the summary.** Press Connect again, sign in with your work account and allow sending.
-2. **Josh work calendar: add agreed times.** Press Connect again and allow changes to events.
+1. Accounts, **Send the summary**. Press Connect again, sign in with your work account and allow sending.
+2. Needs you and sweep, **Add agreed times to Josh work**. Press Connect again and allow changes to events.
 
 Both lines then say Ready. Until then the sweep still works: the summary comes by text only, and an agreed time becomes
 an item on Needs you.
 
 ## 2. Fill in the settings
 
+All but two of these are in Settings, Needs you and sweep.
+
 - **Your work address.** The summary goes here. Command Center can email this address and the accounting address, and no
   other. Everything else is a Gmail draft that you send.
-- **Accounting receipt address.** Overhead receipts you confirm go here (docs/guides/receipts_and_audit_setup.md). You can leave it empty.
+- **Accounting receipt address**, under Money and receipts. Overhead receipts you confirm go here (docs/guides/receipts_and_audit_setup.md). You can leave it empty.
 - **Delivery person.** The name exactly as on the job's team in EZ Binder.
 - **Your mobile number**, under Texts and calls. Only you can change it, because your answers are read from it.
 

@@ -24,19 +24,19 @@ Names can differ a little between iOS versions. If one is not there, search for 
 
 ## 3. Turn it on in Command Center
 
-In Settings, Assistant:
+In Settings:
 
-1. Turn on **Needs you**, and connect **EZ Binder** so clients, subs and jobs are matched by phone number. Without it you
+1. Turn on **Needs you list** under Needs you and sweep, and connect **EZ Binder** under Accounts, so clients, subs and jobs are matched by phone number. Without it you
    can still mark numbers as work, but the urgent alert has no jobs to go by.
-2. Turn on **Texts screen**, **Missed calls** and **Send approved replies**. Leave **Urgent text alert** for step 5.
-3. Under **People and cards**, list anyone who must never be read under **People to leave out**. Use phone numbers. A
+2. Under Texts and calls, turn on **Texts screen**, **Missed calls** and **Send approved replies**. Leave **Urgent text alert** for step 5.
+3. On the Texts screen card, list anyone who must never be read under **People to leave out**. Use phone numbers. A
    name works only if that person is in Command Center's Contacts or in EZ Binder. Command Center tells you which lines
    match nobody.
-4. Under **Texts and calls**, enter your mobile number and press Save.
+4. On the same card, enter your mobile number and press Save.
 
 ## 4. Allow it in macOS
 
-Press **Check** under Texts and calls. Each line says Ready, or the exact step.
+Press **Check** on the Texts screen card. Each line says Ready, or the exact step.
 
 | Line | Where |
 | --- | --- |
@@ -69,7 +69,7 @@ Node is ever updated to a new folder, macOS asks for this again.
 
 1. On the Mac mini open **Phone** and look at Voicemail. Your voicemails must show there. If they do not, check
    **Calls on Other Devices** from step 1 again.
-2. In Settings, Assistant, turn on **Voicemail** and press **Check** under Texts and calls. Voicemail must say Ready.
+2. In Settings, Texts and calls, turn on **Voicemail** and press **Check** on the Texts screen card. Voicemail must say Ready.
 3. Open **Missed calls**. Each voicemail shows beside its call: what was said, how long it is, and **Play**.
 4. Compare one or two with your iPhone. This part could only be tested on invented files, so this is its first real look.
 
@@ -105,7 +105,7 @@ scripts/messages/selftest --report-junk 5615550123
 scripts/messages/selftest --report-voicemail 5615550123
 ```
 
-5. Settings, Assistant shows each result under **Self-tests for reporting spam**. After a pass, turn on **Report spam in
+5. Settings, Texts and calls shows each result on the **Spam by confirmation** card. After a pass, turn on **Report spam in
    Messages** or **Report spam voicemail** and press **Check**.
 
 If a test does not pass, leave that switch off. Settings says why. The Mac must be logged in with the screen unlocked for

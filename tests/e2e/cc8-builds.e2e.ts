@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { signIn } from "./util";
+import { signIn, at, openSettings } from "./util";
 
 // CC8 — Builds screen, build questions and the build budget (spec §4 = handoff §11 "Builds", minus
 // the touch-screen checks which are CC9). Reached from the app's own menu / top-bar bell (no direct
@@ -41,8 +41,8 @@ test("Christine reaches Builds from the top-bar bell", async ({ page }) => {
 
 test("the Software builds settings card is reachable from the menu and lists the projects", async ({ page }) => {
   await signIn(page, "josh");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" }).click();
-  await page.waitForURL("**/settings");
+  await openSettings(page);
+  await at(page, "proj-name-0");
   await expect(page.getByRole("heading", { name: "Software builds" })).toBeVisible();
   await expect(page.getByTestId("proj-name-0")).toBeVisible();
   await expect(page.getByTestId("budget-limit")).toHaveValue("40000000");

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { signIn } from "./util";
+import { signIn, at, flip, hasScreen, noScreen, openScreen, openSettings, said } from "./util";
 import { getDb } from "../../src/lib/db";
 import { writeBundle, type Target } from "../../src/lib/feeds/google";
 import { nowEastern } from "../../src/lib/kanban/time";
@@ -73,27 +73,18 @@ function restore() {
   for (const f of [GOOGLE, SWEEP]) fs.rmSync(f, { force: true });
 }
 
-const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 async function open(page: Page, name: string, url: string) {
-  await nav(page).getByRole("link", { name }).click();
+  await openScreen(page, name);
   await page.waitForURL(url);
 }
-const openSettings = async (page: Page) => {
-  await open(page, "Settings", "**/settings**");
-  await expect(page.getByTestId("sweep-settings")).toBeVisible();
-};
 const openNeeds = (page: Page) => open(page, "Needs you", "**/needs-you");
 const openSummary = async (page: Page) => {
   await open(page, "Summary", "**/summary");
   await expect(page.getByRole("heading", { name: "Summary", exact: true })).toBeVisible();
 };
-async function flip(page: Page, key: string, to: "On" | "Off") {
-  await page.getByTestId(`switch-${key}`).click();
-  await expect(page.getByTestId(`state-${key}`)).toHaveText(to);
-}
 async function runSweep(page: Page, says: string) {
   await openSettings(page);
-  await page.getByTestId("sweep-now").click();
+  await (await at(page, "sweep-now")).click();
   await expect(page.getByTestId("sweep-last")).toContainText(says, { timeout: 30_000 });
 }
 const row = (page: Page, words: string) => page.getByTestId("needs-open").locator("form").filter({ hasText: words });
@@ -131,40 +122,43 @@ test.afterAll(() => {
 
 test("josh: everything the sweep needs is set from Settings, and nothing is on before", async ({ page }) => {
   await signIn(page, "josh");
-  await expect(nav(page).getByRole("link", { name: "Summary" })).toHaveCount(0);
-  await expect(page.getByTestId("home-summary")).toHaveCount(0);
+  await noScreen(page, "Summary");
+  await expect(page.getByTestId("pill-summary")).toHaveCount(0);
   await openSettings(page);
-  await page.getByTestId("alert-start").fill("00:00");
-  await page.getByTestId("alert-end").fill("23:59");
-  await page.getByTestId("alerts-save").click();
+  await (await at(page, "alert-start")).fill("00:00");
+  await (await at(page, "alert-end")).fill("23:59");
+  await (await at(page, "alerts-save")).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved" }).first()).toBeVisible();
   await flip(page, "ez_connector", "On");
-  await page.getByTestId("ez-connect").click();
+  await (await at(page, "ez-connect")).click();
   await expect(page.getByTestId("ez-state")).toHaveText("Connected");
 
   // Both Google permissions are asked for here, by name, and only he can give them.
   for (const k of ["mail-permission", "calendar-permission"]) {
     await expect(page.getByTestId(k)).toContainText("Connect it again");
-    await page.getByTestId(`${k}-connect`).click();
+    await (await at(page, `${k}-connect`)).click();
     await page.waitForURL("**/settings**");
     await expect(page.getByTestId(k)).toContainText("Ready");
     await expect(page.getByTestId(`${k}-connect`)).toHaveCount(0);
   }
 
-  await page.getByTestId("mail-work").fill("a@b.example, c@d.example");
+  await (await at(page, "mail-work")).fill("a@b.example, c@d.example");
   await page.getByTestId("mail-save").evaluate((b: HTMLButtonElement) => (b.form!.noValidate = true));
-  await page.getByTestId("mail-save").click();
+  await (await at(page, "mail-save")).click();
   await expect(page.getByText("Enter one email address.")).toBeVisible();
-  await page.getByTestId("mail-work").fill("josh@work.example");
-  await page.getByTestId("mail-receipt").fill("receipts@books.example");
-  await page.getByTestId("mail-save").click();
-  await expect(page.getByTestId("sweep-settings").getByText("Saved", { exact: true })).toBeVisible();
-  await page.getByTestId("delivery-person").fill("Sample Helper");
-  await page.getByTestId("delivery-save").click();
-  await expect(page.getByTestId("sweep-settings").getByText("Saved", { exact: true })).toHaveCount(2);
-  await page.getByTestId("my-number").fill("561-555-0100");
-  await page.getByTestId("texts-save").click();
-  await expect(page.getByTestId("texts-settings").getByText("Saved", { exact: true })).toBeVisible();
+  await (await at(page, "mail-work")).fill("josh@work.example");
+  await (await at(page, "mail-save")).click();
+  await expect(said(page, "mail-work")).toHaveText("Saved");
+  await (await at(page, "mail-receipt")).fill("receipts@books.example");
+  await (await at(page, "receipt-save")).click();
+  await expect(said(page, "mail-receipt")).toHaveText("Saved");
+  await expect(page.getByTestId("mail-work")).toHaveValue("josh@work.example"); // each card saves only its own
+  await (await at(page, "delivery-person")).fill("Sample Helper");
+  await (await at(page, "delivery-save")).click();
+  await expect(said(page, "delivery-person")).toHaveText("Saved");
+  await (await at(page, "my-number")).fill("561-555-0100");
+  await (await at(page, "texts-save")).click();
+  await expect(said(page, "my-number")).toHaveText("Saved");
 
   // Nothing sends by itself, and nothing can be switched to yet.
   for (const k of ["confirm_time", "acknowledge_delivery", "acknowledge"]) {
@@ -185,7 +179,8 @@ test("josh: the first run gives a list, and nothing happens until he approves", 
   await signIn(page, "josh");
   await runSweep(page, "3 items found");
   expect(google().events["cal:josh_work"] ?? []).toEqual([]);
-  await expect(page.getByTestId("nav-count-summary")).toHaveText("3");
+  await openSummary(page);
+  await expect(page.getByTestId("tab-count-summary")).toHaveText("3");
   await openNeeds(page);
   await row(page, "Your 60-day review list is ready: 3").getByRole("link", { name: "Open the list" }).click();
   await page.waitForURL("**/summary**");
@@ -231,8 +226,9 @@ test("josh: a later sweep, the summary on Home, and each item's buttons on Needs
   for (const s of google().sent) expect(s).toMatch(/^To: josh@work\.example\r\n/);
 
   await open(page, "Home", "**/home");
-  await expect(page.getByTestId("home-summary")).toContainText("need you, 2 likely spam");
-  await page.getByTestId("home-summary-open").click();
+  await page.getByTestId("pill-summary").click();
+  await expect(page.getByTestId("pill-summary-panel")).toContainText("need you, 2 likely spam");
+  await page.getByTestId("pill-summary-panel").getByRole("link", { name: "Open Summary" }).click();
   await page.waitForURL("**/summary");
   await expect(page.getByTestId("summary-last")).toContainText("whether white grout is fine");
 
@@ -305,14 +301,14 @@ test("josh: what may happen without asking is offered, turned on and turned off"
 
   await openSettings(page);
   await expect(page.getByTestId("auto-state-acknowledge")).toHaveText("On");
-  await page.getByTestId("auto-switch-acknowledge").click();
+  await (await at(page, "auto-switch-acknowledge")).click();
   await expect(page.getByTestId("auto-state-acknowledge")).toHaveText("Off");
-  await page.getByTestId("auto-switch-acknowledge").click();
+  await (await at(page, "auto-switch-acknowledge")).click();
   await expect(page.getByTestId("auto-state-acknowledge")).toHaveText("On");
-  await page.getByTestId("auto-all-off").click();
+  await (await at(page, "auto-all-off")).click();
   await expect(page.getByTestId("auto-state-acknowledge")).toHaveText("Off");
   await expect(page.getByTestId("auto-spam-state")).toHaveText("On");
-  await page.getByTestId("auto-spam-switch").click();
+  await (await at(page, "auto-spam-switch")).click();
   await expect(page.getByTestId("auto-spam-state")).toHaveText("Off");
 });
 
@@ -340,9 +336,9 @@ test("on a phone the Summary and Needs you screens do not scroll sideways", asyn
 
 test("christine: no Summary, no message items, and his settings refused", async ({ page }) => {
   await signIn(page, "christine");
-  await expect(nav(page).getByRole("link", { name: "Needs you" })).toBeVisible(); // the control
-  await expect(nav(page).getByRole("link", { name: "Summary" })).toHaveCount(0);
-  await expect(page.getByTestId("home-summary")).toHaveCount(0);
+  await hasScreen(page, "Needs you"); // the control
+  await noScreen(page, "Summary");
+  await expect(page.getByTestId("pill-summary")).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("SECRETWORD");
   await openNeeds(page);
   await expect(page.locator("body")).not.toContainText("SECRETWORD");
@@ -352,8 +348,8 @@ test("christine: no Summary, no message items, and his settings refused", async 
   await expect(page.locator("body")).not.toContainText("SECRETWORD");
   await page.goBack();
   await openSettings(page);
-  await page.getByTestId("mail-work").fill("x@people.example");
-  await page.getByTestId("mail-save").click();
+  await (await at(page, "mail-work")).fill("x@people.example");
+  await (await at(page, "mail-save")).click();
   await expect(page.getByText("Only Josh can change this.")).toBeVisible();
   const r = await page.goto("/summary");
   expect(r!.status()).toBe(404);
@@ -366,7 +362,7 @@ test("signed out, /summary leads only to the sign-in page; switched off, it is g
   await signIn(page, "josh");
   await openSettings(page);
   await flip(page, "text_email_sweep", "Off");
-  await expect(nav(page).getByRole("link", { name: "Summary" })).toHaveCount(0);
+  await noScreen(page, "Summary");
   await page.goto("/summary");
   await expect(page).toHaveURL(/\/home$/);
 });

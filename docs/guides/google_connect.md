@@ -68,7 +68,7 @@ choice).
 1. **APIs & Services → Credentials → Create credentials → OAuth client ID**.
 2. Application type: **Web application**. Name: `Command Center`.
 3. **Authorised redirect URIs** → Add URI. Enter the redirect URI exactly as Command Center shows
-   it in **Settings → Home feeds** (the line that reads
+   it in **Settings, Accounts** (the line that reads
    `http://localhost:3100/api/auth/google/callback`). If you also reach the app through the tunnel
    hostname, add that one too, e.g.
    `https://command.yourhome.example/api/auth/google/callback`. Set `CC_PUBLIC_URL` (or the
@@ -79,7 +79,7 @@ choice).
 
 ## Step 5 — Enter the client ID and secret, turn the live switch on
 
-1. In Command Center: **Settings → Keys**. Enter the **Google OAuth client ID** and **Google OAuth
+1. In Command Center: **Settings, Accounts**. Enter the **Google OAuth client ID** and **Google OAuth
    client secret**. They are stored encrypted in the secret store and never shown back in full.
 2. On the Mac mini, add `CC_LIVE_FEEDS=1` to
    `~/Library/Application Support/CommandCenter/env`, then restart the app:
@@ -93,10 +93,10 @@ choice).
 
 ## Step 6 — Connect each account
 
-1. **Settings → Home feeds**: click **Connect** on each calendar. Google's own sign-in opens; sign
+1. **Settings, Calendar and day**: click **Connect** on each calendar. Google's own sign-in opens; sign
    in to the account that owns that calendar and allow the access it asks for: read only, except Josh
    work, which also asks to change events. Christine connects her calendar from her own login.
-2. **Settings → Inbox & email**: click **Connect** on **Gmail** (sign in as Josh) and on **Intake
+2. **Settings, Accounts**: click **Connect** on **Gmail** (sign in as Josh), and in **Settings, Inbox and Kanban** on **Intake
    mailbox** (sign in to evanmbishop23@gmail.com). Gmail asks to read mail, manage
    drafts and send. If you connected Gmail or Josh work before the sweep was built, connect both again.
 3. Click **Refresh** (top bar). The Today panel fills with real events; Awaiting reply and the Inbox

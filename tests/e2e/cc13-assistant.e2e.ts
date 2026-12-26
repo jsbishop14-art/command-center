@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { signIn, LOGINS } from "./util";
+import { signIn, LOGINS, at, flip, noScreen, openScreen, openSettings } from "./util";
 import { getDb } from "../../src/lib/db";
 import { addNeedsYou } from "../../src/lib/needs/store";
 import { savePlanReading, recordCall } from "../../src/lib/claude/usage";
@@ -11,18 +11,8 @@ import { FEATURES } from "../../src/lib/assistant/features";
 // Christine, the Assistant settings and Needs you are reached from the menu and used. The test writes
 // items into the same local test database the app reads, as cc9 does. No outside call.
 
-const nav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const needsRow = (page: Page, ref: string) => page.getByTestId(`needs-e2e-${ref}`);
 
-async function openSettings(page: Page) {
-  await nav(page).getByRole("link", { name: "Settings" }).click();
-  await page.waitForURL("**/settings**");
-  await expect(page.getByTestId("assistant-panel")).toBeVisible();
-}
-async function flip(page: Page, key: string, to: "On" | "Off") {
-  await page.getByTestId(`switch-${key}`).click();
-  await expect(page.getByTestId(`state-${key}`)).toHaveText(to);
-}
 const add = (ref: string, over = {}) =>
   addNeedsYou({ source: "e2e", sourceLabel: "Test source", ref, title: `Item ${ref}`, ...over });
 
@@ -39,7 +29,7 @@ for (const who of ["josh", "christine"] as const) {
   test(`${who}: with every switch off there is no Needs you and the old usage tiles stay`, async ({ page }) => {
     add(`off-${who}`, { board: who });
     await signIn(page, who);
-    await expect(nav(page).getByRole("link", { name: "Needs you" })).toHaveCount(0);
+    await noScreen(page, "Needs you");
     await expect(page.getByTestId("home-needs")).toHaveCount(0);
     await page.getByTestId("sync-open").click();
     await expect(page.getByTestId("sync-tile-week")).toBeVisible();
@@ -47,7 +37,7 @@ for (const who of ["josh", "christine"] as const) {
     await page.getByRole("button", { name: "Close" }).click();
     await openSettings(page);
     for (const f of FEATURES) await expect(page.getByTestId(`state-${f.key}`)).toHaveText("Off");
-    await nav(page).getByRole("link", { name: "Touch screen" }).click();
+    await openScreen(page, "Touch screen");
     await expect(page.getByTestId("touch-stat-Needs you")).toHaveCount(0);
     await expect(page.getByTestId("touch-usage-dashboard")).toHaveCount(1);
     getDb().prepare("DELETE FROM needs_you").run();
@@ -62,9 +52,9 @@ for (const who of ["josh", "christine"] as const) {
     add("pin", { board: who, pinned: true });
     expect(add("a", { board: who }).created).toBe(false); // the same source adds nothing
 
-    await nav(page).getByRole("link", { name: "Home" }).click();
-    await expect(page.getByTestId("home-needs")).toContainText("Needs you · 4");
-    await nav(page).getByRole("link", { name: "Needs you" }).click();
+    await openScreen(page, "Home");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Four things need you.");
+    await openScreen(page, "Needs you");
     await page.waitForURL("**/needs-you");
     await expect(page.getByTestId("nav-count-needs-you")).toHaveText("4");
     await expect(needsRow(page, "a")).toHaveCount(1);
@@ -94,14 +84,14 @@ for (const who of ["josh", "christine"] as const) {
     await expect(page.getByTestId("needs-history")).not.toContainText("Item b");
     await expect(page.getByTestId("needs-history")).toContainText(`by ${LOGINS[who].username}`);
 
-    await nav(page).getByRole("link", { name: "Touch screen" }).click();
+    await openScreen(page, "Touch screen");
     if (who === "christine") await page.getByTestId("touch-toggle-christine").last().click({ force: true });
     await expect(page.getByTestId("touch-stat-Needs you")).toHaveText("1");
 
     await page.goBack();
     await openSettings(page);
     await flip(page, "needs_you", "Off");
-    await expect(nav(page).getByRole("link", { name: "Needs you" })).toHaveCount(0);
+    await noScreen(page, "Needs you");
     getDb().prepare("DELETE FROM needs_you").run();
   });
 
@@ -111,23 +101,24 @@ for (const who of ["josh", "christine"] as const) {
     await expect(page.getByTestId("sweep-next")).toContainText("Not scheduled");
     await flip(page, "sweep_schedule", "On");
     const time = who === "josh" ? "23:57" : "23:58"; // the only time, so it is next at any hour of the day
+    await at(page, "day-0");
     for (let d = 0; d < 7; d++) await page.getByTestId(`day-${d}`).check();
-    await page.getByTestId("sweep-time-0").fill(time);
-    if (await page.getByTestId("sweep-time-1").count()) await page.getByTestId("sweep-time-1").fill(""); // the other login may have saved first
-    await page.getByTestId("sweep-save").click();
+    await (await at(page, "sweep-time-0")).fill(time);
+    if (await page.getByTestId("sweep-time-1").count()) await (await at(page, "sweep-time-1")).fill(""); // the other login may have saved first
+    await (await at(page, "sweep-save")).click();
     await expect(page.getByTestId("sweep-next")).toContainText(`11:5${who === "josh" ? 7 : 8} PM`); // no restart
-    await page.getByTestId("sweep-now").click();
+    await (await at(page, "sweep-now")).click();
     await expect(page.getByTestId("sweep-last")).toContainText("Nothing to do");
     await flip(page, "sweep_schedule", "Off");
 
-    await page.getByTestId("alert-end").fill("06:00");
-    await page.getByTestId("alerts-save").click();
+    await (await at(page, "alert-end")).fill("06:00");
+    await (await at(page, "alerts-save")).click();
     await expect(page.getByText("Alert hours must end later than they start.")).toBeVisible();
-    await page.getByTestId("people-cardEndings").fill("4111111111111111");
-    await page.getByTestId("people-save").click();
+    await (await at(page, "people-cardEndings")).fill("4111111111111111");
+    await (await at(page, "cards-save")).click();
     await expect(page.getByText("Enter only the last 4 digits")).toBeVisible();
-    await page.getByTestId("heartbeat-address").fill("http://monitor.example/x");
-    await page.getByTestId("heartbeat-save").click();
+    await (await at(page, "heartbeat-address")).fill("http://monitor.example/x");
+    await (await at(page, "heartbeat-save")).click();
     await expect(page.getByText("The address must start with https://")).toBeVisible();
   });
 
@@ -143,13 +134,13 @@ for (const who of ["josh", "christine"] as const) {
     await expect(page.getByTestId("meter-plan-pct")).toHaveText("37.4% of the week");
     await expect(page.getByTestId("meter-plan-reset")).toHaveText("Reset time not read");
 
-    await page.getByTestId("weekly-cap").fill("1,000");
-    await page.getByTestId("weekly-cap-save").click();
+    await (await at(page, "weekly-cap")).fill("1,000");
+    await (await at(page, "weekly-cap-save")).click();
     await expect(page.getByTestId("cap-reached")).toBeVisible();
-    await page.getByTestId("cap-override").click();
+    await (await at(page, "cap-override")).click();
     await expect(page.getByTestId("meter-own-cap")).toContainText("Cap lifted until Mon");
-    await page.getByTestId("weekly-cap").fill("");
-    await page.getByTestId("weekly-cap-save").click();
+    await (await at(page, "weekly-cap")).fill("");
+    await (await at(page, "weekly-cap-save")).click();
     await expect(page.getByTestId("meter-own-cap")).toHaveText("No weekly cap");
     getDb().prepare("DELETE FROM app_settings WHERE key = 'claude_cap_override_until'").run();
 
@@ -160,7 +151,7 @@ for (const who of ["josh", "christine"] as const) {
     await expect(popup.getByTestId("meter-plan-pct")).toHaveText("37.4% of the week");
     await expect(popup.getByTestId("sync-tile-week")).toHaveCount(0);
     await page.getByRole("button", { name: "Close" }).click();
-    await nav(page).getByRole("link", { name: "Touch screen" }).click();
+    await openScreen(page, "Touch screen");
     await expect(page.getByTestId("touch-usage-own")).toContainText("1k tok");
     await expect(page.getByTestId("touch-usage-all")).toContainText("37.4%");
     getDb().prepare("DELETE FROM app_settings WHERE key = 'assistant_on_token_meters'").run();
@@ -171,13 +162,13 @@ for (const who of ["josh", "christine"] as const) {
     await openSettings(page);
     await expect(page.getByTestId("ez-connect")).toHaveCount(0); // its switch is off
     await flip(page, "ez_connector", "On");
-    await expect(page.getByTestId("ez-practice")).toBeVisible();
-    await page.getByTestId("ez-connect").click();
+    await expect(await at(page, "ez-practice")).toBeVisible();
+    await (await at(page, "ez-connect")).click();
     await page.waitForURL("**/settings**");
     await expect(page.getByTestId("ez-state")).toHaveText("Connected");
-    await page.getByTestId("ez-test").click();
+    await (await at(page, "ez-test")).click();
     await expect(page.getByText("EZ Binder lists 2 jobs.")).toBeVisible();
-    await page.getByTestId("ez-disconnect").click();
+    await (await at(page, "ez-disconnect")).click();
     await expect(page.getByTestId("ez-state")).toHaveText("Not connected");
     await flip(page, "ez_connector", "Off");
   });
@@ -190,8 +181,9 @@ for (const who of ["josh", "christine"] as const) {
     try {
       await signIn(page, who);
       await openSettings(page);
+      await at(page, "updates-check");
       await expect(page.getByTestId("updates-waiting")).toContainText("Waiting for the other build (Other build)");
-      await page.getByTestId("pause").click();
+      await (await at(page, "pause")).click();
       await expect(page.getByText("This is not the installed copy, so nothing was paused.")).toBeVisible();
     } finally {
       if (before === null) fs.rmSync(file);
