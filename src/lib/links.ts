@@ -40,6 +40,13 @@ const LABEL: Record<Place["to"], string> = {
 
 export const EZB_SITE = "https://ezcontractorbinder.com";
 
+// Google Cloud's own page for turning a service on. The Problems screen links to it when Google says it is off.
+export const GOOGLE_API_PAGE = {
+  gmail: "https://console.cloud.google.com/apis/library/gmail.googleapis.com",
+  calendar: "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com",
+  sheets: "https://console.cloud.google.com/apis/library/sheets.googleapis.com",
+} as const;
+
 // EZ Binder's own link to a job or an appointment, kept only when it is a plain address on its own site.
 export function ezLink(raw: string): string {
   return /^https:\/\/ezcontractorbinder\.com\/[\w\-/]*(\?[\w\-=&]*)?$/.test(raw) ? raw : "";

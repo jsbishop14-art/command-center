@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { currentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export async function GET(req: Request) {
   const host = req.headers.get("host");
   const proto = req.headers.get("x-forwarded-proto") || "http";
   const base = host ? `${proto}://${host}` : url.origin;
+  if (!currentUser()) return NextResponse.redirect(new URL("/signin", base));
   const back = new URL("/api/auth/google/callback", base);
   back.searchParams.set("code", `stub-code-${state}`);
   back.searchParams.set("state", state);

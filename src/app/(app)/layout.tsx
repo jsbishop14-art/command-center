@@ -5,6 +5,8 @@ import { getLastRefreshAt } from "@/lib/feeds/store";
 import { getFeedStatuses } from "@/lib/feeds/status";
 import { listPending } from "@/lib/kanban/pending";
 import { buildsAlerts } from "@/lib/builds/view";
+import AppStatus from "@/components/AppStatus";
+import { VERSION } from "@/lib/version";
 import TopBar from "@/components/TopBar";
 import Nav from "@/components/Nav";
 import ScreenTabs from "@/components/ScreenTabs";
@@ -61,6 +63,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <Shell nav={<Nav groups={groups} foot={footMenu(facts)} feeds={feeds} userName={user.display_name} live={live} />}>
+      <AppStatus version={VERSION} />
       <TopBar board={board} refreshAgo={agoLabel(getLastRefreshAt())} bellCount={alerts.bell} />
       <ScreenTabs entries={groups.flatMap((g) => g.entries)} />
       <main className="main">{children}</main>

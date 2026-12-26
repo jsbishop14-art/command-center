@@ -1,7 +1,8 @@
 import { getSetting, setSetting } from "@/lib/kanban/state";
 import { SettingError } from "@/lib/assistant/settings";
 import { toDate } from "@/lib/receipts/words";
-import { googleCall, GoogleError, googleReady } from "@/lib/mail/api";
+import { GoogleError } from "@/lib/feeds/google-why";
+import { googleCall, googleReady } from "@/lib/mail/api";
 import type { Target } from "@/lib/feeds/google";
 
 // THE ONLY FILE THAT READS A GOOGLE SHEET (CC17 spec section 1). It reads one tab of one sheet, the main

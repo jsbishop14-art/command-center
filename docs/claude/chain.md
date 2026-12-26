@@ -24,6 +24,7 @@
 | 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Landed |
 | 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Landed |
 | 20 | CC20 | cc20-new-look | docs/specs/CC20-BUILD-SPEC.md | New look (replaces Main.dc.html for Home and Settings) | Landed |
+| 21 | CC21 | cc21-installable-app | docs/specs/CC21-BUILD-SPEC.md | Installable app, public pages, fixes from testing | Landed |
 
 CC13 to CC18 follow docs/specs/ASSISTANT-HANDOFF.md, run on the Mac mini in their own clone, back to back, each
 depending on the one before it. Specs not on main yet are on origin/docs/next-builds.
@@ -174,10 +175,19 @@ Assistant plan, CC13 to CC18 (verbatim, Eastern time; what each one means is in 
   change applies to desktop as well. both should show the same combined calendars with a duplicate protection. make that
   correction and proceed to build."
 
+- 2026-12-25, the installable app (CC21): "i wanted this to be a software the run locally and can be added to the bar at the bottom of
+  the mac. then the windows pc and iphone remotely connect and also act like a native software" and "ill go with a now but might
+  switch to partially b later." (A: an installable app, no store, no cost. B: separate native apps.) On the public pages: "B / keep
+  family name out of it". Meaning: a home page and a privacy page in Command Center, open to anyone, naming nobody.
+
 Older rules replaced by the Assistant handoff section 2: builds in Codespaces, landing on a GitHub Actions run, "nothing
 calls Claude except Sync", "the app never sends email", EZ Binder only through the S156 key, Duet writing to the kanban.
 
 ## What waits on Josh
+
+- After CC21 installs: put the app on each device (docs/guides/install_app.md). Let /about and /privacy past the Cloudflare login
+  (docs/guides/assistant_go_live.md, step 3), then publish Google's consent screen (docs/guides/google_connect.md, step 3), and turn on
+  whatever Google service Problems names.
 
 - The new look (CC20): after it installs, compare This week on Home with his real calendars and EZ Binder for a few days. Answer
   "Same thing?" where it asks, and tell Claude about any repeat that still shows or any two entries joined by mistake.
@@ -252,6 +262,12 @@ calls Claude except Sync", "the app never sends email", EZ Binder only through t
 
 ## Landings
 
+- CC21, 2026-12-25. Merge "[Merge] CC21 (installable app, public pages, fixes from testing)" into main. Landed on the local checks, no
+  Actions run: `sh scripts/check-all.sh` on 7ad73eb, exit 0: lint, types, generated types, build, unit 1155/1155 at each of three
+  clocks (today, 2027-01-01, 2027-03-15), browser 173/173. The branch was 0 behind main (edc03dd). Only docs/ changed after the
+  tested commit. Spec checks 1 to 6 passed; evidence, and one earlier run that failed on a 5 second limit while the Mac was busy, in
+  docs/sessions/CC21-status.md. No migration. No switch or saved value changes. No real outside call was made by the app or its
+  tests. Josh's words for the merge are under Grants.
 - CC20, 2026-12-25. Merge "[Merge] CC20 (new look, Settings by category, phone Home, one combined week)" into main. Landed on
   the local checks, no Actions run: `sh scripts/check-all.sh` on e8e9e2d, exit 0: lint, types, generated types, build, unit
   1134/1134 at each of three clocks (today, 2027-01-01, 2027-03-15), browser 161/161. The branch was 0 behind main (e16fcc5).

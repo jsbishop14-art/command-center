@@ -16,10 +16,13 @@ import importlib.util
 import json
 import os
 import platform
+import plistlib
+import re
 import sqlite3
 import sys
 import time
 from urllib.parse import quote
+from xml.parsers.expat import ExpatError
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,7 +31,8 @@ messages = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(messages)
 
 LIBRARY = os.path.expanduser("~/Library")
-OWN = ("CC_MESSAGES_DB", "CC_CALLS_DB", "CC_VOICEMAIL_DB", "CC_OSASCRIPT", "CC_DB_PATH")
+# Naming one of the Mac's own places means a test. CC_DB_PATH is not one of them: the installed app uses it too.
+OWN = ("CC_MESSAGES_DB", "CC_CALLS_DB", "CC_VOICEMAIL_DB", "CC_OSASCRIPT")
 TESTING = any(os.environ.get(k) for k in OWN)
 
 
@@ -37,11 +41,33 @@ def place(name, real):
     return os.environ.get(name) or ("/nonexistent/" + name if TESTING else real)
 
 
+def app_db():
+    """The installed app's database. The installer can put its folder anywhere (CC_CONFIG_DIR), so this asks
+    the app's own service file which settings file it starts with, and that file where the database is."""
+    folders = [os.environ["CC_CONFIG_DIR"]] if os.environ.get("CC_CONFIG_DIR") else []
+    try:
+        with open(os.path.expanduser("~/Library/LaunchAgents/com.bishop.commandcenter.app.plist"), "rb") as f:
+            started = " ".join(plistlib.load(f).get("ProgramArguments", []))
+        folders += [os.path.dirname(m) for m in re.findall(r'\. "([^"]+/env)"', started)]
+    except (OSError, ValueError, TypeError, AttributeError, plistlib.InvalidFileException, ExpatError):
+        pass  # not installed, or not readable: the usual folders are left
+    folders += [os.path.expanduser("~/.commandcenter"), os.path.expanduser("~/Library/Application Support/CommandCenter")]
+    found = []
+    for folder in folders:
+        try:
+            with open(os.path.join(folder, "env"), encoding="utf-8") as f:
+                found += re.findall(r'^\s*(?:export\s+)?CC_DB_PATH="?([^"\n]+)"?\s*$', f.read(), re.M)[-1:]
+        except (OSError, ValueError):
+            pass
+        found.append(os.path.join(folder, "cc.db"))
+    return next((f for f in found if os.path.isfile(f)), found[0])
+
+
 DB = place("CC_MESSAGES_DB", os.path.join(LIBRARY, "Messages/chat.db"))
 VOICEMAIL = place("CC_VOICEMAIL_DB", os.path.join(LIBRARY, "Group Containers/group.com.apple.FaceTime/com.apple.facetimemessagestored/Data Store/FaceTimeMessageStore-local.sqlitedb"))
 CALLS = place("CC_CALLS_DB", os.path.join(LIBRARY, "Application Support/CallHistoryDB/CallHistory.storedata"))
 OSASCRIPT = place("CC_OSASCRIPT", "/usr/bin/osascript")
-APP_DB = place("CC_DB_PATH", os.path.join(LIBRARY, "Application Support/CommandCenter/cc.db"))
+APP_DB = place("CC_DB_PATH", "" if TESTING else app_db())
 WAIT_MS = int(os.environ.get("CC_TEXT_WAIT_MS") or 60000)
 REPORT_WAIT_MS = int(os.environ.get("CC_REPORT_WAIT_MS") or 15000)
 
@@ -56,7 +82,9 @@ SAY = {
 
 def my_number():
     try:
-        db = sqlite3.connect("file:" + quote(APP_DB) + "?mode=ro", uri=True)
+        # Not mode=ro: that cannot open the app's database while the app is stopped. Nothing is written.
+        db = sqlite3.connect("file:" + quote(APP_DB) + "?mode=rw", uri=True, timeout=10)
+        db.execute("PRAGMA query_only = ON")
         row = db.execute("SELECT value FROM app_settings WHERE key = 'texts_my_number'").fetchone()
         db.close()
         return "+1" + row[0][2:] if row and row[0].startswith("p:") and len(row[0]) == 12 else None
@@ -181,6 +209,9 @@ def main(args):
         good = good and bool(newest)
     if "--send-to-me" in args:
         number = my_number()
+        if not os.path.isfile(APP_DB):
+            print("\nNo text was sent: Command Center's data was not found at %s. Is it installed on this Mac?" % APP_DB.replace(os.path.expanduser("~"), "~", 1))
+            return 1
         if not number:
             print("\nNo text was sent: enter your mobile number in Settings, Texts and calls first.")
             return 1

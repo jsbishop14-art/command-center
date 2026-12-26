@@ -34,7 +34,8 @@ export default function ProblemsPage() {
           <h2>Connections</h2>
           <p className="subtle">
             A Google sign-in that expired or was revoked. The feed stops updating until you
-            reconnect — click Reconnect to sign in again.
+            reconnect — click Reconnect to sign in again. If it comes back every 7 days, publish the
+            consent screen (docs/guides/google_connect.md, step 3).
           </p>
           <div className="problems-list" data-testid="feed-problems">
             {feedProblems.map((p) => (
@@ -59,7 +60,7 @@ export default function ProblemsPage() {
                 <div className="subtle">{p.reason}</div>
                 <div className="when mono subtle">{whenLabel(p.at)}</div>
                 {p.linkHref ? (
-                  <a className="btn ghost" href={p.linkHref}>
+                  <a className="btn ghost" href={p.linkHref} {...(p.linkHref.startsWith("https://") ? { target: "_blank", rel: "noreferrer" } : {})}>
                     {p.linkLabel}
                   </a>
                 ) : null}

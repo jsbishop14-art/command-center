@@ -41,7 +41,7 @@ You will connect, each to whichever Google account owns it:
 2. User type: **External** → Create. (Internal is only for Google Workspace organisations; your
    accounts are personal Gmail, so choose External.)
 3. Fill the required fields: app name `Command Center`, your email for the support and developer
-   contact. You do not need a logo or a homepage. Save and continue.
+   contact. You do not need a logo. The home page and privacy page come later, under "Publish it". Save and continue.
 4. **Scopes**: you can leave this empty here — Command Center asks for exactly the scopes it needs
    when you connect (read Calendar, change events on the Josh work calendar only, read Gmail, create Gmail drafts, and
    send the summary). Save and continue.
@@ -55,9 +55,23 @@ test: **refresh tokens expire after 7 days**. In plain terms, about once a week 
 stops working and Command Center shows it on the **Problems** screen with a **Reconnect** button —
 you click Reconnect and sign in again, which takes a few seconds per account.
 
-To avoid the weekly reconnect, you can **Publish** the app (consent screen → Publish app). Because
-you are the only users, publishing to
-"In production" for your own accounts is fine and stops the 7-day expiry. Google may show an
+### Publish it, so sign-ins stop ending every 7 days
+
+1. Do "Let Google's two pages through" in docs/guides/assistant_go_live.md, step 3, so Google can open them.
+2. In Command Center, open **Settings, Accounts**, and find **Home page for Google's consent screen**. Press **Copy**. The address must
+   start with `https://`. If it starts with `http://localhost`, the app does not know its tunnel address yet: see step 4
+   below.
+3. In Google Cloud, open the consent screen's **Branding** page. Paste it under **Application home page**.
+4. Copy **Privacy policy for Google's consent screen** the same way. Paste it under **Application privacy policy link**.
+5. Under **Authorised domains**, add the last two parts of the address, for example `yourhome.example`.
+6. Press **Save**.
+7. Open the **Audience** page and press **Publish app**.
+8. In Command Center, press Connect again on each connection. The old sign-ins still end after 7 days.
+
+If Google asks you to prove you own the domain or to send the app for review, stop there and tell Claude.
+
+Because you are the only users, publishing to "In production" for your own accounts is fine and stops the
+7-day expiry. Google may show an
 "unverified app" warning on the sign-in screen; click **Advanced → go to Command Center** to
 continue — verification is only needed for apps shared with the public, which this is not (spec §5
 keeps the consent screen unpublished for outside users; publishing for your own accounts is your
@@ -105,7 +119,8 @@ choice).
 ## If a connection stops working
 
 An expired or revoked sign-in shows on the **Problems** screen (reached from the kanban) with the
-feed name and a **Reconnect** button. Click it and sign in again; the feed resumes. This is the
+feed name and a **Reconnect** button. When Google refuses for another reason, that screen says which, for example a service that is turned
+off or a permission left unticked, and has a button to the place that fixes it. Click it and sign in again; the feed resumes. This is the
 weekly event described in Step 3 if you left the consent screen in Testing.
 
 ## The permit tracker

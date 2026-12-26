@@ -34,12 +34,13 @@ export type StubState = {
   drafts: { threadId: string; raw: string }[];
   requests: string[]; // method and path of every call
   fail: string | null; // answer 500 to any path holding this
+  refuse: { path: string; status: number; body: unknown } | null; // answer this to any path holding it (CC21)
   page: number; // the most Google gives at once
   sheets: Record<string, Record<string, string[][]>>; // by sheet id, then tab; a cell may hold a =HYPERLINK (CC17)
   reads: string[]; // sheet id and range of every sheet read
 };
 
-const empty = (): StubState => ({ address: "josh@work.example", messages: [], events: {}, sent: [], drafts: [], requests: [], fail: null, page: 100, sheets: {}, reads: [] });
+const empty = (): StubState => ({ address: "josh@work.example", messages: [], events: {}, sent: [], drafts: [], requests: [], fail: null, refuse: null, page: 100, sheets: {}, reads: [] });
 const g = globalThis as unknown as { __ccGoogleStub?: StubState };
 
 export function stubMail(): StubState {
@@ -109,6 +110,7 @@ function sheet(s: StubState, target: string, u: URL): Response {
 
 function answer(s: StubState, target: string, u: URL, method: string, body: Record<string, unknown>): Response {
   if (s.fail && u.pathname.includes(s.fail)) return json({}, 500);
+  if (s.refuse && u.pathname.includes(s.refuse.path)) return json(s.refuse.body, s.refuse.status);
   if (u.hostname === "sheets.googleapis.com") return sheet(s, target, u);
   const at = `${method} ${u.pathname.replace(/^\/(gmail|calendar)\/v\d\//, "")}`;
   const box = s.messages.filter((m) => (m.box ?? "gmail") === target);

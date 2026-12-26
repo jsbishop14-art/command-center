@@ -32,6 +32,7 @@ export async function GET(req: Request) {
   }
 
   const result = await finishConnect(state, code, nowEastern());
+  if (!result.ok && result.target) return NextResponse.redirect(new URL("/kanban/problems", base)); // Google refused: the reason is there
   if (!result.ok) {
     settings.searchParams.set("google_error", result.error || "sign-in failed");
   } else if (result.target) {

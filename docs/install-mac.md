@@ -102,8 +102,12 @@ to your email. In the Cloudflare Zero Trust dashboard:
    These routes have their own token or signature checks inside the app, so bypassing the PIN for
    them is safe.
 
+5. Let Google's two pages through. Google needs to open the app's home page and privacy page before it stops ending your
+   sign-ins every 7 days. They name nobody and show nothing from the app.
+   The steps are in docs/guides/assistant_go_live.md, step 3, "Let Google's two pages through".
+
 After this, open your address from any browser; Cloudflare asks for the PIN, then you get the
-Command Center sign-in.
+Command Center sign-in. To put it on the Dock, the taskbar or a Home Screen, follow docs/guides/install_app.md.
 
 ## Step 4 — Connect Google (calendars, Gmail, intake)
 

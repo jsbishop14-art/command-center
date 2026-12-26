@@ -11,6 +11,7 @@ import Meters from "@/components/assistant/Meters";
 import BuildsSettingsPanel, { BudgetForm } from "@/components/builds/BuildsSettingsPanel";
 import CopyButton from "@/components/phone/CopyButton";
 import UpdatesPanel from "@/components/builds/UpdatesPanel";
+import { PUBLIC_PAGES } from "@/lib/public-paths";
 import type { AssistantView } from "@/lib/assistant/view";
 import type { Project } from "@/lib/builds/types";
 import type { UpdatesStatus } from "@/lib/builds/updates";
@@ -117,6 +118,15 @@ export default function SettingsCards(p: SettingsProps) {
           {key("google_oauth_client_id")}
           {key("google_oauth_client_secret")}
           <Row label="Redirect address" hint={<>Paste this into the Google client once. <code className="mono" data-testid="google-redirect-uri">{p.redirectUri}</code></>}><CopyButton value={p.redirectUri}>Copy</CopyButton></Row>
+          {([["about", "Home page"], ["privacy", "Privacy policy"]] as const).map(([k, label]) => {
+            const address = new URL(PUBLIC_PAGES[k], p.redirectUri).href;
+            return (
+              <Row key={k} label={`${label} for Google's consent screen`} hint={<>Anyone can open it without signing in. It names nobody. <code className="mono" data-testid={`public-${k}`}>{address}</code></>}>
+                <a className="btn ghost" href={PUBLIC_PAGES[k]} target="_blank" rel="noreferrer" data-testid={`open-${k}`}>Open</a>
+                <CopyButton value={address}>Copy</CopyButton>
+              </Row>
+            );
+          })}
         </Card>
         <Card title="Your Gmail" detail="Awaiting reply, drafts and the sweep.">
           <Google target="gmail" label="Gmail" hint="It reads mail and writes drafts. A connection that stops working shows on Problems." state={p.gmail ? "ready" : "none"} statusId="gmail-status" connectId="gmail-connect" disconnectId="gmail-disconnect" />

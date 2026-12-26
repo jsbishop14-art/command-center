@@ -38,6 +38,8 @@ export function raiseProblem(p: {
     });
 }
 
+export const hasProblem = (key: string): boolean => !!getDb().prepare("SELECT 1 FROM assistant_problems WHERE key = ?").get(key);
+
 export function clearProblem(key: string): void {
   getDb().prepare("DELETE FROM assistant_problems WHERE key = ?").run(key);
 }

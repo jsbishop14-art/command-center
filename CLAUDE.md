@@ -20,7 +20,7 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
   which checks the port and runs `next start` on 127.0.0.1 (process.md measures speed with `next build && next start`). Local database is SQLite via better-sqlite3 (one file on the Mac
   mini, no server process, backup = copy the file). Tests: Vitest (unit) and Playwright (browser). Crypto is Node's
   built-in `crypto` only (scrypt for passwords, AES-256-GCM for the secret store) — no third-party crypto. The desktop
-  window is the browser in app mode (no Electron); the touch-screen kiosk (CC9) is Chromium kiosk. Remote access is a
+  window is an installable web app (CC21, no store, no Electron); the touch-screen kiosk (CC9) is Chromium kiosk. Remote access is a
   Cloudflare Tunnel (`cloudflared`), free, no hosting; the install guide names the one account step. Reasons recorded
   in docs/sessions/CC1-status.md. Constraints: runs 24/7 on macOS (Apple silicon); serves a desktop window on the Mac
   mini and on Josh's Windows PC (over the tunnel) and a full-screen kiosk on the touch screen; local database and local
@@ -126,6 +126,10 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
   behind a switch that needs a passing self-test, and called reported only when proved. Nothing else ever deletes a thread or
   a voicemail. `scripts/messages/selftest` reports real things: a build runs it only on invented files.
 - Every step left to Josh carries a link from src/lib/links.ts, made only from the app's own ids, never from message text.
+- Two pages open without signing in, /about and /privacy (src/lib/public-pages.ts): no name, address, job or anything read from the app.
+  Every other page and route refuses, checked from the route files (tests/e2e/cc21-app.e2e.ts). Nothing else is made public.
+- The installed app stores nothing on a device: public/sw.js never keeps a page or an answer. Google's refusals are explained only in
+  src/lib/feeds/google-why.ts, from Google's reason codes, never its sentences.
 - Google Sheets: only src/lib/permits/sheet.ts reads one, and only the permit tracker's one tab chosen in Settings, read only.
   Never a per-job checklist: they hold portal passwords. City pages (src/lib/permits/city.ts): a plain read of a public page,
   no sign-in, no form, no way around a robot check; a city that refuses is left alone.
@@ -165,6 +169,7 @@ docs/claude/chain.md (build order, rulings, what waits on Josh). Keep this file 
 - docs/specs/CC20-BUILD-SPEC.md: the new look, the combined week and its no-repeats table.
 - docs/specs/EZ-BINDER-CONNECTOR.md: how the app talks to EZ Binder's connector.
 - docs/specs/<NAME>-BUILD-SPEC.md: one spec per build.
+- docs/guides/install_app.md: Command Center on the Dock, the taskbar and the iPhone.
 - docs/guides/assistant_go_live.md: the order Josh turns everything on in.
 - docs/process.md: the build process, including the build budget (section 12).
 
