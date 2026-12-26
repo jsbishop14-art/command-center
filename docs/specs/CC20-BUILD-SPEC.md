@@ -94,7 +94,9 @@ build and/or use more computing in the cloud. try to resolve any questions or is
 decisions made. if something absolutely cannot be resolved, table it until i can answer. that item is not to hold up the build.
 everything else is to be built"
 
-The chat session read this as: B, run beside EZ Draft; and yes, CC20 and CC21 may each merge once every check passes. The hard stops
+Josh, a few minutes later, to the merge question: "2. a" (yes for CC20, and also CC21 once it passes).
+
+Meaning: run beside EZ Draft, and CC20 and CC21 may each merge once every check passes. The hard stops
 are unchanged: spending money, a real text or email, deleting data, changing EZ Binder records, new access.
 
 While running beside EZ Draft:
