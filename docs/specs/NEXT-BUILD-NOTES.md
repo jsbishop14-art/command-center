@@ -99,6 +99,40 @@ docs/mockup/SettingsNew.dc.html. For Home and Settings they replace Main.dc.html
 - Side column: Today, Money, and Claude this week. This settles where the token meter goes (section 3).
 - Jobs this week below the tiles, by job and day, with days that have no crew marked. "Two weeks" shows the longer view.
 
+### Home on the phone
+
+Mockup, with made-up data: docs/mockup/HomePhone.dc.html.
+
+- Josh, 2026-12-25: "only build the phone home screen. this will have to be simplified. home on phone should only have key
+  items. today, permits, pill buttons last summary inbox notes morning brief and awaiting rely. week schedule."
+- In his order, and nothing else: Today, Permits, the four pills, the week. A menu button reaches every other screen. The
+  pills open the same panels as on the desktop, full width.
+- The week starts tomorrow, since Today is above it. A strip of days shows one day at a time, All shows every day, and a dot
+  marks a day with a problem or a question.
+
+### One week from every calendar, with no repeats
+
+- Josh, 2026-12-25: "on the week schedule, it should be everything, not just jobs this week. this should combine ez binder,
+  personal schedule, work schedule, and christines schedule. There will be repeated items between my work schedule and ez
+  binder. there needs to be a safeguard that filters to make sure there are no duplicates."
+- Every row says which calendars it came from. Rules proposed for the spec, all in code, never Claude:
+  1. Joined for certain: both were made by the app for the same item (it keeps EZ Binder's id and the calendar event's id).
+  2. Joined: same day and same job, with start times within 15 minutes and a shared word for the work. Across the Google
+     calendars: same title, start and end.
+  3. Not sure (same day and job, but the times or words do not match, or one has no time): both show under "Same thing?" with
+     Same and Different. The answer is kept and not asked again unless one of them moves to another day or time.
+  4. Never joined: different days, or two different jobs.
+- Nothing is dropped silently. A joined row opens to show each calendar's own wording, with "Not the same, show both". If a
+  joined pair later stops matching, both show again. The join is for display only and changes no calendar and no EZ Binder record.
+- Tests to require: each rule, a pair that must not join, two visits to one job on one day, an all-day EZ Binder task beside
+  a timed work event, a moved event, and a control where the rule is switched off and the repeats show.
+- Today in the code: stopsBetween (src/lib/day/stops.ts) joins only an exact title, start and end within one person's
+  calendars, and never looks at EZ Binder. The stored EZ Binder tasks (ezb_tasks) have dates and no times, so rule 2 needs
+  the times from the connector's get_schedule; its real answer is not yet seen.
+- Depends on EZ Binder accepting Command Center's sign-in (section 3). Until then the week can show only the Google calendars,
+  and it must say that EZ Binder is missing.
+- Asked as UI-ASK-11, waiting on Josh: whether the desktop Home's "Jobs this week" becomes this combined week too.
+
 ### Settings
 
 Eleven categories down the side, one shown at a time, with a search box across all of them. The separate Keys and Assistant
@@ -134,4 +168,4 @@ sections go away: each key, number, time and address sits in the card of the fea
   menu. Josh, 2026-12-25: "3. b".
 - Handed-over items show only on Home today, with Take back and OK. They need a new place: a tab under Lists and reminders,
   beside Trips (decided without asking, can be changed).
-- Not drawn yet: the other screens, the touch screen and phone sizes.
+- Not drawn yet: the other screens, the touch screen, and other screens at phone size.
