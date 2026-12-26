@@ -119,8 +119,8 @@ sections go away: each key, number, time and address sits in the card of the fea
 - Who may see and change what stays as in CLAUDE.md section 7. The item opened up at the top of Home must never come from
   Josh's messages when Christine is signed in or the Bishops board is showing.
 - The mockup font is Outfit, loaded from Google. The app makes no outside font call, so it needs a copy kept in the app.
-- The menu in the mockup joins some screens under one entry (for example Texts and calls). Not yet asked: whether each
-  opens one screen with tabs, or the menu keeps an entry per screen.
-- Not on the Home mockup, but on Home today: Morning brief, Last summary, Inbox notes, Awaiting reply, Kanban in progress
-  and the personal items. Not yet asked: where each one goes.
+- The menu joins some screens under one entry (for example Texts and calls). Josh, 2026-12-25, "2. a": each opens one screen
+  with tabs across the top. A tab a person may not see (CLAUDE.md section 7) is left out for them.
+- Not on the Home mockup, but on Home today: Morning brief, Last summary, Inbox notes, Awaiting reply, Kanban in progress,
+  the projects grid, trips, and things handed to the other person. Asked as UI-ASK-6, waiting on Josh: where each one goes.
 - Not drawn yet: the other screens, the touch screen and phone sizes.
