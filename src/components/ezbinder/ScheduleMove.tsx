@@ -55,7 +55,7 @@ export default function ScheduleMove({ tasks }: { tasks: MoveTask[] }) {
       <input type="hidden" name="taskId" value={sel?.taskId ?? ""} />
       <input type="hidden" name="fromStart" value={sel?.startsOn ?? ""} />
       <input type="hidden" name="fromEnd" value={sel?.endsOn ?? ""} />
-      <button type="submit" disabled={!sel || !toStart || !toEnd} data-testid="schedule-move-submit">
+      <button type="submit" className="btn" disabled={!sel || !toStart || !toEnd} data-testid="schedule-move-submit">
         Propose move
       </button>
     </form>

@@ -1,5 +1,6 @@
 import { featureOn } from "@/lib/assistant/features";
 import { go } from "@/lib/links";
+import type { NeedsItem } from "@/lib/needs/store";
 import { hasConnection, WORK_CALENDAR } from "@/lib/feeds/google";
 import { mayWriteCalendar } from "@/lib/mail/calendar";
 import { WORK_MAIL } from "@/lib/mail/read";
@@ -12,7 +13,7 @@ import { reportRow } from "./report";
 import { firstRunDone, reviewList } from "./run";
 import { selfTest, TEST_COMMAND } from "./self-test";
 import { autoSpamOn, listSpam, mayAutoSpam } from "./spam";
-import { lastSummary, summaryWords } from "./summary";
+import { countsLine, label, lastSummary, summaryWords } from "./summary";
 
 // What Settings, Home and the Summary screen show about the sweep. Home and Summary are Josh's only.
 
@@ -36,6 +37,24 @@ export function homeSummary(): string | null {
   if (!featureOn("text_email_sweep") || !featureOn("text_approvals")) return null;
   const s = lastSummary();
   return s ? summaryWords(s, true).text : null;
+}
+
+// The last summary as Home's panel shows it: the items still open, numbered as in his text, each with its own
+// buttons, and what was done for him. null while either switch is off.
+export function summaryPanel(): { at: string; line: string; items: { label: string; needs: NeedsItem }[]; done: string[]; review: number } | null {
+  if (!featureOn("text_email_sweep") || !featureOn("text_approvals")) return null;
+  const s = lastSummary();
+  if (!s) return { at: "", line: "", items: [], done: [], review: 0 };
+  const of = findItems("summary_id = ?", s.id);
+  const items = of
+    .filter((i) => i.number !== null)
+    .sort((a, b) => a.number! - b.number!)
+    .flatMap((i) => {
+      const needs = needsOf(i);
+      return needs?.status === "open" ? [{ label: label(i), needs }] : [];
+    });
+  const { counts } = summaryWords(s, true);
+  return { at: s.at, line: countsLine(counts), items, done: of.filter((i) => i.outcome).map((i) => i.outcome), review: counts.review };
 }
 
 export function summaryPage() {

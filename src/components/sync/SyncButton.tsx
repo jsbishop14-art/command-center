@@ -240,11 +240,8 @@ export default function SyncButton() {
 
   return (
     <>
-      <button className="chip" type="button" data-testid="sync-open" onClick={openDialog}>
-        <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.15 }}>
-          <span style={{ fontWeight: 600, fontSize: 13 }}>Sync with Claude</span>
-          <span className="mono" style={{ fontSize: 10, color: "#b8bcc6" }}>runs on press · no timer</span>
-        </span>
+      <button className="btn" type="button" data-testid="sync-open" title="Sync with Claude. It runs only when pressed." onClick={openDialog}>
+        Sync
       </button>
       {open && mounted ? createPortal(dialog, document.body) : null}
     </>

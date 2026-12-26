@@ -18,7 +18,7 @@ function AddButton() {
   );
 }
 
-// Quick add (Ctrl K) creates a card on the board you are on (spec §1). The "+ Card" button opens
+// Quick add (Ctrl K) creates a card on the board you are on (spec §1). The Add button opens
 // the same dialog.
 export default function QuickAdd() {
   const [open, setOpen] = useState(false);
@@ -58,13 +58,12 @@ export default function QuickAdd() {
 
   return (
     <>
-      <button className="btn accent" type="button" onClick={() => setOpen(true)} data-testid="add-card">
-        + Card
+      <button className="btn white" type="button" title="Add a card (Ctrl K)" onClick={() => setOpen(true)} data-testid="add-card">
+        Add
       </button>
       {open && mounted
         ? createPortal(
-            // Rendered into document.body: an ancestor .card uses backdrop-filter, which would
-            // otherwise make this fixed overlay a containing block trapped behind the board columns.
+            // Rendered into document.body, so nothing around the button can hold it back.
             <div
               className="qa-overlay"
               role="dialog"

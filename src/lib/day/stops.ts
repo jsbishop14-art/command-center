@@ -31,7 +31,7 @@ export type Stop = {
 };
 
 const AHEAD = 7;
-const refOf = (calendar: string, id: string) => createHash("sha256").update(`${calendar}|${id}`).digest("hex").slice(0, 16);
+export const refOf = (calendar: string, id: string) => createHash("sha256").update(`${calendar}|${id}`).digest("hex").slice(0, 16);
 
 export async function syncDay(now: Date = new Date()): Promise<boolean> {
   if (!readableCalendars().length) {

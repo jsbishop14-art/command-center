@@ -41,7 +41,7 @@ function stagePill(stage: ProjectCard["stage"]): { bg: string; ink: string } {
     case "Needs Josh":
       return { bg: "#DC2626", ink: "#FFFFFF" };
     case "Landed":
-      return { bg: "#16181D", ink: "#FFFFFF" };
+      return { bg: "#3D3A8C", ink: "#FFFFFF" };
     case "Queued · held by budget":
       return { bg: "#FDE2E2", ink: "#7F1D1D" };
     default:
@@ -108,7 +108,7 @@ export default function BuildsPage() {
                   className="builds-bar-fill"
                   style={{
                     width: `${b.pct === null ? 0 : Math.min(100, b.pct)}%`,
-                    background: b.hold ? "#DC2626" : b.warn ? "#C2410C" : "#16181D",
+                    background: b.hold ? "#DC2626" : b.warn ? "#C2410C" : "#3D3A8C",
                   }}
                 />
               </div>
@@ -164,11 +164,11 @@ export default function BuildsPage() {
                   {STAGES.map((s, i) => {
                     const dn = allDone || i < cur;
                     const now = !allDone && i === cur;
-                    const bar = dn ? "#16181D" : now ? (i === 2 ? "#DC2626" : "#C2410C") : "rgba(22,24,29,0.12)";
+                    const bar = dn ? "#3D3A8C" : now ? (i === 2 ? "#DC2626" : "#C2410C") : "rgba(22,24,29,0.12)";
                     return (
                       <li key={s}>
                         <div className="builds-track-bar" style={{ background: bar }} />
-                        <div className="builds-track-name" style={{ fontWeight: now ? 700 : 400, color: dn || now ? "#16181D" : "#5B606B" }}>{s}</div>
+                        <div className="builds-track-name" style={{ fontWeight: now ? 700 : 400, color: dn || now ? "#3D3A8C" : "#5B606B" }}>{s}</div>
                       </li>
                     );
                   })}

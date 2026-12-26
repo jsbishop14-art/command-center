@@ -1,12 +1,15 @@
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
 import { getBoard } from "@/lib/prefs";
-import { getWeather, getZip, getLastRefreshAt } from "@/lib/feeds/store";
+import { getLastRefreshAt } from "@/lib/feeds/store";
 import { getFeedStatuses } from "@/lib/feeds/status";
 import { listPending } from "@/lib/kanban/pending";
 import { buildsAlerts } from "@/lib/builds/view";
 import TopBar from "@/components/TopBar";
 import Nav from "@/components/Nav";
+import ScreenTabs from "@/components/ScreenTabs";
+import Shell from "@/components/Shell";
+import { buildMenu, footMenu, type MenuFacts } from "@/components/menu";
 import { featureOn } from "@/lib/assistant/features";
 import { mayUseTexts, missedCallsCount, waitingCount } from "@/lib/texts/view";
 import { reviewList } from "@/lib/sweep/run";
@@ -15,13 +18,6 @@ import { USES_DAY_SCREEN } from "@/lib/day/settings";
 import { openReceiptCount } from "@/lib/receipts/view";
 
 export const dynamic = "force-dynamic";
-
-const PERSONAL = [
-  { key: "reminders", label: "Reminders", href: "/reminders" },
-  { key: "shared_lists", label: "Lists", href: "/lists" },
-  { key: "packages", label: "Packages", href: "/packages" },
-  { key: "trips", label: "Trips", href: "/trips" },
-];
 
 // A short "x ago" label for the last refresh (handoff §2 top bar). Rendered on the server; it
 // updates whenever the layout re-renders (navigation or after a refresh).
@@ -40,8 +36,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!user) redirect("/signin");
 
   const board = getBoard(user.id, user.role);
-  const zip = getZip();
-  const weather = getWeather(zip);
   const feeds = getFeedStatuses();
   const inboxCount = listPending().length;
   const alerts = buildsAlerts();
@@ -54,24 +48,22 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const summary = mine && featureOn("text_email_sweep") ? reviewList().length : null;
 
-  // Money: both logins see these two (CC16).
-  const receipts = featureOn("receipts") ? openReceiptCount() : null;
-  const audit = featureOn("statement_audit");
+  const facts: MenuFacts = {
+    inboxCount, buildsBadge: alerts.needsJosh, needsYou, texts, calls, summary,
+    receipts: featureOn("receipts") ? openReceiptCount() : null, // money: both logins (CC16)
+    audit: featureOn("statement_audit"),
+    day: USES_DAY_SCREEN.some(featureOn),
+    permits: featureOn("permits"),
+    reminders: featureOn("reminders"), lists: featureOn("shared_lists"), packages: featureOn("packages"), trips: featureOn("trips"), handOver: featureOn("hand_over"),
+  };
+  const groups = buildMenu(facts);
+  const live = [needsYou, texts, calls, summary, facts.receipts].some((n) => n !== null);
 
   return (
-    <div className="app-shell">
-      <TopBar
-        userName={user.display_name}
-        board={board}
-        weather={weather}
-        zip={zip}
-        refreshAgo={agoLabel(getLastRefreshAt())}
-        bellCount={alerts.bell}
-      />
-      <div className="body">
-        <Nav feeds={feeds} inboxCount={inboxCount} buildsBadge={alerts.needsJosh} needsYou={needsYou} texts={texts} calls={calls} summary={summary} receipts={receipts} audit={audit} day={USES_DAY_SCREEN.some(featureOn)} permits={featureOn("permits")} personal={PERSONAL.filter((p) => featureOn(p.key))} />
-        <main className="main">{children}</main>
-      </div>
-    </div>
+    <Shell nav={<Nav groups={groups} foot={footMenu(facts)} feeds={feeds} userName={user.display_name} live={live} />}>
+      <TopBar board={board} refreshAgo={agoLabel(getLastRefreshAt())} bellCount={alerts.bell} />
+      <ScreenTabs entries={groups.flatMap((g) => g.entries)} />
+      <main className="main">{children}</main>
+    </Shell>
   );
 }
