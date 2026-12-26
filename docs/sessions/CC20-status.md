@@ -1,0 +1,87 @@
+# CC20 status: new look, Settings by category, phone Home, one combined week
+
+Branch: cc20-new-look, from main e16fcc5. Spec: docs/specs/CC20-BUILD-SPEC.md.
+
+## RESUME
+
+### Josh's words (spec section 0, verbatim)
+
+- 2026-12-25: "settings should be broken into categories and all items that have a corresponding piece should be close to
+  each other." and "i dont like the look overall look or layout."
+- 2026-12-25, on the week: "it should be everything, not just jobs this week. this should combine ez binder, personal
+  schedule, work schedule, and christines schedule. There will be repeated items between my work schedule and ez binder.
+  there needs to be a safeguard that filters to make sure there are no duplicates."
+- 2026-12-25 about 19:45: "A. the schedule change applies to desktop as well. both should show the same combined calendars
+  with a duplicate protection. make that correction and proceed to build."
+- The rest are quoted in NEXT-BUILD-NOTES.md section 4.
+
+### The run prompt (verbatim)
+
+Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is ONLY build CC20.
+1. Read CLAUDE.md, docs/claude/chain.md, docs/specs/ASSISTANT-HANDOFF.md and the files your spec names. Any of them that
+   is not on main yet is on origin/docs/next-builds: bring your spec, ASSISTANT-HANDOFF.md, EZ-BINDER-CONNECTOR.md and
+   docs/guides/build_on_mac.md with your first commit. ASSISTANT-HANDOFF.md section 2 replaces older rules, including
+   any in CLAUDE.md that still say GitHub Actions, Codespaces or CI.
+2. git fetch origin. If origin/cc20-new-look exists: check it out, report git status (never discard uncommitted work), read
+   docs/sessions/CC20-status.md and continue from PICK UP HERE. Otherwise create cc20-new-look from origin/main and the
+   status file with a RESUME block quoting the spec's section 0 and this prompt verbatim.
+3. Build docs/specs/CC20-BUILD-SPEC.md per docs/process.md section 4 (decide and log; hard stops only). Commit and push the feature branch
+   after every step, every push with [skip ci]. Never start a GitHub Actions run. Keep a tool call printing output at
+   least every 20 minutes. You are on Josh's own Mac: work only in this clone and temporary folders, use ports 3190 to
+   3199 only, and stop every process you start.
+4. No production grant. Production is Josh's Mac mini, which build sessions never touch (handoff section 7.5). Migrations land with the code and the Mac mini updater applies them. No real outside calls: use the stubs. No real email, ever. Unattended beside EZ Draft: follow section 6 of CC20-BUILD-SPEC.md. Table what only Josh can settle; build the rest.
+5. Land when scripts/check-all.sh passes on the branch rebased onto current main and every check in the spec passed with
+   its number stated. Josh pre-authorized this merge (CC20-BUILD-SPEC.md section 6); do not ask again. Merge to main
+   with --no-ff and push. The merge commit message MUST start with "[Merge] CC20 (", state the commit tested and the
+   counts, and contain [skip ci]. The updater installs it later. Record the landing in chain.md and the status file.
+6. Then STOP. Do not start the next build. If a hard stop or a question for Josh blocks landing, write it in the status
+   file's Questions section (plain text, full question, options, recommendation), push, and end. If the status file
+   already holds questions with NO recorded answer, change nothing and end at once, saying so: Josh answers through the
+   chat session or the Command Center dashboard, which record the answers in the status file.
+
+### Grant and hard stops
+
+- Grant, spec section 6 (verbatim):
+
+  > Josh, 2026-12-25 about 19:50, answering "may CC20 (and CC21 once it passes) merge and install at 3:00 AM" and how to run beside
+  > EZ Draft: "1. B 2. im stepping away. this will be unattended. please push this through to completion. this session is to act as
+  > overwatch to ensure everything runs smoothly. if the processing power becomes a problem, slow the throttle on the command center
+  > build and/or use more computing in the cloud. try to resolve any questions or issues based on the information at hand and previous
+  > decisions made. if something absolutely cannot be resolved, table it until i can answer. that item is not to hold up the build.
+  > everything else is to be built"
+  >
+  > Josh, a few minutes later, to the merge question: "2. a" (yes for CC20, and also CC21 once it passes).
+  >
+  > Meaning: run beside EZ Draft, and CC20 and CC21 may each merge once every check passes. The hard stops
+  > are unchanged: spending money, a real text or email, deleting data, changing EZ Binder records, new access.
+  >
+  > While running beside EZ Draft:
+  > - Take /Users/Shared/heavy-work.lock for builds and long tests, but EZ Draft does not use it yet, so expect a busy Mac.
+  > - One heavy command at a time. Never stop, signal or read anything of EZ Draft's.
+  > - A browser test that times out is run again on its own. It counts as passed only when a full check-all.sh run is green; never
+  >   raise a limit or skip a test to get there. Record each one.
+  > - An item only Josh can settle goes under "Tabled for Josh" in the status file with the question in full, not under Questions.
+  >   Build everything else, leave that item out or switched off, and land without it.
+  >
+  > Record these words in chain.md with the landing.
+
+- Hard stops: process.md section 4 item 3. Also spending money, a real text or email, deleting data, changing EZ Binder
+  records, new access.
+
+## Decided without asking
+
+## Tabled for Josh
+
+None yet.
+
+## Questions
+
+None.
+
+## Progress
+
+- Start, 2026-12-25: branch from main e16fcc5, spec, notes and four mockups brought from docs/next-builds.
+
+## PICK UP HERE
+
+Read the UI code, then build in this order: week rule, look and menu, Home, phone Home, Settings, tests.
