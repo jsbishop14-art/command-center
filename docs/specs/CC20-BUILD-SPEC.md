@@ -85,7 +85,24 @@ never a calendar or an EZ Binder record.
 9. No request leaves for a font, seen in the browser test's own network list.
 10. check-all.sh green.
 
-## 6. Landing: NOT approved
+## 6. Landing: approved, unattended
 
-Josh's merge approval covers CC13 to CC18 only. Do not merge CC20 to main. When every check passes, write CC20-ASK-1 in the
-status file (may it land, and that the updater then installs it at 3:00 AM), push, and end.
+Josh, 2026-12-25 about 19:50, answering "may CC20 (and CC21 once it passes) merge and install at 3:00 AM" and how to run beside
+EZ Draft: "1. B 2. im stepping away. this will be unattended. please push this through to completion. this session is to act as
+overwatch to ensure everything runs smoothly. if the processing power becomes a problem, slow the throttle on the command center
+build and/or use more computing in the cloud. try to resolve any questions or issues based on the information at hand and previous
+decisions made. if something absolutely cannot be resolved, table it until i can answer. that item is not to hold up the build.
+everything else is to be built"
+
+The chat session read this as: B, run beside EZ Draft; and yes, CC20 and CC21 may each merge once every check passes. The hard stops
+are unchanged: spending money, a real text or email, deleting data, changing EZ Binder records, new access.
+
+While running beside EZ Draft:
+- Take /Users/Shared/heavy-work.lock for builds and long tests, but EZ Draft does not use it yet, so expect a busy Mac.
+- One heavy command at a time. Never stop, signal or read anything of EZ Draft's.
+- A browser test that times out is run again on its own. It counts as passed only when a full check-all.sh run is green; never
+  raise a limit or skip a test to get there. Record each one.
+- An item only Josh can settle goes under "Tabled for Josh" in the status file with the question in full, not under Questions.
+  Build everything else, leave that item out or switched off, and land without it.
+
+Record these words in chain.md with the landing.

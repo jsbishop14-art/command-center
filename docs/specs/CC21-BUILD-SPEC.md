@@ -38,6 +38,6 @@ Read first: NEXT-BUILD-NOTES.md sections 1 to 3. Runs after CC20 lands.
 5. The self-test and installer each on the one-line and two-line or default and real-folder cases, and a control that fails.
 6. check-all.sh green.
 
-## 4. Landing: NOT approved
+## 4. Landing: approved, unattended
 
-As CC20 section 6, with CC21-ASK-1.
+As CC20-BUILD-SPEC.md section 6: the same words and the same rules.

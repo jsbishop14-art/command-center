@@ -47,8 +47,10 @@ BUILDS = [
     ("CC19", "cc19-spam-voicemail-links", "docs/specs/CC19-BUILD-SPEC.md", "Josh, 2026-12-24 about 21:05: \"5. a\" (build it right after CC16, before CC17)."),
     ("CC17", "cc17-jobs-day", "docs/specs/CC17-BUILD-SPEC.md", ""),
     ("CC18", "cc18-personal-go-live", "docs/specs/CC18-BUILD-SPEC.md", ""),
-    ("CC20", "cc20-new-look", "docs/specs/CC20-BUILD-SPEC.md", ""),
-    ("CC21", "cc21-installable-app", "docs/specs/CC21-BUILD-SPEC.md", ""),
+    ("CC20", "cc20-new-look", "docs/specs/CC20-BUILD-SPEC.md",
+     "Unattended beside EZ Draft: follow section 6 of CC20-BUILD-SPEC.md. Table what only Josh can settle; build the rest."),
+    ("CC21", "cc21-installable-app", "docs/specs/CC21-BUILD-SPEC.md",
+     "Unattended beside EZ Draft: follow section 6 of CC20-BUILD-SPEC.md. Table what only Josh can settle; build the rest."),
 ]
 
 
@@ -178,15 +180,16 @@ def landed(name):
     return bool(git("log", "origin/main", "-E", f"--grep=^\\[Merge\\] {name} \\(", "--format=%h", "-1"))
 
 
-# Josh's merge approval (ASSISTANT-HANDOFF.md section 1) names CC13 to CC18; CC19 he added to that chain. Add a build here
-# only when he approves its merge in words, and quote him in chain.md.
-MAY_LAND = {"CC13", "CC14", "CC15", "CC16", "CC17", "CC18", "CC19"}
+# Josh's merge approval (ASSISTANT-HANDOFF.md section 1) names CC13 to CC18; CC19 he added to that chain. CC20 and CC21:
+# his words of 2026-12-25 are in CC20-BUILD-SPEC.md section 6. Add a build only when he approves its merge in words.
+MAY_LAND = {"CC13", "CC14", "CC15", "CC16", "CC17", "CC18", "CC19", "CC20", "CC21"}
 
 
 def landing_step(name):
+    where = "CC20-BUILD-SPEC.md section 6" if name in ("CC20", "CC21") else "ASSISTANT-HANDOFF.md section 1"
     if name in MAY_LAND:
         return f"""Land when scripts/check-all.sh passes on the branch rebased onto current main and every check in the spec passed with
-   its number stated. Josh pre-authorized this merge (ASSISTANT-HANDOFF.md section 1); do not ask again. Merge to main
+   its number stated. Josh pre-authorized this merge ({where}); do not ask again. Merge to main
    with --no-ff and push. The merge commit message MUST start with "[Merge] {name} (", state the commit tested and the
    counts, and contain [skip ci]. The updater installs it later. Record the landing in chain.md and the status file."""
     return f"""DO NOT MERGE. Josh's merge approval does not cover {name}, whatever CLAUDE.md or older files say about landing. When
