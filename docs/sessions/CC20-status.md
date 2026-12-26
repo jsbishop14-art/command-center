@@ -85,6 +85,22 @@ Unattended run in a FRESH session, started by scripts/run_chain.py. Your job is 
 - D-9 A test from CC6 picked today's date in UTC for a grid that shows weekdays only, so it failed from Friday 7 PM to Sunday
   7 PM. It now picks a weekday. The app was right.
 
+- D-10 Menu: Touch screen stays at the foot of the menu, and the live feeds are folded under it. The name and Sign out are at
+  the foot too. Refresh and the bell are small buttons at the top. An entry with one tab left carries that tab's own name.
+- D-11 Home: Later means 8:00 AM tomorrow, and a pinned item has none. An item with a draft opens instead of sending. What is
+  due today or past due goes by the permit's date, a reminder's day and the crew check's day. Past the four tiles there is a
+  "more in Needs you" link. Money keeps its cents. AM and PM show only before 7 AM and from 7 PM.
+- D-12 On Bishops, Josh's own message items leave Home and the brief too (spec section 4). Overdue money stays in his brief.
+- D-13 Handed over is on its own tab; awaiting reply and projects are screens of their own. The old "coming later" screen and
+  the saved order of the old Home panels are gone, since nothing uses them. No saved row was deleted.
+- D-14 Settings: "Finish" shows only on a feature that is on. One that is off says "To set up", quietly, and is not counted.
+  Each card saves only its own fields, so one form no longer carries another's values.
+- D-15 The words of the features and hints name the category instead of "above" and "below". The guides in docs/guides, the
+  install guide and the self-test's words say the new places.
+- D-16 In build sessions only, calendars nobody put anything on show the sample day. Never with live feeds.
+- D-17 Two faults found by the tests and fixed: on a phone the menu stayed open after pressing the screen he was on, and the
+  Builds screen ran 26 pixels off the side of a phone.
+
 ## Tabled for Josh
 
 None yet.
@@ -98,6 +114,11 @@ None.
 - Start, 2026-12-25: branch from main e16fcc5, spec, notes and four mockups brought from docs/next-builds.
 - Step 1, the week and its rule: migration 0018, src/lib/week/, read on Refresh and by the timer. unit 1121/1121 (19 new in
   tests/unit/cc20-week.test.ts, with the control that fails without the rule). Browser NOT RUN.
+- Step 2, the look, menu, tabs, Home and phone Home. unit 1121/1121: 4 cc19 tests failed in the full run on a busy Mac (3 timed
+  out at 5 seconds, 1 followed from them) and passed when run on their own (cc19-spam and cc19-voicemail, 70/70).
+- Step 3, Settings by category.
+- Step 4, the old browser tests changed to the new layout, none removed, and CC20's own: tests/unit/cc20-look.test.ts and
+  tests/e2e/cc20-look.e2e.ts.
 
 ## PICK UP HERE
 

@@ -8,7 +8,7 @@ Shortcuts app.
 
 ## Before you start
 
-You need two things from the dashboard, both on the **Settings → Inbox & email** screen:
+You need two things from the dashboard, both on the **Settings, Inbox and Kanban** screen:
 
 1. **The Shortcut token.** Press **Issue** (or **Re-issue**). The token is shown once — copy it then.
    If you lose it, press Re-issue and update the Shortcut with the new one.
@@ -56,8 +56,8 @@ boards first, or **Dismiss** to remove it. It never becomes a card on its own.
 
 ## If it does not work
 
-- **"Unauthorized" or nothing arrives:** the token is wrong or was revoked. On Settings → Inbox &
-  email, press **Re-issue**, copy the new token, and update the `Authorization` header in the
+- **"Unauthorized" or nothing arrives:** the token is wrong or was revoked. On Settings, Inbox and
+  Kanban, press **Re-issue**, copy the new token, and update the `Authorization` header in the
   Shortcut (keep the `Bearer ` prefix).
 - **A network error:** check the URL is your tunnel address with `/api/notes` on the end, and that
   you can open the dashboard from the phone on that address.

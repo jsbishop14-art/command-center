@@ -10,7 +10,7 @@ Shortcuts app.
 
 ## Before you start
 
-You need two things from the dashboard, both on the **Settings → Inbox & email** screen:
+You need two things from the dashboard, both on the **Settings, Inbox and Kanban** screen:
 
 1. **The Shortcut token.** Press **Issue** (or **Re-issue**). The token is shown once — copy it
    then. It is the same token the Note Shortcut uses; one token covers both. If you lose it, press

@@ -108,7 +108,7 @@ Command Center sign-in.
 ## Step 4 — Connect Google (calendars, Gmail, intake)
 
 Follow **docs/guides/google_connect.md** to create a Google Cloud project and OAuth client, enter
-the client ID and secret in Settings → Keys, set `CC_LIVE_FEEDS=1` in
+the client ID and secret in Settings, Accounts, set `CC_LIVE_FEEDS=1` in
 `~/Library/Application Support/CommandCenter/env`, restart the app, then connect the three
 calendars, Gmail and the intake mailbox (evanmbishop23@gmail.com) in Settings. Until then the app
 shows its built-in sample data on an unconnected machine.
@@ -124,13 +124,13 @@ shows its built-in sample data on an unconnected machine.
   goes live. An update never loses your saved keys or settings and never signs you out. If an update
   fails, it rolls back to the last good version and shows a red "Update failed, rolled back" alert
   (on the Builds screen and the touch screen); your data is left as it was.
-- **Check for updates now.** You don't have to wait for 3:00 AM. In **Settings → Updates** you can see
+- **Check for updates now.** You don't have to wait for 3:00 AM. In **Settings, This Mac** you can see
   which version is live and when the last update check ran, and press **Check for updates now** to run
   one check right away. If another build is busy on this Mac, the update waits for it.
 
 ## Pausing Command Center
 
-Settings, Assistant, **Pause Command Center** stops the app, the updater and the tunnel without uninstalling. In Terminal:
+Settings, This Mac, **Pause Command Center** stops the app, the updater and the tunnel without uninstalling. In Terminal:
 
 ```
 sh ~/command-center/scripts/service.sh pause

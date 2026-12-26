@@ -23,6 +23,7 @@
 | 19 | CC19, built between CC16 and CC17 | cc19-spam-voicemail-links | docs/specs/CC19-BUILD-SPEC.md | Assistant 2, 3, 5 | Landed |
 | 17 | CC17 | cc17-jobs-day | docs/specs/CC17-BUILD-SPEC.md | Assistant 6 | Landed |
 | 18 | CC18 | cc18-personal-go-live | docs/specs/CC18-BUILD-SPEC.md | Assistant 6 | Landed |
+| 20 | CC20 | cc20-new-look | docs/specs/CC20-BUILD-SPEC.md | New look (replaces Main.dc.html for Home and Settings) | Building |
 
 CC13 to CC18 follow docs/specs/ASSISTANT-HANDOFF.md, run on the Mac mini in their own clone, back to back, each
 depending on the one before it. Specs not on main yet are on origin/docs/next-builds.
@@ -30,6 +31,19 @@ depending on the one before it. Specs not on main yet are on origin/docs/next-bu
 ## Grants
 
 Production: none. Production is the Mac mini; build sessions never touch it (handoff 7.5). No real outside calls; no real email.
+
+Merging and installing CC20, and CC21 once it passes, approved by Josh 2026-12-25 about 19:50 and a few minutes later:
+
+> "1. B 2. im stepping away. this will be unattended. please push this through to completion. this session is to act as
+> overwatch to ensure everything runs smoothly. if the processing power becomes a problem, slow the throttle on the command
+> center build and/or use more computing in the cloud. try to resolve any questions or issues based on the information at hand
+> and previous decisions made. if something absolutely cannot be resolved, table it until i can answer. that item is not to
+> hold up the build. everything else is to be built"
+>
+> "2. a" (yes for CC20, and also CC21 once it passes).
+
+Meaning: run beside EZ Draft, and each may merge once every check passes. The hard stops are unchanged: spending money, a real
+text or email, deleting data, changing EZ Binder records, new access.
 
 Merging CC13 to CC18, in this repo only, approved by Josh 2026-12-24 07:25 ("ues", meaning yes):
 
@@ -151,6 +165,14 @@ Assistant plan, CC13 to CC18 (verbatim, Eastern time; what each one means is in 
 - 2026-12-25 00:56, answer to CC18-ASK-1 (two of his own email addresses are in this public repo and its history): "land now
   and after testing turn the repo private. i dont want to pay for hours when testing and revising". Meaning: CC18 lands as it
   is; the repo stays public while Josh tests and revises, then he makes it private (step 9 of the go-live guide).
+
+- 2026-12-25, the new look (CC20; the rest of the words are in docs/specs/NEXT-BUILD-NOTES.md section 4): "settings should be
+  broken into categories and all items that have a corresponding piece should be close to each other." and "i dont like the
+  look overall look or layout." On the week: "it should be everything, not just jobs this week. this should combine ez binder,
+  personal schedule, work schedule, and christines schedule. There will be repeated items between my work schedule and ez
+  binder. there needs to be a safeguard that filters to make sure there are no duplicates." About 19:45: "A. the schedule
+  change applies to desktop as well. both should show the same combined calendars with a duplicate protection. make that
+  correction and proceed to build."
 
 Older rules replaced by the Assistant handoff section 2: builds in Codespaces, landing on a GitHub Actions run, "nothing
 calls Claude except Sync", "the app never sends email", EZ Binder only through the S156 key, Duet writing to the kanban.

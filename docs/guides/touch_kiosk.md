@@ -34,7 +34,7 @@ browser you will use for the kiosk.
 
 ## Step 2 — Set the idle time (optional)
 
-On the dashboard, open **Settings → Touch screen**. Set **"Return to screen 1 after (minutes)"** to
+On the dashboard, open **Settings, This Mac**. Set **Return to screen 1 after** to
 how long you want the screen to wait, with no touch, before going back to Today. The default is 3
 minutes. Save.
 
@@ -83,6 +83,6 @@ covers that). After that, the touch screen will come up full screen on every res
 
 - **Blank or sign-in page:** the kiosk window was signed out. Press Cmd-Q, open the window again,
   sign in once at `http://localhost:3100`, then reopen the touch page.
-- **It never goes back to Today:** check the idle time in Settings → Touch screen.
+- **It never goes back to Today:** check the idle time in Settings, This Mac.
 - **No build data on Software builds:** that comes from GitHub and is set up separately (Settings →
   Software builds, and the GitHub token). Until then the builds screen shows the stubbed sample.
