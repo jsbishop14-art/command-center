@@ -85,6 +85,10 @@ replace Main.dc.html as the layout to follow.
 ### Home, top to bottom
 
 - Dark indigo side menu, grouped: Work, Messages, Home, then Builds, Problems, Settings at the bottom.
+- A row of pill buttons between the greeting and the first tiles. Josh, 2026-12-25: "add a row of pill buttons between "good
+  morning josh. five things need you" and the first row of tiles. these buttons should be things like "last summary" and
+  inbox notes"." Last summary and Inbox notes are his. Morning brief, Awaiting reply, Missed calls, Look up a number and
+  Groceries are suggestions, waiting on Josh (UI-ASK-8). Last summary and Missed calls never show for Christine.
 - One Needs you item opened up at the top with its buttons, then the next four as tiles. Every tile has one action button
   and Later.
 - Side column: Today, Money, and Claude this week. This settles where the token meter goes (section 3).
@@ -122,5 +126,6 @@ sections go away: each key, number, time and address sits in the card of the fea
 - The menu joins some screens under one entry (for example Texts and calls). Josh, 2026-12-25, "2. a": each opens one screen
   with tabs across the top. A tab a person may not see (CLAUDE.md section 7) is left out for them.
 - Not on the Home mockup, but on Home today: Morning brief, Last summary, Inbox notes, Awaiting reply, Kanban in progress,
-  the projects grid, trips, and things handed to the other person. Asked as UI-ASK-6, waiting on Josh: where each one goes.
+  the projects grid, trips, and things handed to the other person. Last summary and Inbox notes
+  go in the pill row. Asked as UI-ASK-6, waiting on Josh: where the others go.
 - Not drawn yet: the other screens, the touch screen and phone sizes.
